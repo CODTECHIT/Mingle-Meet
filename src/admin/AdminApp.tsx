@@ -4,21 +4,25 @@ import {
   Ban,
   Bell,
   CalendarCheck,
+  Coins,
   Crown,
   Eye,
   EyeOff,
   Flag,
   Gift as GiftIcon,
+  Headphones,
   Image as ImageIcon,
   LayoutDashboard,
   Lock,
   LogOut,
   Menu,
+  MessageSquare,
   Percent,
   Radio,
   Receipt,
   RefreshCw,
   RotateCcw,
+  Shield,
   ShieldCheck,
   Sparkles,
   UserCheck,
@@ -34,6 +38,11 @@ import {
   FinancesPage,
   MediaModerationPage,
 } from './FinancesAndMedia';
+import {
+  PricingAndRewardsPage,
+  SubAdminsPage,
+  SupportAndBannersPage,
+} from './PlatformOps';
 import {
   Avatar,
   Badge,
@@ -163,16 +172,20 @@ type SectionId =
   | 'female_approvals'
   | 'verifications'
   | 'finances'
+  | 'pricing'
   | 'payouts'
   | 'transactions'
   | 'plans'
   | 'gifts'
   | 'live'
+  | 'group_rooms'
   | 'bookings'
   | 'media'
   | 'announcements'
+  | 'support'
   | 'reports'
   | 'blocks'
+  | 'subadmins'
   | 'settings';
 
 const NAV: { group: string; items: { id: SectionId; label: string; icon: React.ReactNode }[] }[] = [
@@ -193,6 +206,7 @@ const NAV: { group: string; items: { id: SectionId; label: string; icon: React.R
     group: 'Money & Commissions',
     items: [
       { id: 'finances', label: 'Finances & Commissions', icon: <Percent size={18} /> },
+      { id: 'pricing', label: 'Pricing, Coins & Rewards', icon: <Coins size={18} /> },
       { id: 'payouts', label: 'Withdrawals', icon: <Wallet size={18} /> },
       { id: 'transactions', label: 'Transactions', icon: <Receipt size={18} /> },
       { id: 'plans', label: 'Plans', icon: <Crown size={18} /> },
@@ -203,6 +217,7 @@ const NAV: { group: string; items: { id: SectionId; label: string; icon: React.R
     group: 'Activity & Content',
     items: [
       { id: 'live', label: 'Live Streams', icon: <Radio size={18} /> },
+      { id: 'group_rooms', label: 'Group Rooms', icon: <MessageSquare size={18} /> },
       { id: 'bookings', label: 'Bookings', icon: <CalendarCheck size={18} /> },
       { id: 'media', label: 'Media & Posts', icon: <ImageIcon size={18} /> },
     ],
@@ -211,13 +226,17 @@ const NAV: { group: string; items: { id: SectionId; label: string; icon: React.R
     group: 'Safety & Broadcast',
     items: [
       { id: 'announcements', label: 'Announcements', icon: <Bell size={18} /> },
+      { id: 'support', label: 'Support & Banners', icon: <Headphones size={18} /> },
       { id: 'reports', label: 'Reports', icon: <Flag size={18} /> },
       { id: 'blocks', label: 'Blocked Users', icon: <Ban size={18} /> },
     ],
   },
   {
     group: 'System',
-    items: [{ id: 'settings', label: 'Settings', icon: <RotateCcw size={18} /> }],
+    items: [
+      { id: 'subadmins', label: 'Sub-Admins & Roles', icon: <Shield size={18} /> },
+      { id: 'settings', label: 'Settings', icon: <RotateCcw size={18} /> },
+    ],
   },
 ];
 
@@ -1078,6 +1097,50 @@ const useSections = (): Partial<Record<SectionId, SectionConfig>> => {
       onSave: (r, isNew) => app.adminUpsertBlock(clean(r) as never, isNew),
       onDelete: (r) => app.adminDeleteBlock(r.id),
     },
+
+    group_rooms: {
+      title: 'Group Audio & Video Rooms',
+      subtitle: 'Create, moderate, or close public and VIP coin-gated group rooms.',
+      rows: state.groupRooms,
+      getId: (r) => r.id,
+      search: (r) => `${r.title} ${r.hostName} ${r.topic} ${r.mode}`,
+      cols: [
+        { label: 'Room', render: (r) => <span className="font-semibold text-white">{r.title}</span> },
+        { label: 'Host', render: (r) => <PersonCell avatar={r.hostAvatar} name={r.hostName} /> },
+        { label: 'Mode', render: (r) => <Badge tone={r.mode === 'video' ? 'pink' : 'gold'}>{r.mode}</Badge> },
+        { label: 'Participants', render: (r) => `${r.participants}/${r.maxParticipants}` },
+        { label: 'Entry Coins', render: (r) => (r.entryCoins === 0 ? 'Free' : `${r.entryCoins} coins`) },
+        { label: 'Status', render: (r) => <Badge tone={r.status === 'live' ? 'green' : 'neutral'}>{r.status}</Badge> },
+      ],
+      fields: [
+        { key: 'title', label: 'Room title', required: true },
+        { key: 'topic', label: 'Topic / Category', required: true },
+        { key: 'hostName', label: 'Host name', required: true },
+        { key: 'mode', label: 'Mode', type: 'select' },
+        { key: 'entryCoins', label: 'Entry fee (coins)', type: 'number' },
+        { key: 'maxParticipants', label: 'Max participants', type: 'number' },
+        { key: 'status', label: 'Status', type: 'select' },
+      ],
+      options: {
+        mode: ['audio', 'video'],
+        status: ['live', 'ended'],
+      },
+      defaults: () => ({
+        id: `room-${Date.now()}`,
+        title: 'Late Night Lounge',
+        topic: 'Chill & Music',
+        hostName: 'Priya Sharma',
+        hostAvatar: '/assets/avatars/priya.jpg',
+        mode: 'audio',
+        entryCoins: 0,
+        participants: 1,
+        maxParticipants: 25,
+        isPrivate: false,
+        status: 'live',
+      }),
+      onSave: (r, isNew) => app.adminUpsertGroupRoom(clean(r) as never, isNew),
+      onDelete: (r) => app.adminDeleteGroupRoom(r.id),
+    },
   };
 };
 
@@ -1098,6 +1161,7 @@ const Console: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
     verifications: Object.values(state.verifications).filter((v) => v.status === 'pending').length,
     payouts: state.payouts.filter((p) => p.status === 'processing').length,
     bookings: state.bookings.filter((b) => b.status === 'requested').length,
+    support: state.supportTickets.filter((t) => t.status === 'open').length,
     reports: state.reports.filter((r) => !r.status || r.status === 'open').length,
   };
 
@@ -1235,8 +1299,11 @@ const Console: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
           {section === 'dashboard' ? <Dashboard go={go} /> : null}
           {section === 'female_approvals' ? <FemaleApprovalsPage /> : null}
           {section === 'finances' ? <FinancesPage /> : null}
+          {section === 'pricing' ? <PricingAndRewardsPage /> : null}
           {section === 'media' ? <MediaModerationPage /> : null}
           {section === 'announcements' ? <AnnouncementsPage /> : null}
+          {section === 'support' ? <SupportAndBannersPage /> : null}
+          {section === 'subadmins' ? <SubAdminsPage /> : null}
           {section === 'settings' ? <SettingsPage /> : null}
           {config ? <DataSection key={section} config={config} /> : null}
         </main>

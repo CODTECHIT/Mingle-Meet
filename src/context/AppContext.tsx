@@ -2,19 +2,27 @@ import React, { createContext, useContext, useEffect, useMemo, useState } from '
 import {
   AppScreen,
   Availability,
+  BannerSlide,
   Block,
   Booking,
   Call,
+  CallRecord,
+  CoinPack,
   CommissionRates,
   Conversation,
   FemaleProfile,
+  FreeCoinsConfig,
   Gift,
+  GroupRoom,
   LiveSession,
   Media,
   Payout,
   Plan,
   PlanTier,
   Report,
+  ServicePricing,
+  SubAdmin,
+  SupportTicket,
   Transaction,
   User,
   UserRole,
@@ -172,6 +180,23 @@ interface AppContextValue {
   adminReviewFemaleProfile: (creatorId: string, status: 'verified' | 'rejected') => void;
   adminSendAnnouncement: (payload: { title: string; body: string; targetRole: 'all' | 'male' | 'female'; type: 'system' | 'live' | 'booking' }) => void;
   adminDeleteNotification: (id: string) => void;
+  claimDailyReward: () => boolean;
+  createGroupRoom: (payload: { title: string; category: string; language: string; mode: 'audio' | 'video'; visibility: 'public' | 'private'; coinsPerMin: number; maxParticipants: number }) => void;
+  joinGroupRoom: (roomId: string) => void;
+  submitSupportTicket: (payload: { category: SupportTicket['category']; subject: string; message: string }) => void;
+  submitCreatorRating: (creatorId: string, stars: number) => void;
+  adminUpdateServicePricing: (pricing: ServicePricing) => void;
+  adminUpdateFreeCoinsConfig: (cfg: FreeCoinsConfig) => void;
+  adminUpsertCoinPack: (pack: CoinPack, isNew?: boolean) => void;
+  adminDeleteCoinPack: (packId: string) => void;
+  adminUpsertGroupRoom: (room: GroupRoom, isNew?: boolean) => void;
+  adminDeleteGroupRoom: (roomId: string) => void;
+  adminUpdateSupportTicket: (ticket: SupportTicket) => void;
+  adminDeleteSupportTicket: (ticketId: string) => void;
+  adminUpsertBanner: (banner: BannerSlide, isNew?: boolean) => void;
+  adminDeleteBanner: (bannerId: string) => void;
+  adminUpsertSubAdmin: (sub: SubAdmin, isNew?: boolean) => void;
+  adminDeleteSubAdmin: (subId: string) => void;
   resetDemoData: () => void;
 }
 
@@ -627,9 +652,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           dateLabel: nowDateLabel(),
         };
 
+        const record: CallRecord = {
+          id: `ch_${Date.now()}`,
+          partnerId: activeCall.receiverId === uid ? activeCall.callerId : activeCall.receiverId,
+          partnerName: activeCall.partnerName,
+          partnerAvatar: activeCall.partnerAvatar,
+          type: activeCall.type,
+          status: 'completed',
+          durationSec,
+          coinsOrInr: isMale ? coinsSpent : inrEarned,
+          isFemaleEarning: !isMale,
+          dateLabel: nowDateLabel(),
+        };
+
         return {
           ...prev,
           wallets: { ...prev.wallets, [uid]: nextWallet },
+          callHistory: [record, ...prev.callHistory],
           memberTransactions: isMale ? [tx, ...prev.memberTransactions] : prev.memberTransactions,
           creatorTransactions: !isMale ? [tx, ...prev.creatorTransactions] : prev.creatorTransactions,
         };
@@ -1784,6 +1823,234 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     showToast('Notification removed.', 'red');
   };
 
+  const claimDailyReward = (): boolean => {
+    if (!state.currentUser) return false;
+    const today = new Date().toISOString().slice(0, 10);
+    if (state.lastDailyCheckIn === today) {
+      showToast('You already claimed today’s reward. Come back tomorrow!', 'gold');
+      return false;
+    }
+    const bonus = state.freeCoinsConfig.dailyCheckInCoins;
+    const uid = state.currentUser.id;
+    setState((prev) => {
+      const w = prev.wallets[uid] ?? currentWallet;
+      return {
+        ...prev,
+        lastDailyCheckIn: today,
+        freeTalkMinutes: prev.freeTalkMinutes + 2,
+        wallets: {
+          ...prev.wallets,
+          [uid]: {
+            ...w,
+            coinsBalance: w.coinsBalance + bonus,
+            rewardsPoints: w.rewardsPoints + 25,
+            updatedAt: new Date().toISOString(),
+          },
+        },
+        memberTransactions: [
+          {
+            id: `mtx_${Date.now()}`,
+            userId: uid,
+            direction: 'credit',
+            category: 'coin_recharge',
+            title: 'Daily Check-In Reward',
+            details: `+${bonus} free coins & +2 free mins`,
+            amountInr: 0,
+            coins: bonus,
+            createdAt: new Date().toISOString(),
+            dateLabel: nowDateLabel(),
+          },
+          ...prev.memberTransactions,
+        ],
+      };
+    });
+    showToast(`Claimed +${bonus} Free Coins & +2 Free Talk Mins!`, 'gold');
+    return true;
+  };
+
+  const createGroupRoom: AppContextValue['createGroupRoom'] = (payload) => {
+    if (!state.currentUser) return;
+    const newRoom: GroupRoom = {
+      id: `gr_${Date.now()}`,
+      hostId: state.currentUser.id,
+      hostName: state.currentUser.fullName,
+      hostAvatar: state.currentUser.avatar,
+      title: payload.title.trim() || 'Live Hangout Room',
+      category: payload.category,
+      language: payload.language,
+      mode: payload.mode,
+      visibility: payload.visibility,
+      participantsCount: 1,
+      maxParticipants: payload.maxParticipants,
+      coinsPerMin: payload.coinsPerMin,
+      isLive: true,
+      createdAt: new Date().toISOString(),
+    };
+    setState((prev) => ({
+      ...prev,
+      groupRooms: [newRoom, ...prev.groupRooms],
+    }));
+    showToast(`Group Room "${newRoom.title}" is now live!`, 'green');
+  };
+
+  const joinGroupRoom = (roomId: string) => {
+    if (!requireVerified('join group rooms')) return;
+    setState((prev) => ({
+      ...prev,
+      groupRooms: prev.groupRooms.map((r) =>
+        r.id === roomId
+          ? { ...r, participantsCount: Math.min(r.maxParticipants, r.participantsCount + 1) }
+          : r
+      ),
+    }));
+  };
+
+  const submitSupportTicket: AppContextValue['submitSupportTicket'] = (payload) => {
+    if (!state.currentUser) return;
+    const ticket: SupportTicket = {
+      id: `sup_${Date.now()}`,
+      userId: state.currentUser.id,
+      userName: state.currentUser.fullName,
+      category: payload.category,
+      subject: payload.subject.trim(),
+      message: payload.message.trim(),
+      status: 'open',
+      createdAt: new Date().toISOString(),
+    };
+    setState((prev) => ({
+      ...prev,
+      supportTickets: [ticket, ...prev.supportTickets],
+    }));
+    showToast('Support ticket submitted! Our team will respond shortly.', 'green');
+  };
+
+  const submitCreatorRating = (creatorId: string, stars: number) => {
+    setState((prev) => ({
+      ...prev,
+      creators: prev.creators.map((c) => {
+        if (c.id !== creatorId) return c;
+        const total = c.rating * c.ratingsCount + stars;
+        const nextCount = c.ratingsCount + 1;
+        return {
+          ...c,
+          rating: Number((total / nextCount).toFixed(1)),
+          ratingsCount: nextCount,
+        };
+      }),
+    }));
+    showToast(`Thanks for rating ${stars} ★!`, 'gold');
+  };
+
+  const adminUpdateServicePricing = (pricing: ServicePricing) => {
+    setState((prev) => ({ ...prev, servicePricing: pricing }));
+    showToast('Service pricing & earning rates updated!', 'green');
+  };
+
+  const adminUpdateFreeCoinsConfig = (cfg: FreeCoinsConfig) => {
+    setState((prev) => ({ ...prev, freeCoinsConfig: cfg }));
+    showToast('Free coins & talk time settings updated!', 'green');
+  };
+
+  const adminUpsertCoinPack = (pack: CoinPack, isNew = false) => {
+    setState((prev) => {
+      const exists = prev.coinPacks.some((p) => p.id === pack.id);
+      return {
+        ...prev,
+        coinPacks: exists
+          ? prev.coinPacks.map((p) => (p.id === pack.id ? pack : p))
+          : [...prev.coinPacks, pack],
+      };
+    });
+    showToast(isNew ? 'Coin package created.' : 'Coin package updated.', 'green');
+  };
+
+  const adminDeleteCoinPack = (packId: string) => {
+    setState((prev) => ({
+      ...prev,
+      coinPacks: prev.coinPacks.filter((p) => p.id !== packId),
+    }));
+    showToast('Coin package deleted.', 'red');
+  };
+
+  const adminUpsertGroupRoom = (room: GroupRoom, isNew = false) => {
+    setState((prev) => {
+      const exists = prev.groupRooms.some((r) => r.id === room.id);
+      return {
+        ...prev,
+        groupRooms: exists
+          ? prev.groupRooms.map((r) => (r.id === room.id ? room : r))
+          : [room, ...prev.groupRooms],
+      };
+    });
+    showToast(isNew ? 'Group room created.' : 'Group room updated.', 'green');
+  };
+
+  const adminDeleteGroupRoom = (roomId: string) => {
+    setState((prev) => ({
+      ...prev,
+      groupRooms: prev.groupRooms.filter((r) => r.id !== roomId),
+    }));
+    showToast('Group room removed.', 'red');
+  };
+
+  const adminUpdateSupportTicket = (ticket: SupportTicket) => {
+    setState((prev) => ({
+      ...prev,
+      supportTickets: prev.supportTickets.map((t) => (t.id === ticket.id ? ticket : t)),
+    }));
+    showToast(`Ticket marked ${ticket.status.replace('_', ' ')}.`, 'green');
+  };
+
+  const adminDeleteSupportTicket = (ticketId: string) => {
+    setState((prev) => ({
+      ...prev,
+      supportTickets: prev.supportTickets.filter((t) => t.id !== ticketId),
+    }));
+    showToast('Support ticket deleted.', 'red');
+  };
+
+  const adminUpsertBanner = (banner: BannerSlide, isNew = false) => {
+    setState((prev) => {
+      const exists = prev.banners.some((b) => b.id === banner.id);
+      return {
+        ...prev,
+        banners: exists
+          ? prev.banners.map((b) => (b.id === banner.id ? banner : b))
+          : [...prev.banners, banner],
+      };
+    });
+    showToast(isNew ? 'Banner added.' : 'Banner updated.', 'green');
+  };
+
+  const adminDeleteBanner = (bannerId: string) => {
+    setState((prev) => ({
+      ...prev,
+      banners: prev.banners.filter((b) => b.id !== bannerId),
+    }));
+    showToast('Banner deleted.', 'red');
+  };
+
+  const adminUpsertSubAdmin = (sub: SubAdmin, isNew = false) => {
+    setState((prev) => {
+      const exists = prev.subAdmins.some((s) => s.id === sub.id);
+      return {
+        ...prev,
+        subAdmins: exists
+          ? prev.subAdmins.map((s) => (s.id === sub.id ? sub : s))
+          : [sub, ...prev.subAdmins],
+      };
+    });
+    showToast(isNew ? `Sub-admin ${sub.name} added.` : `Sub-admin ${sub.name} updated.`, 'green');
+  };
+
+  const adminDeleteSubAdmin = (subId: string) => {
+    setState((prev) => ({
+      ...prev,
+      subAdmins: prev.subAdmins.filter((s) => s.id !== subId),
+    }));
+    showToast('Sub-admin removed.', 'red');
+  };
+
   const adminUpsertPlan = (plan: Plan, isNew = false) => {
     setState((prev) => {
       const exists = prev.plans.some((p) => p.id === plan.id);
@@ -1974,6 +2241,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         adminReviewFemaleProfile,
         adminSendAnnouncement,
         adminDeleteNotification,
+        claimDailyReward,
+        createGroupRoom,
+        joinGroupRoom,
+        submitSupportTicket,
+        submitCreatorRating,
+        adminUpdateServicePricing,
+        adminUpdateFreeCoinsConfig,
+        adminUpsertCoinPack,
+        adminDeleteCoinPack,
+        adminUpsertGroupRoom,
+        adminDeleteGroupRoom,
+        adminUpdateSupportTicket,
+        adminDeleteSupportTicket,
+        adminUpsertBanner,
+        adminDeleteBanner,
+        adminUpsertSubAdmin,
+        adminDeleteSubAdmin,
         resetDemoData,
       }}
     >

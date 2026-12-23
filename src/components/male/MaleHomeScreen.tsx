@@ -9,9 +9,11 @@ import {
   MessageCircle,
   Phone,
   Radio,
+  Shuffle,
   SlidersHorizontal,
   Sparkles,
   Video,
+  Gift,
   X,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
@@ -35,7 +37,7 @@ export const MaleHomeScreen: React.FC = () => {
     startCall,
   } = useApp();
 
-  const banners = MingleRepository.getBanners();
+  const banners = state.banners;
   const filters = MingleRepository.getConfig().homeFilters;
 
   const [slideIdx, setSlideIdx] = useState(0);
@@ -166,6 +168,31 @@ export const MaleHomeScreen: React.FC = () => {
             }`}
           />
         ))}
+      </div>
+
+      {/* Quick Action Strip (Random, Group Rooms, Free Coins, Call History) */}
+      <div className="grid grid-cols-4 gap-2">
+        {[
+          { label: 'Random', icon: Shuffle, screen: 'random_connect' as const, accent: 'text-[#FF4F93]' },
+          { label: 'Groups', icon: LayoutGrid, screen: 'group_rooms' as const, accent: 'text-[#FFC928]' },
+          { label: 'Free Coins', icon: Gift, screen: 'rewards' as const, accent: 'text-[#34D399]' },
+          { label: 'Calls', icon: Phone, screen: 'call_history' as const, accent: 'text-[#FF8BB3]' },
+        ].map((item) => {
+          const Icon = item.icon;
+          return (
+            <button
+              key={item.screen}
+              type="button"
+              onClick={() => navigate(item.screen)}
+              className="mingle-panel-pink light-streak-top rounded-xl py-2 px-1 flex flex-col items-center justify-center gap-1 hover:border-[#FF4F93] transition cursor-pointer"
+            >
+              <Icon size={16} className={item.accent} />
+              <span className="text-[10px] font-semibold text-white truncate max-w-full">
+                {item.label}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       {/* Filter Chips + Filter Button */}

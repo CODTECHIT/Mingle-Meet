@@ -32,11 +32,14 @@ export const CreatorProfileScreen: React.FC = () => {
     openChatWithCreator,
     startCall,
     openReportBlock,
+    submitCreatorRating,
     navigate,
     showToast,
   } = useApp();
 
   const [galleryOpen, setGalleryOpen] = useState(false);
+  const [ratingOpen, setRatingOpen] = useState(false);
+  const [selectedStars, setSelectedStars] = useState(5);
 
   const creator =
     state.creators.find((c) => c.id === selectedCreatorId) ?? state.creators[0];
@@ -121,7 +124,12 @@ export const CreatorProfileScreen: React.FC = () => {
       <div className="px-3 space-y-3 -mt-1">
         {/* Rating, Followers, Following, Follow CTA */}
         <div className="flex items-center justify-between gap-2 bg-[#16040D] border border-[#8A1A4C]/55 rounded-2xl px-3 py-2">
-          <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setRatingOpen(true)}
+            className="flex items-center gap-1.5 text-left hover:opacity-85 transition cursor-pointer"
+            title="Rate this creator"
+          >
             <Star size={18} className="text-[#FFC928]" fill="#FFC928" />
             <div>
               <p className="text-sm font-bold text-white leading-none tabular-nums">
@@ -131,7 +139,7 @@ export const CreatorProfileScreen: React.FC = () => {
                 ({creator.ratingsCount.toLocaleString()} Ratings)
               </p>
             </div>
-          </div>
+          </button>
 
           <div className="h-7 w-px bg-[#8A1A4C]/50" />
 
@@ -354,6 +362,53 @@ export const CreatorProfileScreen: React.FC = () => {
                 );
               })}
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Rating Modal */}
+      {ratingOpen && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-[360px] mingle-panel-pink light-streak-top light-streak-bottom rounded-3xl p-5 space-y-4 text-center">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-white">Rate {creator.name}</h3>
+              <button
+                type="button"
+                onClick={() => setRatingOpen(false)}
+                className="w-7 h-7 rounded-full bg-white/10 flex items-center justify-center text-white cursor-pointer"
+              >
+                <X size={15} />
+              </button>
+            </div>
+            <p className="text-xs text-[#E6D6DD]">
+              Share your experience from chats, calls, or live rooms.
+            </p>
+            <div className="flex items-center justify-center gap-2 py-2">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <button
+                  key={star}
+                  type="button"
+                  onClick={() => setSelectedStars(star)}
+                  className="p-1.5 transition-transform active:scale-90 cursor-pointer"
+                >
+                  <Star
+                    size={28}
+                    className={star <= selectedStars ? 'text-[#FFC928]' : 'text-white/25'}
+                    fill={star <= selectedStars ? '#FFC928' : 'none'}
+                  />
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                submitCreatorRating(creator.id, selectedStars);
+                setRatingOpen(false);
+              }}
+              className="w-full py-2.5 rounded-full text-sm font-bold text-white bg-gradient-to-r from-[#FF1469] to-[#E10B57] shadow-[0_0_16px_rgba(255,20,105,0.5)] cursor-pointer"
+            >
+              Submit {selectedStars}-Star Rating
+            </button>
           </div>
         </div>
       )}

@@ -360,6 +360,78 @@ export interface CommissionRates {
   fan_gifts: number;
 }
 
+export interface ServicePricing {
+  privateChatCoinsPerMin: number;
+  privateChatFemaleInrPerMin: number;
+  audioCallCoinsPerMin: number;
+  audioCallFemaleInrPerMin: number;
+  videoCallCoinsPerMin: number;
+  videoCallFemaleInrPerMin: number;
+  randomChatCoinsPerMin: number;
+  randomVideoCoinsPerMin: number;
+  liveStreamCoinsPerMin: number;
+  groupRoomCoinsPerMin: number;
+}
+
+export interface FreeCoinsConfig {
+  welcomeBonusCoins: number;
+  dailyCheckInCoins: number;
+  freeTalkMinutes: number;
+  promoEnabled: boolean;
+}
+
+export interface GroupRoom {
+  id: string;
+  hostId: string;
+  hostName: string;
+  hostAvatar: string;
+  title: string;
+  category: string;
+  language: string;
+  mode: 'audio' | 'video';
+  visibility: 'public' | 'private';
+  participantsCount: number;
+  maxParticipants: number;
+  coinsPerMin: number;
+  isLive: boolean;
+  createdAt: string;
+}
+
+export interface CallRecord {
+  id: string;
+  partnerId: string;
+  partnerName: string;
+  partnerAvatar: string;
+  type: 'voice' | 'video' | 'random';
+  status: 'completed' | 'missed';
+  durationSec: number;
+  coinsOrInr: number;
+  isFemaleEarning: boolean;
+  dateLabel: string;
+}
+
+export interface SupportTicket {
+  id: string;
+  userId: string;
+  userName: string;
+  category: 'Payment' | 'Withdrawal' | 'Verification' | 'Safety' | 'Technical';
+  subject: string;
+  message: string;
+  status: 'open' | 'in_progress' | 'resolved';
+  adminReply?: string;
+  createdAt: string;
+}
+
+export interface SubAdmin {
+  id: string;
+  name: string;
+  email: string;
+  role: 'Super Admin' | 'Finance Manager' | 'KYC Reviewer' | 'Moderator' | 'Support Agent';
+  permissions: string[];
+  active: boolean;
+  createdAt: string;
+}
+
 export type AppScreen =
   | 'join'
   | 'login'
@@ -400,5 +472,9 @@ export type AppScreen =
   | 'private_feed'
   | 'creator_studio'
   | 'transaction_history'
+  | 'random_connect'
+  | 'group_rooms'
+  | 'rewards'
+  | 'call_history'
   // Full-width Admin Panel
   | 'admin_panel';

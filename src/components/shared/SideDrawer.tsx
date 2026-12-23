@@ -12,10 +12,12 @@ import {
   Info,
   LogOut,
   MapPin,
+  Phone,
   Plus,
   Receipt,
   Settings,
   ShieldCheck,
+  Shuffle,
   Sparkles,
   User,
   UserCheck,
@@ -49,6 +51,9 @@ function renderMenuIcon(name: string) {
     case 'image': return <ImageIcon size={19} className={cls} />;
     case 'receipt': return <Receipt size={19} className={cls} />;
     case 'sparkles': return <Sparkles size={19} className={cls} />;
+    case 'shuffle': return <Shuffle size={19} className="text-[#FF4F93] shrink-0" />;
+    case 'gift': return <Gift size={19} className="text-[#34D399] shrink-0" />;
+    case 'phone': return <Phone size={19} className="text-[#FF8BB3] shrink-0" />;
     default: return <Info size={19} className={cls} />;
   }
 }

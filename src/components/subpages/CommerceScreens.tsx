@@ -15,8 +15,8 @@ import { formatInr } from '../../utils/earningsMath';
 import { GlowButton } from '../shared/CommonUI';
 
 export const WalletScreen: React.FC = () => {
-  const { userMemberTransactions, currentWallet, rechargeCoins, navigate } = useApp();
-  const packs = MingleRepository.getCoinPacks();
+  const { state, userMemberTransactions, currentWallet, rechargeCoins, navigate } = useApp();
+  const packs = state.coinPacks;
 
   return (
     <div className="px-3 pt-3 pb-6 space-y-3.5">

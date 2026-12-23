@@ -15,18 +15,24 @@ import {
   BannerSlide,
   Block,
   Booking,
+  CallRecord,
   CoinPack,
   CommissionRates,
   Conversation,
   FemaleProfile,
+  FreeCoinsConfig,
   Gift,
+  GroupRoom,
   LiveSession,
   MenuItemConfig,
   NotificationItem,
   Payout,
   Plan,
   Report,
+  ServicePricing,
+  SubAdmin,
   Subscription,
+  SupportTicket,
   Transaction,
   User,
   UserRole,
@@ -78,6 +84,16 @@ export interface PersistedAppState {
   plans: Plan[];
   gifts: Gift[];
   commissionRates: CommissionRates;
+  coinPacks: CoinPack[];
+  banners: BannerSlide[];
+  servicePricing: ServicePricing;
+  freeCoinsConfig: FreeCoinsConfig;
+  groupRooms: GroupRoom[];
+  callHistory: CallRecord[];
+  supportTickets: SupportTicket[];
+  subAdmins: SubAdmin[];
+  lastDailyCheckIn: string | null;
+  freeTalkMinutes: number;
 }
 
 export const DEFAULT_COMMISSION_RATES: CommissionRates = {
@@ -86,6 +102,26 @@ export const DEFAULT_COMMISSION_RATES: CommissionRates = {
   paid_chat: 20,
   live_stream: 25,
   fan_gifts: 30,
+};
+
+export const DEFAULT_SERVICE_PRICING: ServicePricing = {
+  privateChatCoinsPerMin: 5,
+  privateChatFemaleInrPerMin: 2,
+  audioCallCoinsPerMin: 10,
+  audioCallFemaleInrPerMin: 4,
+  videoCallCoinsPerMin: 20,
+  videoCallFemaleInrPerMin: 8,
+  randomChatCoinsPerMin: 5,
+  randomVideoCoinsPerMin: 20,
+  liveStreamCoinsPerMin: 5,
+  groupRoomCoinsPerMin: 5,
+};
+
+export const DEFAULT_FREE_COINS_CONFIG: FreeCoinsConfig = {
+  welcomeBonusCoins: 200,
+  dailyCheckInCoins: 50,
+  freeTalkMinutes: 5,
+  promoEnabled: true,
 };
 
 const STORAGE_KEY = 'mingle_app_state_v2';
@@ -819,6 +855,124 @@ export function buildInitialState(): PersistedAppState {
     likedCreatorIds: ['c_ananya', 'c_priya'],
     followedCreatorIds: ['c_ananya', 'c_divya', 'c_ishita'],
     commissionRates: { ...DEFAULT_COMMISSION_RATES },
+    coinPacks: plansSeed.coinPacks as CoinPack[],
+    banners: configSeed.banners as BannerSlide[],
+    servicePricing: { ...DEFAULT_SERVICE_PRICING },
+    freeCoinsConfig: { ...DEFAULT_FREE_COINS_CONFIG },
+    groupRooms: [
+      {
+        id: 'gr_1',
+        hostId: 'c_ananya',
+        hostName: 'Ananya',
+        hostAvatar: resolvePortrait('ananya'),
+        title: 'Late Night Music & Chill',
+        category: 'Music',
+        language: 'Hindi / English',
+        mode: 'video',
+        visibility: 'public',
+        participantsCount: 18,
+        maxParticipants: 30,
+        coinsPerMin: 5,
+        isLive: true,
+        createdAt: '2026-12-22T20:00:00.000Z',
+      },
+      {
+        id: 'gr_2',
+        hostId: 'c_priya',
+        hostName: 'Priya',
+        hostAvatar: resolvePortrait('priya'),
+        title: 'Q&A Lounge with VIP Fans',
+        category: 'Talk & Q&A',
+        language: 'English / Telugu',
+        mode: 'audio',
+        visibility: 'public',
+        participantsCount: 24,
+        maxParticipants: 40,
+        coinsPerMin: 5,
+        isLive: true,
+        createdAt: '2026-12-22T21:00:00.000Z',
+      },
+      {
+        id: 'gr_3',
+        hostId: 'c_sneha',
+        hostName: 'Sneha',
+        hostAvatar: resolvePortrait('sneha'),
+        title: 'Coffee & Weekend Vibes',
+        category: 'Social',
+        language: 'English / Kannada',
+        mode: 'video',
+        visibility: 'private',
+        participantsCount: 9,
+        maxParticipants: 15,
+        coinsPerMin: 10,
+        isLive: true,
+        createdAt: '2026-12-22T21:30:00.000Z',
+      },
+    ],
+    callHistory: [
+      {
+        id: 'ch_1',
+        partnerId: 'c_ananya',
+        partnerName: 'Ananya',
+        partnerAvatar: resolvePortrait('ananya'),
+        type: 'video',
+        status: 'completed',
+        durationSec: 720,
+        coinsOrInr: 720,
+        isFemaleEarning: false,
+        dateLabel: '22 Dec, 08:15 PM',
+      },
+      {
+        id: 'ch_2',
+        partnerId: 'c_priya',
+        partnerName: 'Priya',
+        partnerAvatar: resolvePortrait('priya'),
+        type: 'voice',
+        status: 'completed',
+        durationSec: 480,
+        coinsOrInr: 200,
+        isFemaleEarning: false,
+        dateLabel: '21 Dec, 09:40 PM',
+      },
+      {
+        id: 'ch_3',
+        partnerId: 'c_sneha',
+        partnerName: 'Sneha',
+        partnerAvatar: resolvePortrait('sneha'),
+        type: 'random',
+        status: 'completed',
+        durationSec: 195,
+        coinsOrInr: 60,
+        isFemaleEarning: false,
+        dateLabel: '20 Dec, 11:10 PM',
+      },
+    ],
+    supportTickets: [
+      {
+        id: 'sup_1',
+        userId: 'u_rahul',
+        userName: 'Rahul Verma',
+        category: 'Payment',
+        subject: 'Bonus coins on ₹999 pack',
+        message: 'Checking if the 250 bonus coins are credited instantly on UPI recharge.',
+        status: 'resolved',
+        adminReply: 'Yes! Bonus coins are credited immediately after UPI confirmation.',
+        createdAt: '2026-12-21T11:30:00.000Z',
+      },
+    ],
+    subAdmins: [
+      {
+        id: 'sa_1',
+        name: 'Sohel Admin',
+        email: 'admin@mingle.app',
+        role: 'Super Admin',
+        permissions: ['verification', 'finance', 'withdrawals', 'moderation', 'support', 'reports'],
+        active: true,
+        createdAt: '2026-12-01T00:00:00.000Z',
+      },
+    ],
+    lastDailyCheckIn: null,
+    freeTalkMinutes: 5,
     maleConversations: mapConversations(activitySeed.maleConversations),
     femaleConversations: mapConversations(activitySeed.femaleConversations),
     creatorTransactions: activitySeed.creatorTransactions as Transaction[],
@@ -929,6 +1083,16 @@ export const MingleRepository = {
           ...(parsed.availability ?? {}),
           location: parsed.availability?.location ?? 'Hyderabad',
         },
+        coinPacks: parsed.coinPacks?.length ? parsed.coinPacks : fallback.coinPacks,
+        banners: parsed.banners?.length ? parsed.banners : fallback.banners,
+        servicePricing: { ...DEFAULT_SERVICE_PRICING, ...(parsed.servicePricing ?? {}) },
+        freeCoinsConfig: { ...DEFAULT_FREE_COINS_CONFIG, ...(parsed.freeCoinsConfig ?? {}) },
+        groupRooms: parsed.groupRooms?.length ? parsed.groupRooms : fallback.groupRooms,
+        callHistory: parsed.callHistory?.length ? parsed.callHistory : fallback.callHistory,
+        supportTickets: parsed.supportTickets?.length ? parsed.supportTickets : fallback.supportTickets,
+        subAdmins: parsed.subAdmins?.length ? parsed.subAdmins : fallback.subAdmins,
+        lastDailyCheckIn: parsed.lastDailyCheckIn ?? null,
+        freeTalkMinutes: parsed.freeTalkMinutes ?? fallback.freeTalkMinutes,
       };
     } catch {
       return buildInitialState();

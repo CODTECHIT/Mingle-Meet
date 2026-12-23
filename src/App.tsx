@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { LayoutDashboard } from 'lucide-react';
 import { AppProvider, useApp } from './context/AppContext';
 import { AppScreen } from './models/types';
 import { MingleRepository } from './repository/mingleRepository';
+import { MINGLE_ASSETS } from './theme/theme';
 import { AdminPanelShell } from './components/admin/AdminPanelShell';
 
 // Shared Chrome & Overlays
@@ -41,6 +42,10 @@ import { CallOverlay } from './components/subpages/CallOverlay';
 import { LiveViewerScreen } from './components/subpages/LiveViewerScreen';
 import { LiveBroadcasterScreen } from './components/subpages/LiveBroadcasterScreen';
 import { TransactionHistoryScreen } from './components/subpages/TransactionHistoryScreen';
+import { RandomConnectScreen } from './components/subpages/RandomConnectScreen';
+import { GroupRoomsScreen } from './components/subpages/GroupRoomsScreen';
+import { RewardsScreen } from './components/subpages/RewardsScreen';
+import { CallHistoryScreen } from './components/subpages/CallHistoryScreen';
 import {
   SubscriptionCheckoutScreen,
   WalletScreen,
@@ -193,10 +198,25 @@ const MingleShell: React.FC = () => {
         return <CreatorStudioScreen />;
       case 'transaction_history':
         return <TransactionHistoryScreen />;
+      case 'random_connect':
+        return <RandomConnectScreen />;
+      case 'group_rooms':
+        return <GroupRoomsScreen />;
+      case 'rewards':
+        return <RewardsScreen />;
+      case 'call_history':
+        return <CallHistoryScreen />;
       default:
         return <JoinScreen />;
     }
   };
+
+  const [showSplash, setShowSplash] = useState(() => !state.currentUser);
+  useEffect(() => {
+    if (!showSplash) return;
+    const t = setTimeout(() => setShowSplash(false), 1200);
+    return () => clearTimeout(t);
+  }, [showSplash]);
 
   return (
     <div
@@ -234,6 +254,34 @@ const MingleShell: React.FC = () => {
 
         {/* Floating Toast Notification */}
         {toastNode}
+
+        {/* Animated Splash Screen */}
+        {showSplash && (
+          <button
+            type="button"
+            onClick={() => setShowSplash(false)}
+            aria-label="Skip splash screen"
+            className="absolute inset-0 z-50 bg-[#0A0206] flex flex-col items-center justify-center gap-4 text-center cursor-pointer"
+            style={{
+              backgroundImage:
+                'radial-gradient(circle at 50% 35%, rgba(255, 20, 105, 0.35), transparent 60%), radial-gradient(circle at 50% 75%, rgba(255, 201, 40, 0.16), transparent 55%)',
+            }}
+          >
+            <img
+              src={MINGLE_ASSETS.icon}
+              alt="Mingle"
+              className="w-24 h-24 rounded-3xl object-contain animate-pulse drop-shadow-[0_0_24px_rgba(255,20,105,0.6)]"
+            />
+            <img
+              src={MINGLE_ASSETS.wordmark}
+              alt="Mingle Meet"
+              className="h-12 w-auto object-contain"
+            />
+            <p className="text-[11px] font-semibold tracking-widest uppercase text-[#FFC928]">
+              Meet • Talk • Connect
+            </p>
+          </button>
+        )}
       </div>
 
       {/* Global Overlays */}

@@ -498,8 +498,24 @@ export const SettingsScreen: React.FC = () => {
 };
 
 export const HelpSupportScreen: React.FC = () => {
-  const { showToast } = useApp();
+  const { state, submitSupportTicket, showToast } = useApp();
+  const [category, setCategory] = useState<'Coins & Billing' | 'Account & KYC' | 'Safety & Report' | 'Technical' | 'Other'>('Coins & Billing');
+  const [subject, setSubject] = useState('');
   const [msg, setMsg] = useState('');
+
+  const handleSubmit = () => {
+    if (!subject.trim() || !msg.trim()) {
+      showToast('Please enter both a subject and message', 'pink');
+      return;
+    }
+    submitSupportTicket({
+      category,
+      subject: subject.trim(),
+      message: msg.trim(),
+    });
+    setSubject('');
+    setMsg('');
+  };
 
   return (
     <div className="px-3.5 pt-3 pb-6 space-y-3.5">
@@ -507,32 +523,84 @@ export const HelpSupportScreen: React.FC = () => {
         <Headphones size={18} className="text-[#FFC928]" /> Help &amp; Support
       </h1>
       <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-4 space-y-2.5 text-xs text-[#E6D6DD]">
-        <p className="font-bold text-white">Safety &amp; Online-Only Policy</p>
+        <p className="font-bold text-white">Safety &amp; 24/7 Support Policy</p>
         <p>
-          Mingle is strictly an 18+ online social platform for chat, voice calls, video calls, and live streams. In-person meetups and explicit content are prohibited.
+          Mingle is strictly an 18+ social platform with verified members, encrypted private spaces, and 24/7 moderation. Submit a support ticket below for billing, KYC, or safety help.
         </p>
       </div>
       <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-4 space-y-3">
-        <p className="text-sm font-bold text-white">Contact Safety Team</p>
+        <p className="text-sm font-bold text-white">Raise a Support Ticket</p>
+        <div className="flex flex-wrap gap-1.5">
+          {(['Coins & Billing', 'Account & KYC', 'Safety & Report', 'Technical', 'Other'] as const).map((cat) => (
+            <button
+              key={cat}
+              type="button"
+              onClick={() => setCategory(cat)}
+              className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition cursor-pointer ${
+                category === cat
+                  ? 'bg-[#FF1469] text-white border-[#FF6B9D]'
+                  : 'bg-[#1A050E] text-[#D9C9D0] border-[#661238]'
+              }`}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
+        <input
+          type="text"
+          value={subject}
+          onChange={(e) => setSubject(e.target.value)}
+          placeholder="Ticket subject (e.g. Coins not credited)"
+          className="w-full rounded-xl bg-[#13030A] border border-[#8A1A4C] px-3 py-2 text-xs text-white focus:outline-none focus:border-[#FF1469]"
+        />
         <textarea
           rows={3}
           value={msg}
           onChange={(e) => setMsg(e.target.value)}
           placeholder="Describe your question or issue..."
-          className="w-full rounded-xl bg-[#13030A] border border-[#8A1A4C] p-3 text-xs text-white focus:outline-none"
+          className="w-full rounded-xl bg-[#13030A] border border-[#8A1A4C] p-3 text-xs text-white focus:outline-none focus:border-[#FF1469]"
         />
-        <GlowButton
-          variant="pink"
-          fullWidth
-          onClick={() => {
-            if (!msg.trim()) return;
-            setMsg('');
-            showToast('Support ticket submitted! We will reply within 24 hours.', 'green');
-          }}
-        >
-          Send Message
+        <GlowButton variant="pink" fullWidth onClick={handleSubmit}>
+          Submit Support Ticket
         </GlowButton>
       </div>
+
+      {state.supportTickets.length > 0 && (
+        <div className="space-y-2">
+          <p className="text-xs font-bold text-[#FFC928] uppercase tracking-wider px-1">
+            My Support Tickets ({state.supportTickets.length})
+          </p>
+          {state.supportTickets.map((t) => (
+            <div
+              key={t.id}
+              className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-3.5 space-y-1.5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold text-[#FF8BB3]">{t.category}</span>
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                    t.status === 'resolved' || t.status === 'closed'
+                      ? 'bg-[#10B981]/20 text-[#34D399] border border-[#10B981]/40'
+                      : t.status === 'in_progress'
+                        ? 'bg-[#FFC928]/20 text-[#FFC928] border border-[#FFC928]/40'
+                        : 'bg-[#FF1469]/20 text-[#FF6B9D] border border-[#FF1469]/40'
+                  }`}
+                >
+                  {t.status.replace('_', ' ')}
+                </span>
+              </div>
+              <p className="text-xs font-bold text-white">{t.subject}</p>
+              <p className="text-[11px] text-[#E6D6DD]">{t.message}</p>
+              {t.adminReply && (
+                <div className="mt-2 rounded-xl bg-[#13030A]/80 border border-[#661238] p-2.5 text-[11px] text-[#34D399]">
+                  <span className="font-bold">Support Reply:</span> {t.adminReply}
+                </div>
+              )}
+              <p className="text-[10px] text-[#9E8892]">{t.createdAt}</p>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 };
