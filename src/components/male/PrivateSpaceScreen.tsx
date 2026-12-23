@@ -99,15 +99,15 @@ export const PrivateSpaceScreen: React.FC = () => {
           </div>
         </div>
 
-        {/* Go Premium, Connect More Banner */}
-        <div className="mingle-panel-pink light-streak-top rounded-2xl px-3.5 py-2.5 text-center">
-          <div className="inline-flex items-center gap-2 rounded-full bg-[#1C0A0C] border border-[#FFC928]/80 px-4 py-1">
+        {/* Go Premium, Connect More Silk Banner */}
+        <div className="relative rounded-2xl px-3.5 py-3 text-center mingle-banner-silk light-streak-top overflow-hidden">
+          <div className="inline-flex items-center gap-2 rounded-full bg-[#1C0A0C]/90 border border-[#FFC928] px-4 py-1 shadow-[0_0_16px_rgba(255,201,40,0.35)]">
             <Crown size={15} className="text-[#FFC928]" fill="#FFC928" />
             <span className="text-sm font-bold italic text-white">
               Go Premium, <span className="text-[#FFE36B]">Connect More</span>
             </span>
           </div>
-          <p className="text-[10.5px] text-[#F1DDE6] mt-1.5">
+          <p className="text-[10.5px] text-white/95 mt-1.5 font-medium drop-shadow">
             Join private live rooms • Book 1-on-1 video calls • 100% Online &amp; Safe
           </p>
         </div>
@@ -160,18 +160,20 @@ export const PrivateSpaceScreen: React.FC = () => {
                     alt={creator.name}
                     className="w-full h-full object-cover object-top"
                   />
-                  <div className="absolute top-1.5 left-1.5 right-1.5 flex items-center justify-between">
+                  <div className="absolute top-2 left-2 right-2 flex items-center justify-between">
                     <StatusBadge status={creator.status} compact />
                     <button
                       type="button"
+                      aria-label={`Like ${creator.name}`}
                       onClick={(e) => {
                         e.stopPropagation();
                         toggleLikeCreator(creator.id);
                       }}
-                      className="w-5 h-5 rounded-full bg-black/50 flex items-center justify-center cursor-pointer"
+                      className="w-7 h-7 rounded-full flex items-center justify-center cursor-pointer drop-shadow-[0_2px_4px_rgba(0,0,0,0.85)]"
                     >
                       <Heart
-                        size={11}
+                        size={16}
+                        strokeWidth={2.2}
                         className={liked ? 'text-[#FF1469]' : 'text-white'}
                         fill={liked ? '#FF1469' : 'none'}
                       />
@@ -233,8 +235,9 @@ export const PrivateSpaceScreen: React.FC = () => {
                         );
                       }
                     }}
-                    className="w-full py-1.5 rounded-full mingle-btn-pink text-[9.5px] font-bold text-white cursor-pointer active:scale-95 transition-transform"
+                    className="w-full py-1.5 rounded-full mingle-btn-pink text-[10px] font-bold text-white flex items-center justify-center gap-1 cursor-pointer active:scale-95 transition-transform"
                   >
+                    {subTab === 'video' ? <Calendar size={11} /> : <Radio size={11} />}
                     {subTab === 'video' ? 'Book Video' : 'Join Room'}
                   </button>
                 </div>
@@ -419,40 +422,56 @@ export const PrivateSpaceScreen: React.FC = () => {
     );
   }
 
-  // --- NOT SUBSCRIBED PRIVATE SPACE VIEW (Screenshot 4 + Online-only overrides) ---
+  // --- NOT SUBSCRIBED PRIVATE SPACE VIEW (Image 1 Luxury Silk Layout) ---
   return (
     <div className="px-2.5 pt-2 pb-5 space-y-3">
-      {/* Official Private Space Full Logo / Hero */}
-      <div className="relative rounded-2xl overflow-hidden px-2 pt-2 pb-1">
-        <div className="flex items-center justify-between gap-2">
-          <div className="w-[62%] relative z-10">
-            <img
-              src={MINGLE_ASSETS.logoFull}
-              alt="Mingle Private Space"
-              className="h-14 w-auto object-contain mb-1.5"
-            />
-            <span className="inline-block rounded-full bg-[#240614] border border-[#FF2D7A]/70 px-3 py-0.5 text-[10.5px] font-semibold text-white">
+      {/* Hero Banner matching Image 1 */}
+      <div className="relative rounded-[22px] overflow-hidden pt-2 pb-2 px-1">
+        <div className="relative flex items-center justify-between gap-1">
+          <div className="w-[62%] relative z-10 pl-1.5">
+            <div className="flex items-center gap-1 ml-10 -mb-1.5">
+              <Crown size={18} className="text-[#FFE36B] drop-shadow-[0_0_6px_rgba(255,201,40,0.8)]" fill="#FFC928" />
+            </div>
+            <div className="flex items-center gap-1.5 leading-none">
+              <span className="font-script text-[31px] font-bold gold-text-gradient drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]">
+                Private
+              </span>
+              <span className="font-script text-[31px] font-bold pink-text-gradient drop-shadow-[0_2px_10px_rgba(255,20,105,0.8)]">
+                Space
+              </span>
+              <span className="w-6 h-6 rounded-lg bg-gradient-to-b from-[#FFF099] via-[#FFC928] to-[#D98200] text-[#1A050E] flex items-center justify-center shadow-[0_0_12px_rgba(255,201,40,0.8)] shrink-0">
+                <Lock size={13} strokeWidth={2.6} />
+              </span>
+            </div>
+            <span className="inline-block rounded-full bg-[#240614] border border-[#FF2D7A]/75 px-3 py-0.5 text-[10.5px] font-semibold text-white mt-1.5 shadow-[0_0_10px_rgba(255,20,105,0.3)]">
               Exclusive • Premium • Safe
             </span>
-            <h1 className="text-[17px] font-bold italic text-white leading-snug mt-2">
+            <h1 className="text-[16.5px] font-bold italic text-white leading-snug mt-2">
               Join <span className="text-[#FF3D8B]">Private Live Rooms</span>
             </h1>
-            <p className="text-[11px] text-[#E6D6DD] leading-snug mt-0.5">
+            <p className="text-[11px] text-[#F1DDE6] leading-snug mt-0.5">
               Priority Chat, Verified Creators &amp; 1-on-1 Online Video Calls!
             </p>
           </div>
-          <div className="relative w-[38%] flex justify-end">
-            <NeonHeartBackdrop className="absolute -inset-2 w-36 h-36 opacity-80" />
+          <div className="relative w-[38%] h-[156px] flex items-end justify-end">
+            <NeonHeartBackdrop className="absolute -right-3 top-1/2 -translate-y-1/2 w-44 h-40 opacity-95" />
             <SafeImage
               src={MINGLE_ASSETS.portraits.ananya}
               alt="Private Space"
-              className="relative z-10 w-[112px] h-[138px] object-cover object-top rounded-2xl border border-[#FF4D97]/75 shadow-[0_0_20px_rgba(255,20,105,0.45)]"
+              className="relative z-10 w-[124px] h-[154px] object-cover object-top"
+            />
+            <div
+              className="absolute inset-0 z-10 pointer-events-none"
+              style={{
+                background:
+                  'linear-gradient(90deg, rgba(10,2,6,0.55) 0%, transparent 32%), linear-gradient(0deg, rgba(10,2,6,0.75) 0%, transparent 25%)',
+              }}
             />
           </div>
         </div>
 
         {/* 6 Icon Perks Row */}
-        <div className="grid grid-cols-6 gap-1 mt-3 text-center">
+        <div className="grid grid-cols-6 gap-1 mt-2 text-center relative z-10">
           {config.privateSpacePerks.map((perk) => (
             <button
               key={perk.id}
@@ -466,7 +485,7 @@ export const PrivateSpaceScreen: React.FC = () => {
               }
               className="flex flex-col items-center gap-1 cursor-pointer active:scale-95 transition-transform"
             >
-              <div className="w-9 h-9 rounded-full bg-[#220713] border border-[#8A1A4C]/70 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-full bg-gradient-to-b from-[#2E081B] to-[#17030D] border border-[#FF3D8B]/55 shadow-[0_0_12px_rgba(255,20,105,0.28)] flex items-center justify-center">
                 {renderPerkIcon(perk.icon)}
               </div>
               <span className="text-[8.5px] text-[#F1DDE6] leading-tight font-medium">
@@ -477,24 +496,24 @@ export const PrivateSpaceScreen: React.FC = () => {
         </div>
       </div>
 
-      {/* Upgrade Panel */}
-      <div className="mingle-panel-pink light-streak-top rounded-2xl p-3.5 flex items-center gap-3">
-        <div className="w-12 h-12 rounded-2xl bg-gradient-to-b from-[#FFE36B] to-[#F5A300] text-[#1A050E] flex items-center justify-center shrink-0 shadow-[0_0_14px_rgba(255,201,40,0.55)]">
-          <Lock size={24} strokeWidth={2.5} />
+      {/* Upgrade to Private Space Silk Card matching Image 1 */}
+      <div className="mingle-banner-silk light-streak-top rounded-[22px] p-4 flex items-center gap-3.5">
+        <div className="w-14 h-14 rounded-2xl bg-gradient-to-b from-[#FFF099] via-[#FFC928] to-[#D98200] text-[#1A050E] flex items-center justify-center shrink-0 shadow-[0_0_22px_rgba(255,201,40,0.7)] border border-[#FFF5C3]/75">
+          <Lock size={28} strokeWidth={2.5} />
         </div>
         <div className="flex-1 min-w-0">
-          <h2 className="text-base font-bold italic text-white leading-tight">
+          <h2 className="text-[17px] font-extrabold italic text-white leading-tight drop-shadow">
             Upgrade to <span className="text-[#FFE36B]">Private Space</span>
           </h2>
-          <p className="text-[11px] text-[#E6D6DD] mt-0.5 leading-snug">
+          <p className="text-[11px] text-white/90 mt-1 leading-snug">
             Subscribe now to unlock Private Live Rooms, priority chat, and 1-on-1 video requests.
           </p>
           <button
             type="button"
             onClick={() => openSubscriptionCheckout('premium')}
-            className="mt-2.5 inline-flex items-center gap-1.5 rounded-full mingle-btn-gold px-4 py-1.5 text-xs font-bold text-[#1A050E] active:scale-95 transition-transform cursor-pointer"
+            className="mt-2.5 w-full inline-flex items-center justify-center gap-1.5 rounded-full mingle-btn-gold px-4 py-2 text-xs font-extrabold text-[#1A050E] active:scale-95 transition-transform cursor-pointer"
           >
-            Choose a Plan &amp; Unlock <ArrowRight size={13} />
+            Choose a Plan &amp; Unlock <ArrowRight size={14} strokeWidth={2.8} />
           </button>
         </div>
       </div>
