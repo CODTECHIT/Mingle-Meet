@@ -1,0 +1,225 @@
+import React, { useState } from 'react';
+import {
+  Eye,
+  Gift as GiftIcon,
+  Heart,
+  Play,
+  Send,
+  ShieldAlert,
+  X,
+} from 'lucide-react';
+import { useApp } from '../../context/AppContext';
+import { Gift, LiveComment } from '../../models/types';
+import { SafeImage, VerifiedTick } from '../shared/CommonUI';
+import { GiftPickerSheet } from '../shared/GiftPickerSheet';
+
+export const LiveViewerScreen: React.FC = () => {
+  const {
+    state,
+    selectedLiveSessionId,
+    goBack,
+    toggleFollowCreator,
+    sendGiftInLive,
+    openReportBlock,
+    showToast,
+  } = useApp();
+
+  const session =
+    state.liveSessions.find((s) => s.id === selectedLiveSessionId) ?? state.liveSessions[0];
+  const following = state.followedCreatorIds.includes(session.hostId);
+
+  const [commentInput, setCommentInput] = useState('');
+  const [giftOpen, setGiftOpen] = useState(false);
+  const [floatingGift, setFloatingGift] = useState<string | null>(null);
+  const [comments, setComments] = useState<LiveComment[]>([
+    {
+      id: 'lc_1',
+      userId: 'u_sys',
+      userName: 'Mingle Safety',
+      text: 'Welcome! All live rooms are moderated for 18+ respectful online interaction.',
+      createdAt: '',
+    },
+    {
+      id: 'lc_2',
+      userId: 'f_rohit',
+      userName: 'Rohit M',
+      badge: 'VIP',
+      text: 'Awesome stream tonight! 🎶',
+      createdAt: '',
+    },
+  ]);
+
+  const handleComment = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!commentInput.trim()) return;
+    setComments((prev) => [
+      ...prev.slice(-18),
+      {
+        id: `lc_${Date.now()}`,
+        userId: state.currentUser?.id ?? 'me',
+        userName: state.currentUser?.fullName ?? 'You',
+        text: commentInput.trim(),
+        createdAt: '',
+      },
+    ]);
+    setCommentInput('');
+  };
+
+  const handleGift = (gift: Gift) => {
+    const ok = sendGiftInLive(session.id, gift);
+    if (!ok) return;
+    setFloatingGift(`${gift.emoji} ${gift.name}`);
+    setComments((prev) => [
+      ...prev.slice(-18),
+      {
+        id: `lc_${Date.now()}`,
+        userId: state.currentUser?.id ?? 'me',
+        userName: state.currentUser?.fullName ?? 'You',
+        badge: 'Gift',
+        text: `sent ${gift.name} ${gift.emoji}!`,
+        createdAt: '',
+      },
+    ]);
+    window.setTimeout(() => setFloatingGift(null), 2200);
+  };
+
+  return (
+    <div className="h-full relative bg-[#0A0206] flex flex-col overflow-hidden">
+      <SafeImage
+        src={session.hostAvatar}
+        alt={session.hostName}
+        className="absolute inset-0 w-full h-full object-cover object-top"
+      />
+      <div className="absolute inset-0 bg-gradient-to-b from-black/65 via-transparent to-[#0A0206]/95" />
+
+      {/* Top Live Host Bar */}
+      <div className="relative z-10 px-3 pt-4 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 bg-black/55 backdrop-blur-sm border border-[#FF3D8B]/60 rounded-full pl-1 pr-2.5 py-1">
+          <SafeImage
+            src={session.hostAvatar}
+            alt={session.hostName}
+            className="w-8 h-8 rounded-full object-cover object-top"
+          />
+          <div className="leading-tight">
+            <div className="flex items-center gap-1">
+              <span className="text-xs font-bold text-white">{session.hostName}</span>
+              {session.verified && <VerifiedTick size="xs" />}
+            </div>
+            <span className="text-[9.5px] text-[#FFE36B] flex items-center gap-1">
+              <Eye size={10} /> {session.viewersCount} watching
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => toggleFollowCreator(session.hostId)}
+            className="ml-1 px-2.5 py-0.5 rounded-full mingle-btn-pink text-[10px] font-bold text-white cursor-pointer"
+          >
+            {following ? 'Following' : '+ Follow'}
+          </button>
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <span className="inline-flex items-center gap-1 rounded-full bg-[#FF1469] px-2.5 py-1 text-[10px] font-bold text-white animate-live-pulse">
+            <Play size={9} fill="currentColor" /> LIVE
+          </span>
+          <button
+            type="button"
+            aria-label="Report or Block host"
+            onClick={() =>
+              openReportBlock({
+                userId: session.hostId,
+                name: session.hostName,
+                avatar: session.hostAvatar,
+                context: 'live',
+              })
+            }
+            className="w-8 h-8 rounded-full bg-black/60 border border-[#E5383B]/70 flex items-center justify-center text-[#FF8A8E] cursor-pointer"
+          >
+            <ShieldAlert size={15} />
+          </button>
+          <button
+            type="button"
+            aria-label="Leave live room"
+            onClick={goBack}
+            className="w-8 h-8 rounded-full bg-black/60 border border-white/30 flex items-center justify-center text-white cursor-pointer"
+          >
+            <X size={16} />
+          </button>
+        </div>
+      </div>
+
+      {/* Topic Pills */}
+      <div className="relative z-10 px-3 mt-2 flex items-center gap-1.5">
+        <span className="rounded-full bg-black/50 border border-white/20 px-2.5 py-0.5 text-[10px] text-white font-medium">
+          {session.title}
+        </span>
+      </div>
+
+      {/* Floating Gift Celebration */}
+      {floatingGift && (
+        <div className="relative z-20 mx-auto my-auto px-5 py-2.5 rounded-full mingle-panel-gold text-lg font-bold text-[#FFE36B] animate-float-gift">
+          {floatingGift}
+        </div>
+      )}
+
+      {/* Comments Feed + Composer */}
+      <div className="relative z-10 mt-auto px-3 pb-4 space-y-2.5">
+        <div className="max-h-44 overflow-y-auto space-y-1.5 no-scrollbar">
+          {comments.map((c) => (
+            <div
+              key={c.id}
+              className="inline-block max-w-[85%] rounded-2xl bg-black/55 backdrop-blur-xs border border-white/15 px-3 py-1.5 text-xs text-white"
+            >
+              {c.badge && (
+                <span className="mr-1.5 px-1.5 py-0.5 rounded bg-[#FFC928] text-[#1A050E] text-[9px] font-extrabold">
+                  {c.badge}
+                </span>
+              )}
+              <span className="font-bold text-[#FFE36B] mr-1.5">{c.userName}:</span>
+              <span>{c.text}</span>
+            </div>
+          ))}
+        </div>
+
+        <form onSubmit={handleComment} className="flex items-center gap-2">
+          <input
+            value={commentInput}
+            onChange={(e) => setCommentInput(e.target.value)}
+            placeholder="Say something nice..."
+            className="flex-1 h-10 rounded-full bg-black/65 border border-[#FF3D8B]/65 px-3.5 text-xs text-white placeholder-white/60 focus:outline-none"
+          />
+          <button
+            type="submit"
+            aria-label="Send comment"
+            className="w-10 h-10 rounded-full mingle-btn-pink flex items-center justify-center text-white cursor-pointer shrink-0"
+          >
+            <Send size={15} />
+          </button>
+          <button
+            type="button"
+            aria-label="Send live gift"
+            onClick={() => setGiftOpen(true)}
+            className="w-10 h-10 rounded-full mingle-btn-gold text-[#1A050E] flex items-center justify-center cursor-pointer shrink-0"
+          >
+            <GiftIcon size={18} />
+          </button>
+          <button
+            type="button"
+            aria-label="Send heart"
+            onClick={() => showToast('Sent ❤️ to host!', 'pink')}
+            className="w-10 h-10 rounded-full bg-black/65 border border-[#FF3D8B] text-[#FF3D8B] flex items-center justify-center cursor-pointer shrink-0"
+          >
+            <Heart size={17} fill="#FF1469" />
+          </button>
+        </form>
+      </div>
+
+      <GiftPickerSheet
+        open={giftOpen}
+        onClose={() => setGiftOpen(false)}
+        onSelectGift={handleGift}
+        recipientName={session.hostName}
+      />
+    </div>
+  );
+};

@@ -1,0 +1,184 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --mingle-bg: #0A0206;
+    --mingle-surface: #1A050E;
+    --mingle-surface-deep: #13030A;
+    --mingle-pink: #FF1469;
+    --mingle-pink-light: #FF3D8B;
+    --mingle-pink-dark: #C8004F;
+    --mingle-pink-border: #8A1A4C;
+    --mingle-gold: #FFC928;
+    --mingle-gold-light: #FFE36B;
+    --mingle-gold-dark: #F5A300;
+    --mingle-online: #22C55E;
+    --mingle-busy: #E5383B;
+    --mingle-purple: #B45CFF;
+    --mingle-blue: #1EA7FF;
+    --mingle-text: #FFFFFF;
+    --mingle-text-secondary: #D9C9D0;
+  }
+
+  html,
+  body {
+    font-family: 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: #0A0206;
+    color: #FFFFFF;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+.font-script {
+  font-family: 'Dancing Script', 'Great Vibes', cursive;
+}
+
+.font-vibes {
+  font-family: 'Great Vibes', 'Dancing Script', cursive;
+}
+
+/* Neon Glow Panels & Borders */
+.mingle-panel-pink {
+  background: linear-gradient(180deg, rgba(46, 8, 26, 0.92) 0%, rgba(22, 4, 12, 0.96) 100%);
+  border: 1.5px solid rgba(255, 45, 122, 0.65);
+  box-shadow: 0 0 18px rgba(255, 20, 105, 0.32), inset 0 1px 0 rgba(255, 160, 200, 0.28);
+}
+
+.mingle-panel-gold {
+  background: linear-gradient(180deg, rgba(40, 22, 8, 0.92) 0%, rgba(22, 6, 12, 0.96) 100%);
+  border: 1.5px solid rgba(255, 201, 40, 0.78);
+  box-shadow: 0 0 18px rgba(255, 201, 40, 0.3), inset 0 1px 0 rgba(255, 227, 107, 0.3);
+}
+
+.mingle-card-gold {
+  border: 1.5px solid #F7B724;
+  box-shadow: 0 0 12px rgba(255, 196, 36, 0.35);
+}
+
+.mingle-card-pink {
+  border: 1.5px solid #FF2A7A;
+  box-shadow: 0 0 14px rgba(255, 20, 105, 0.38);
+}
+
+.mingle-btn-pink {
+  background: linear-gradient(180deg, #FF4D97 0%, #FF1469 52%, #C8004F 100%);
+  border: 1.5px solid rgba(255, 175, 210, 0.65);
+  box-shadow: 0 0 16px rgba(255, 20, 105, 0.55), inset 0 1px 1px rgba(255, 255, 255, 0.35);
+}
+
+.mingle-btn-gold {
+  background: linear-gradient(180deg, #FFE36B 0%, #FFC928 55%, #F5A300 100%);
+  border: 1.5px solid rgba(255, 245, 195, 0.7);
+  box-shadow: 0 0 16px rgba(255, 201, 40, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.45);
+}
+
+.mingle-chip-active {
+  background: linear-gradient(180deg, #FF4D97 0%, #FF1469 55%, #C8004F 100%);
+  border: 1.5px solid rgba(255, 190, 220, 0.75);
+  box-shadow: 0 0 14px rgba(255, 20, 105, 0.55);
+}
+
+.mingle-chip-idle {
+  background: rgba(24, 5, 14, 0.88);
+  border: 1.2px solid rgba(201, 140, 88, 0.5);
+}
+
+.mingle-center-orb {
+  background: radial-gradient(circle at 50% 30%, #FF4D97 0%, #E0085A 65%, #9B003B 100%);
+  border: 2.5px solid #FFD24C;
+  box-shadow: 0 0 22px rgba(255, 20, 105, 0.75), 0 0 12px rgba(255, 201, 40, 0.55), inset 0 2px 6px rgba(255, 255, 255, 0.35);
+}
+
+.light-streak-top {
+  position: relative;
+}
+.light-streak-top::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 16%;
+  right: 16%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(255, 180, 215, 0.9), #FFFFFF, rgba(255, 180, 215, 0.9), transparent);
+  filter: blur(0.6px);
+  pointer-events: none;
+}
+
+.gold-text-gradient {
+  background: linear-gradient(180deg, #FFF099 0%, #FFC928 55%, #E89600 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.pink-text-gradient {
+  background: linear-gradient(180deg, #FF77B4 0%, #FF1469 65%, #D90054 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Custom scrollbar hiding for horizontal chip bars */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Subtle animations */
+@keyframes pulse-live {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(255, 20, 105, 0.7);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(255, 20, 105, 0);
+  }
+}
+
+@keyframes orb-glow {
+  0%, 100% {
+    box-shadow: 0 0 20px rgba(255, 20, 105, 0.7), 0 0 10px rgba(255, 201, 40, 0.5);
+  }
+  50% {
+    box-shadow: 0 0 30px rgba(255, 20, 105, 0.9), 0 0 18px rgba(255, 201, 40, 0.75);
+  }
+}
+
+@keyframes float-gift {
+  0% {
+    transform: translateY(0) scale(0.8);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+    transform: translateY(-16px) scale(1.1);
+  }
+  100% {
+    transform: translateY(-90px) scale(1);
+    opacity: 0;
+  }
+}
+
+.animate-live-pulse {
+  animation: pulse-live 1.8s infinite;
+}
+
+.animate-orb-glow {
+  animation: orb-glow 2.8s ease-in-out infinite;
+}
+
+.animate-float-gift {
+  animation: float-gift 2.2s ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-live-pulse,
+  .animate-orb-glow,
+  .animate-float-gift {
+    animation: none !important;
+  }
+  * {
+    transition-duration: 0.01ms !important;
+  }
+}

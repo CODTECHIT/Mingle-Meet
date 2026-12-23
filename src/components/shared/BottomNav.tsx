@@ -1,0 +1,162 @@
+import React from 'react';
+import {
+  Coins,
+  Compass,
+  Crown,
+  HeartHandshake,
+  Home,
+  Lock,
+  MessageSquare,
+  Radio,
+  Video,
+} from 'lucide-react';
+import { useApp } from '../../context/AppContext';
+import { AppScreen } from '../../models/types';
+
+export const BottomNav: React.FC = () => {
+  const { state, screen, navigate, activeConversations } = useApp();
+  const isFemale = state.currentUser?.role === 'female';
+  const totalUnreadChats = activeConversations.reduce((acc, c) => acc + c.unreadCount, 0);
+
+  if (isFemale) {
+    const go = (target: AppScreen) => navigate(target);
+    return (
+      <nav
+        aria-label="Creator navigation"
+        className="sticky bottom-0 z-30 mt-auto bg-gradient-to-t from-[#0A0206] via-[#13030B] to-[#1D0511]/95 border-t border-[#FF2D7A]/55 shadow-[0_-6px_24px_rgba(255,20,105,0.28)] px-2 pb-2 pt-1.5"
+      >
+        <div className="grid grid-cols-5 items-end relative">
+          <NavTab
+            active={screen === 'female_home'}
+            label="Home"
+            icon={<Home size={22} />}
+            onClick={() => go('female_home')}
+          />
+          <NavTab
+            active={screen === 'female_earnings'}
+            label="Earnings"
+            icon={<Coins size={22} />}
+            onClick={() => go('female_earnings')}
+          />
+          {/* Raised center Go Live orb */}
+          <div className="flex flex-col items-center -mt-7">
+            <button
+              type="button"
+              onClick={() => go('female_go_live')}
+              className="w-[70px] h-[70px] rounded-full mingle-center-orb animate-orb-glow flex flex-col items-center justify-center text-[#FFE36B] active:scale-95 transition-transform cursor-pointer"
+            >
+              <Video size={26} fill="currentColor" strokeWidth={1.8} />
+              <span className="text-[10px] font-bold text-[#FFE36B] leading-tight mt-0.5">
+                Go Live
+              </span>
+            </button>
+          </div>
+          <NavTab
+            active={screen === 'female_chats'}
+            label="Chats"
+            icon={<MessageSquare size={22} />}
+            dot={totalUnreadChats > 0}
+            onClick={() => go('female_chats')}
+          />
+          <NavTab
+            active={screen === 'female_my_fans'}
+            label="My Fans"
+            icon={<HeartHandshake size={22} />}
+            onClick={() => go('female_my_fans')}
+          />
+        </div>
+      </nav>
+    );
+  }
+
+  return (
+    <nav
+      aria-label="Member navigation"
+      className="sticky bottom-0 z-30 mt-auto bg-gradient-to-t from-[#0A0206] via-[#13030B] to-[#1D0511]/95 border-t border-[#FF2D7A]/55 shadow-[0_-6px_24px_rgba(255,20,105,0.28)] px-2 pb-2 pt-1.5"
+    >
+      <div className="grid grid-cols-5 items-end relative">
+        <NavTab
+          active={screen === 'male_home'}
+          label="Home"
+          icon={<Home size={22} />}
+          onClick={() => navigate('male_home')}
+        />
+        <NavTab
+          active={screen === 'male_discover'}
+          label="Discover"
+          icon={<Compass size={22} />}
+          onClick={() => navigate('male_discover')}
+        />
+        {/* Raised center Private Space orb */}
+        <div className="flex flex-col items-center -mt-7">
+          <button
+            type="button"
+            onClick={() => navigate('male_private_space')}
+            className="w-[72px] h-[72px] rounded-full mingle-center-orb animate-orb-glow flex flex-col items-center justify-center active:scale-95 transition-transform cursor-pointer px-1"
+          >
+            <Crown size={14} className="text-[#FFE36B]" fill="#FFC928" />
+            <Lock size={19} className="text-white -mt-0.5" fill="#FFE36B" strokeWidth={2.2} />
+            <span className="text-[9px] font-bold text-[#FFE36B] leading-none mt-1 whitespace-nowrap">
+              Private Space
+            </span>
+          </button>
+        </div>
+        <NavTab
+          active={screen === 'male_live_streams'}
+          label="Live Stream"
+          icon={<Radio size={22} />}
+          accentPink
+          onClick={() => navigate('male_live_streams')}
+        />
+        <NavTab
+          active={screen === 'male_chats'}
+          label="Chats"
+          icon={<MessageSquare size={22} />}
+          dot={totalUnreadChats > 0}
+          onClick={() => navigate('male_chats')}
+        />
+      </div>
+    </nav>
+  );
+};
+
+const NavTab: React.FC<{
+  active: boolean;
+  label: string;
+  icon: React.ReactNode;
+  dot?: boolean;
+  accentPink?: boolean;
+  onClick: () => void;
+}> = ({ active, label, icon, dot, accentPink, onClick }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className={`relative flex flex-col items-center justify-center py-1 rounded-2xl transition-all active:scale-95 cursor-pointer ${
+      active
+        ? 'bg-[#FF1469]/22 border border-[#FF3D8B]/65 text-white shadow-[0_0_12px_rgba(255,20,105,0.4)]'
+        : 'text-[#D9C9D0] hover:text-white'
+    }`}
+  >
+    <div
+      className={`relative ${
+        active
+          ? 'text-[#FF3D8B]'
+          : accentPink
+            ? 'text-[#FF2D7A]'
+            : 'text-[#FFC928]'
+      }`}
+    >
+      {icon}
+      {dot && (
+        <span className="absolute -top-1 -right-1.5 w-2.5 h-2.5 rounded-full bg-[#FF1469] border border-[#13030B] shadow-[0_0_6px_#FF1469]" />
+      )}
+    </div>
+    <span
+      className={`text-[10px] mt-0.5 leading-tight whitespace-nowrap ${
+        active ? 'font-bold text-[#FF4D97]' : 'font-medium text-white/90'
+      }`}
+    >
+      {label}
+    </span>
+  </button>
+);

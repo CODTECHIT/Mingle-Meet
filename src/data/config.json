@@ -1,0 +1,112 @@
+{
+  "banners": [
+    {
+      "id": "b_private",
+      "titleScript": "Private",
+      "titleAccent": "Space",
+      "features": ["Chat", "Call", "Video", "Live"],
+      "subtitle": "Connect, Chat, Call & Join Live Rooms Privately",
+      "ctaLabel": "Explore Now",
+      "portraitKey": "ananya"
+    },
+    {
+      "id": "b_live",
+      "titleScript": "Exclusive",
+      "titleAccent": "Lives",
+      "features": ["HD Video", "Gifts", "VIP", "Safe"],
+      "subtitle": "Interactive 1-on-1 Video Calls & Verified Hosts",
+      "ctaLabel": "Watch Live",
+      "portraitKey": "priya"
+    },
+    {
+      "id": "b_vip",
+      "titleScript": "Diamond",
+      "titleAccent": "Club",
+      "features": ["Priority", "Rooms", "Perks", "18+"],
+      "subtitle": "Unlock VIP Rooms & Priority Creator Messaging",
+      "ctaLabel": "View Plans",
+      "portraitKey": "sneha"
+    }
+  ],
+  "homeFilters": [
+    { "id": "all", "label": "All" },
+    { "id": "online", "label": "Online" },
+    { "id": "live", "label": "Live" },
+    { "id": "nearby", "label": "Near Me" },
+    { "id": "new", "label": "New" }
+  ],
+  "liveFilters": [
+    { "id": "all", "label": "All Live" },
+    { "id": "Trending", "label": "Trending" },
+    { "id": "Popular", "label": "Popular" },
+    { "id": "Nearby", "label": "Nearby" },
+    { "id": "Following", "label": "Following" }
+  ],
+  "privateSpacePerks": [
+    { "id": "lives", "label": "Exclusive Lives", "icon": "radio" },
+    { "id": "chat", "label": "Priority Chat", "icon": "message" },
+    { "id": "posts", "label": "Member Posts", "icon": "image" },
+    { "id": "verified", "label": "Verified Profiles", "icon": "shield" },
+    { "id": "rooms", "label": "Private Rooms", "icon": "video" },
+    { "id": "safe", "label": "100% Safe", "icon": "lock" }
+  ],
+  "privateSessionOptions": [
+    { "id": "Private Live", "title": "Private Live", "subtitle": "1-on-1 Live Room", "icon": "radio" },
+    { "id": "Video Call", "title": "Video Call", "subtitle": "HD Video (15-60m)", "icon": "video" },
+    { "id": "Voice Call", "title": "Voice Call", "subtitle": "Crystal Audio", "icon": "phone" },
+    { "id": "Group Room", "title": "Group Room", "subtitle": "VIP Fan Lounge", "icon": "users" }
+  ],
+  "joinFeatureStrip": [
+    { "id": "live", "label": "Live Streaming", "icon": "video" },
+    { "id": "chat", "label": "Private Chat", "icon": "message" },
+    { "id": "rooms", "label": "Fan Rooms", "icon": "heart" },
+    { "id": "earn", "label": "Earn Money", "icon": "coins" },
+    { "id": "safe", "label": "Safe & Private", "icon": "shield" }
+  ],
+  "femaleMyFansSteps": [
+    { "step": 1, "label": "Activate Profile", "icon": "badge" },
+    { "step": 2, "label": "Set Availability", "icon": "calendar" },
+    { "step": 3, "label": "Get Requests", "icon": "bell" },
+    { "step": 4, "label": "Go Online", "icon": "video" },
+    { "step": 5, "label": "Earn Securely", "icon": "wallet" }
+  ],
+  "femaleThingsToKnow": [
+    "Verified 18+ member profiles only",
+    "You control — Accept or Reject anytime",
+    "100% Online — Video calls & live rooms only",
+    "Set your own per-session rate",
+    "Safe, moderated & private sessions",
+    "Strictly consensual & adults (18+)"
+  ],
+  "maleDrawerItems": [
+    { "id": "upgrade", "label": "Upgrade to Premium", "icon": "crown", "badgeText": "Unlock All Features", "badgeType": "pill-pink", "route": "male_private_space" },
+    { "id": "profile", "label": "My Profile", "icon": "user", "route": "edit_profile" },
+    { "id": "followers", "label": "My Followers", "icon": "users", "badgeType": "count", "route": "followers" },
+    { "id": "following", "label": "Following", "icon": "user-check", "badgeType": "count", "route": "following" },
+    { "id": "subscriptions", "label": "Subscriptions", "icon": "wallet", "badgeType": "crown", "route": "male_private_space" },
+    { "id": "bookings", "label": "My Bookings", "icon": "calendar", "route": "bookings" },
+    { "id": "nearby", "label": "Near Me", "icon": "map-pin", "route": "male_discover" },
+    { "id": "liked", "label": "Liked Profiles", "icon": "heart", "route": "liked_profiles" },
+    { "id": "blocked", "label": "Blocked Users", "icon": "ban", "route": "blocked_users" },
+    { "id": "settings", "label": "Settings", "icon": "settings", "route": "settings" },
+    { "id": "help", "label": "Help & Support", "icon": "headphones", "route": "help_support" },
+    { "id": "about", "label": "About Mingle", "icon": "info", "route": "legal_doc" }
+  ],
+  "femaleDrawerItems": [
+    { "id": "profile", "label": "My Profile", "icon": "user", "route": "edit_profile" },
+    { "id": "wallet", "label": "Wallet & Withdrawals", "icon": "wallet", "route": "withdraw" },
+    { "id": "verification", "label": "Verification Status", "icon": "shield-check", "route": "verification_status" },
+    { "id": "my_fans", "label": "My Fans", "icon": "heart-handshake", "route": "female_my_fans" },
+    { "id": "blocked", "label": "Blocked Users", "icon": "ban", "route": "blocked_users" },
+    { "id": "settings", "label": "Settings", "icon": "settings", "route": "settings" },
+    { "id": "help", "label": "Help & Support", "icon": "headphones", "route": "help_support" },
+    { "id": "about", "label": "About Mingle", "icon": "info", "route": "legal_doc" }
+  ],
+  "reportReasons": [
+    "Inappropriate or explicit content",
+    "Harassment or abusive behavior",
+    "Soliciting off-platform / in-person meets",
+    "Spam, scam, or impersonation",
+    "Underage concern (under 18)"
+  ]
+}

@@ -1,0 +1,607 @@
+import React, { useState } from 'react';
+import {
+  ArrowRight,
+  Calendar,
+  Check,
+  Crown,
+  Gem,
+  Heart,
+  Image as ImageIcon,
+  Lock,
+  MessageCircle,
+  Phone,
+  Radio,
+  ShieldCheck,
+  Star,
+  Users,
+  Video,
+  X,
+} from 'lucide-react';
+import { useApp } from '../../context/AppContext';
+import { MingleRepository } from '../../repository/mingleRepository';
+import { MINGLE_ASSETS } from '../../theme/theme';
+import { Booking, FemaleProfile } from '../../models/types';
+import { formatCompact, formatInr } from '../../utils/earningsMath';
+import {
+  FilterChip,
+  GlowButton,
+  NeonHeartBackdrop,
+  SafeImage,
+  StatusBadge,
+  VerifiedTick,
+} from '../shared/CommonUI';
+
+function renderPerkIcon(icon: string) {
+  const cls = 'text-[#FFC928]';
+  switch (icon) {
+    case 'radio': return <Radio size={18} className={cls} />;
+    case 'message': return <MessageCircle size={18} className={cls} />;
+    case 'image': return <ImageIcon size={18} className={cls} />;
+    case 'shield': return <ShieldCheck size={18} className={cls} />;
+    case 'video': return <Video size={18} className={cls} />;
+    default: return <Lock size={18} className={cls} />;
+  }
+}
+
+export const PrivateSpaceScreen: React.FC = () => {
+  const {
+    state,
+    visibleCreators,
+    isSubscribed,
+    activeSubscriptionPlan,
+    openSubscriptionCheckout,
+    cancelSubscription,
+    openCreatorProfile,
+    openLiveViewer,
+    toggleLikeCreator,
+    bookSession,
+    navigate,
+    startCall,
+  } = useApp();
+
+  const plans = state.plans;
+  const config = MingleRepository.getConfig();
+  const [subTab, setSubTab] = useState<'all' | 'rooms' | 'video' | 'bookings'>('all');
+  const [selectedSessionType, setSelectedSessionType] =
+    useState<Booking['sessionType']>('Private Live');
+  const [bookingCreator, setBookingCreator] = useState<FemaleProfile | null>(null);
+  const [bookDate, setBookDate] = useState('23 Dec, 8:00 PM');
+  const [managePlanOpen, setManagePlanOpen] = useState(false);
+
+  // --- SUBSCRIBED PRIVATE SPACE VIEW (Screenshot 5 + Online-only overrides) ---
+  if (isSubscribed) {
+    return (
+      <div className="px-2.5 pt-2 pb-4 space-y-3">
+        {/* Header Title + Premium Unlocked Pill */}
+        <div className="text-center">
+          <div className="inline-flex items-center justify-center gap-1.5">
+            <Crown size={20} className="text-[#FFC928]" fill="#FFC928" />
+            <Lock size={18} className="text-[#FFC928]" />
+            <span className="font-script text-[32px] font-bold gold-text-gradient leading-none">
+              Private
+            </span>
+            <span className="font-script text-[32px] font-bold pink-text-gradient leading-none">
+              Space
+            </span>
+          </div>
+          <div className="mt-1 flex items-center justify-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#241207] border border-[#FFC928] px-3.5 py-0.5 text-xs font-bold text-[#FFE36B] shadow-[0_0_12px_rgba(255,201,40,0.35)] capitalize">
+              {activeSubscriptionPlan} Unlocked <Check size={13} strokeWidth={3} />
+            </span>
+            <button
+              type="button"
+              onClick={() => setManagePlanOpen(true)}
+              className="rounded-full bg-[#1C0611] border border-[#8A1A4C] px-2.5 py-0.5 text-[10.5px] font-semibold text-[#F1DDE6] hover:border-[#FF4D97] cursor-pointer"
+            >
+              Manage Plan
+            </button>
+          </div>
+        </div>
+
+        {/* Go Premium, Connect More Banner */}
+        <div className="mingle-panel-pink light-streak-top rounded-2xl px-3.5 py-2.5 text-center">
+          <div className="inline-flex items-center gap-2 rounded-full bg-[#1C0A0C] border border-[#FFC928]/80 px-4 py-1">
+            <Crown size={15} className="text-[#FFC928]" fill="#FFC928" />
+            <span className="text-sm font-bold italic text-white">
+              Go Premium, <span className="text-[#FFE36B]">Connect More</span>
+            </span>
+          </div>
+          <p className="text-[10.5px] text-[#F1DDE6] mt-1.5">
+            Join private live rooms • Book 1-on-1 video calls • 100% Online &amp; Safe
+          </p>
+        </div>
+
+        {/* Subscribed Filter Chips */}
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+          <FilterChip active={subTab === 'all'} label="All" onClick={() => setSubTab('all')} />
+          <FilterChip
+            active={subTab === 'rooms'}
+            label="Live Rooms"
+            icon={<Radio size={12} className="text-[#FF3D8B]" />}
+            onClick={() => setSubTab('rooms')}
+          />
+          <FilterChip
+            active={subTab === 'video'}
+            label="Book a Video Call"
+            icon={<Video size={12} className="text-[#FFC928]" />}
+            onClick={() => setSubTab('video')}
+          />
+          <FilterChip
+            active={subTab === 'bookings'}
+            label="My Bookings"
+            icon={<Calendar size={12} className="text-[#FFE36B]" />}
+            onClick={() => navigate('bookings')}
+          />
+        </div>
+
+        {/* 3x2 Private Room Cards */}
+        <div className="grid grid-cols-3 gap-2">
+          {visibleCreators.slice(0, 6).map((creator) => {
+            const liked = state.likedCreatorIds.includes(creator.id);
+            const liveSession = state.liveSessions.find((ls) => ls.hostId === creator.id);
+            return (
+              <div
+                key={creator.id}
+                className="rounded-[16px] overflow-hidden mingle-card-gold bg-[#18040D] flex flex-col"
+              >
+                <div
+                  onClick={() => openCreatorProfile(creator.id)}
+                  className="relative h-[138px] cursor-pointer"
+                >
+                  <SafeImage
+                    src={creator.avatar}
+                    alt={creator.name}
+                    className="w-full h-full object-cover object-top"
+                  />
+                  <div className="absolute top-1.5 left-1.5 right-1.5 flex items-center justify-between">
+                    <StatusBadge status={creator.status} compact />
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleLikeCreator(creator.id);
+                      }}
+                      className="w-5 h-5 rounded-full bg-black/50 flex items-center justify-center cursor-pointer"
+                    >
+                      <Heart
+                        size={11}
+                        className={liked ? 'text-[#FF1469]' : 'text-white'}
+                        fill={liked ? '#FF1469' : 'none'}
+                      />
+                    </button>
+                  </div>
+
+                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#14030A] via-[#14030A]/80 to-transparent pt-6 pb-1 px-1.5">
+                    <div className="flex items-center gap-1">
+                      <span className="text-[11px] font-bold text-white truncate">
+                        {creator.name}
+                      </span>
+                      {creator.verified && <VerifiedTick size="xs" />}
+                    </div>
+                    <div className="flex items-center gap-1 text-[9px] text-[#FFE36B]">
+                      <Star size={9} fill="#FFC928" className="text-[#FFC928]" />
+                      <span>
+                        {creator.rating} ({formatCompact(creator.ratingsCount)})
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Photo thumbnails + Private Live rate + Join Room CTA */}
+                <div className="p-1.5 space-y-1.5 bg-[#16040C]">
+                  <div className="grid grid-cols-3 gap-1">
+                    {creator.photos.slice(0, 2).map((p) => (
+                      <SafeImage
+                        key={p.id}
+                        src={p.url}
+                        alt="Preview"
+                        className="w-full h-7 rounded-md object-cover object-top border border-[#8A1A4C]/60"
+                      />
+                    ))}
+                    <div className="h-7 rounded-md bg-[#2A0817] border border-[#8A1A4C]/70 flex items-center justify-center text-[9px] font-bold text-white">
+                      +{creator.photos.length}
+                    </div>
+                  </div>
+
+                  <div className="rounded-lg bg-[#240A12] border border-[#FFC928]/45 px-1.5 py-0.5 text-center">
+                    <span className="text-[8.5px] font-semibold text-[#FFE36B] block truncate tabular-nums">
+                      Private Live • {creator.privateRoomCoinsPerMin} coins/min
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (subTab === 'video') {
+                        setBookingCreator(creator);
+                      } else if (liveSession) {
+                        openLiveViewer(liveSession.id);
+                      } else {
+                        startCall(
+                          creator.id,
+                          creator.name,
+                          creator.avatar,
+                          'video',
+                          creator.videoCallCoinsPerMin
+                        );
+                      }
+                    }}
+                    className="w-full py-1.5 rounded-full mingle-btn-pink text-[9.5px] font-bold text-white cursor-pointer active:scale-95 transition-transform"
+                  >
+                    {subTab === 'video' ? 'Book Video' : 'Join Room'}
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Bottom Session Options (Online-Only per Section 7.5) */}
+        <div className="pt-1">
+          <div className="flex items-center justify-center gap-2 mb-2">
+            <div className="h-px flex-1 bg-[#FFC928]/40" />
+            <Heart size={14} className="text-[#FF3D8B]" />
+            <span className="text-xs font-bold text-white">Choose Your Session Option</span>
+            <div className="h-px flex-1 bg-[#FFC928]/40" />
+          </div>
+          <div className="grid grid-cols-4 gap-1.5">
+            {config.privateSessionOptions.map((opt) => {
+              const active = selectedSessionType === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedSessionType(opt.id as Booking['sessionType']);
+                    setBookingCreator(visibleCreators[0]);
+                  }}
+                  className={`rounded-2xl p-2 text-center flex flex-col items-center gap-1 transition-all cursor-pointer ${
+                    active ? 'mingle-panel-gold' : 'bg-[#1A050E] border border-[#8A1A4C]/65'
+                  }`}
+                >
+                  {opt.icon === 'radio' && <Radio size={17} className="text-[#FFC928]" />}
+                  {opt.icon === 'video' && <Video size={17} className="text-[#FFC928]" />}
+                  {opt.icon === 'phone' && <Phone size={17} className="text-[#FFC928]" />}
+                  {opt.icon === 'users' && <Users size={17} className="text-[#FFC928]" />}
+                  <span className="text-[10px] font-bold text-white leading-tight">
+                    {opt.title}
+                  </span>
+                  <span className="text-[8.5px] text-[#D9C9D0] leading-tight">
+                    {opt.subtitle}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Online Session Booking Sheet */}
+        {bookingCreator && (
+          <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-3">
+            <div className="w-full max-w-[400px] mingle-panel-pink rounded-3xl p-5">
+              <h3 className="text-base font-bold text-white mb-1">
+                Book {selectedSessionType} with {bookingCreator.name}
+              </h3>
+              <p className="text-xs text-[#D9C9D0] mb-3">
+                100% Online • Verified 30-min private session • ₹{formatInr(bookingCreator.videoSessionPriceInr)}
+              </p>
+
+              <label className="block text-[11px] text-[#FFE36B] mb-1">Select Verified Creator</label>
+              <select
+                value={bookingCreator.id}
+                onChange={(e) => {
+                  const found = visibleCreators.find((c) => c.id === e.target.value);
+                  if (found) setBookingCreator(found);
+                }}
+                className="w-full rounded-xl bg-[#13030A] border border-[#8A1A4C] px-3 py-2.5 text-xs text-white mb-3"
+              >
+                {visibleCreators.map((c) => (
+                  <option key={c.id} value={c.id} className="bg-[#1A050E]">
+                    {c.name}, {c.age} — ₹{formatInr(c.videoSessionPriceInr)} / 30 min
+                  </option>
+                ))}
+              </select>
+
+              <label className="block text-[11px] text-[#FFE36B] mb-1">Preferred Online Slot</label>
+              <select
+                value={bookDate}
+                onChange={(e) => setBookDate(e.target.value)}
+                className="w-full rounded-xl bg-[#13030A] border border-[#8A1A4C] px-3 py-2.5 text-xs text-white mb-4"
+              >
+                <option value="22 Dec, 9:30 PM">Tonight, 9:30 PM (30 min)</option>
+                <option value="23 Dec, 8:00 PM">Tomorrow, 8:00 PM (30 min)</option>
+                <option value="24 Dec, 7:30 PM">24 Dec, 7:30 PM (30 min)</option>
+              </select>
+              <div className="grid grid-cols-2 gap-2.5">
+                <GlowButton
+                  variant="outline-pink"
+                  size="sm"
+                  onClick={() => setBookingCreator(null)}
+                >
+                  Cancel
+                </GlowButton>
+                <GlowButton
+                  variant="gold"
+                  size="sm"
+                  onClick={() => {
+                    bookSession(bookingCreator, selectedSessionType, bookDate, '30 min Online Session');
+                    setBookingCreator(null);
+                  }}
+                >
+                  Send Request
+                </GlowButton>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Manage Subscription Plan Sheet */}
+        {managePlanOpen && (
+          <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-3">
+            <div className="w-full max-w-[400px] mingle-panel-pink rounded-3xl p-5 space-y-3.5">
+              <div className="flex items-center justify-between">
+                <h3 className="text-base font-bold text-white flex items-center gap-1.5">
+                  <Crown size={17} className="text-[#FFC928]" fill="#FFC928" />
+                  Manage Private Space Plan
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setManagePlanOpen(false)}
+                  className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white cursor-pointer"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              <div className="mingle-panel-gold rounded-2xl p-3 flex items-center justify-between">
+                <div>
+                  <p className="text-[11px] text-[#E6D6DD]">Active Plan</p>
+                  <p className="text-base font-bold text-[#FFE36B] capitalize">
+                    {activeSubscriptionPlan} Plan
+                  </p>
+                </div>
+                <span className="px-2.5 py-0.5 rounded-full bg-[#14532D] text-[#86EFAC] text-[10px] font-bold">
+                  Active
+                </span>
+              </div>
+
+              <div className="space-y-2">
+                <p className="text-xs font-semibold text-[#D9C9D0]">Switch or Upgrade Plan</p>
+                <div className="grid grid-cols-3 gap-2">
+                  {plans.map((p) => {
+                    const isCurrent = p.id === activeSubscriptionPlan;
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        disabled={isCurrent}
+                        onClick={() => {
+                          setManagePlanOpen(false);
+                          openSubscriptionCheckout(p.id);
+                        }}
+                        className={`rounded-xl p-2 text-center border text-xs cursor-pointer ${
+                          isCurrent
+                            ? 'bg-[#2B1906] border-[#FFC928] text-[#FFE36B] opacity-80 cursor-default'
+                            : 'bg-[#13030A] border-[#8A1A4C] text-white hover:border-[#FF4D97]'
+                        }`}
+                      >
+                        <p className="font-bold">{p.name}</p>
+                        <p className="text-[10px] text-[#FFE36B] tabular-nums">
+                          ₹{formatInr(p.priceInr)}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  cancelSubscription();
+                  setManagePlanOpen(false);
+                }}
+                className="w-full py-2.5 rounded-full bg-[#3A0C12] border border-[#E5383B] text-xs font-bold text-[#FF9CA0] cursor-pointer"
+              >
+                Cancel Subscription
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // --- NOT SUBSCRIBED PRIVATE SPACE VIEW (Screenshot 4 + Online-only overrides) ---
+  return (
+    <div className="px-2.5 pt-2 pb-5 space-y-3">
+      {/* Official Private Space Full Logo / Hero */}
+      <div className="relative rounded-2xl overflow-hidden px-2 pt-2 pb-1">
+        <div className="flex items-center justify-between gap-2">
+          <div className="w-[62%] relative z-10">
+            <img
+              src={MINGLE_ASSETS.logoFull}
+              alt="Mingle Private Space"
+              className="h-14 w-auto object-contain mb-1.5"
+            />
+            <span className="inline-block rounded-full bg-[#240614] border border-[#FF2D7A]/70 px-3 py-0.5 text-[10.5px] font-semibold text-white">
+              Exclusive • Premium • Safe
+            </span>
+            <h1 className="text-[17px] font-bold italic text-white leading-snug mt-2">
+              Join <span className="text-[#FF3D8B]">Private Live Rooms</span>
+            </h1>
+            <p className="text-[11px] text-[#E6D6DD] leading-snug mt-0.5">
+              Priority Chat, Verified Creators &amp; 1-on-1 Online Video Calls!
+            </p>
+          </div>
+          <div className="relative w-[38%] flex justify-end">
+            <NeonHeartBackdrop className="absolute -inset-2 w-36 h-36 opacity-80" />
+            <SafeImage
+              src={MINGLE_ASSETS.portraits.ananya}
+              alt="Private Space"
+              className="relative z-10 w-[112px] h-[138px] object-cover object-top rounded-2xl border border-[#FF4D97]/75 shadow-[0_0_20px_rgba(255,20,105,0.45)]"
+            />
+          </div>
+        </div>
+
+        {/* 6 Icon Perks Row */}
+        <div className="grid grid-cols-6 gap-1 mt-3 text-center">
+          {config.privateSpacePerks.map((perk) => (
+            <div key={perk.id} className="flex flex-col items-center gap-1">
+              <div className="w-9 h-9 rounded-full bg-[#220713] border border-[#8A1A4C]/70 flex items-center justify-center">
+                {renderPerkIcon(perk.icon)}
+              </div>
+              <span className="text-[8.5px] text-[#F1DDE6] leading-tight font-medium">
+                {perk.label}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Upgrade Panel */}
+      <div className="mingle-panel-pink light-streak-top rounded-2xl p-3.5 flex items-center gap-3">
+        <div className="w-12 h-12 rounded-2xl bg-gradient-to-b from-[#FFE36B] to-[#F5A300] text-[#1A050E] flex items-center justify-center shrink-0 shadow-[0_0_14px_rgba(255,201,40,0.55)]">
+          <Lock size={24} strokeWidth={2.5} />
+        </div>
+        <div className="flex-1 min-w-0">
+          <h2 className="text-base font-bold italic text-white leading-tight">
+            Upgrade to <span className="text-[#FFE36B]">Private Space</span>
+          </h2>
+          <p className="text-[11px] text-[#E6D6DD] mt-0.5 leading-snug">
+            Subscribe now to unlock Private Live Rooms, priority chat, and 1-on-1 video requests.
+          </p>
+          <button
+            type="button"
+            onClick={() => openSubscriptionCheckout('premium')}
+            className="mt-2.5 inline-flex items-center gap-1.5 rounded-full mingle-btn-gold px-4 py-1.5 text-xs font-bold text-[#1A050E] active:scale-95 transition-transform cursor-pointer"
+          >
+            Choose a Plan &amp; Unlock <ArrowRight size={13} />
+          </button>
+        </div>
+      </div>
+
+      {/* Choose Your Subscription */}
+      <div>
+        <div className="flex items-center justify-center gap-2 mb-2.5">
+          <div className="h-px flex-1 bg-[#FFC928]/45" />
+          <Crown size={15} className="text-[#FFC928]" fill="#FFC928" />
+          <span className="text-sm font-bold text-white">Choose Your Subscription</span>
+          <div className="h-px flex-1 bg-[#FFC928]/45" />
+        </div>
+
+        <div className="grid grid-cols-3 gap-2 items-stretch">
+          {plans.map((plan) => (
+            <div
+              key={plan.id}
+              className={`relative rounded-2xl p-2.5 flex flex-col justify-between ${
+                plan.popular ? 'mingle-panel-gold' : 'mingle-panel-pink'
+              }`}
+            >
+              {plan.popular && (
+                <span className="absolute -top-2.5 right-1.5 px-2 py-0.5 rounded-full bg-[#FF1469] text-[8.5px] font-bold text-white shadow-[0_0_10px_rgba(255,20,105,0.75)]">
+                  Most Popular
+                </span>
+              )}
+
+              <div>
+                <div className="flex justify-center mb-1">
+                  {plan.icon === 'crown' ? (
+                    <Crown size={18} className="text-[#FFC928]" fill="#FFC928" />
+                  ) : (
+                    <Gem size={17} className="text-[#F1DDE6]" />
+                  )}
+                </div>
+                <h3
+                  className={`text-sm font-bold text-center ${
+                    plan.popular ? 'text-[#FFE36B]' : 'text-white'
+                  }`}
+                >
+                  {plan.name}
+                </h3>
+                <p className="text-center mt-0.5 tabular-nums">
+                  <span className="text-sm font-extrabold text-[#FFC928]">
+                    ₹{formatInr(plan.priceInr)}
+                  </span>
+                  <span className="text-[9px] text-[#D9C9D0]"> / {plan.durationLabel}</span>
+                </p>
+
+                <ul className="mt-2 space-y-1">
+                  {plan.features.map((feat) => (
+                    <li
+                      key={feat}
+                      className="flex items-start gap-1 text-[9px] text-[#F1DDE6] leading-tight"
+                    >
+                      <Check
+                        size={10}
+                        className={`shrink-0 mt-0.5 ${
+                          plan.popular ? 'text-[#FFC928]' : 'text-[#FF4D97]'
+                        }`}
+                        strokeWidth={3}
+                      />
+                      <span>{feat}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => openSubscriptionCheckout(plan.id)}
+                className={`mt-3 w-full py-1.5 rounded-full text-[10px] font-bold active:scale-95 transition-transform cursor-pointer ${
+                  plan.popular
+                    ? 'mingle-btn-gold text-[#1A050E]'
+                    : 'bg-gradient-to-b from-[#FFE6F2] to-[#F7B6D5] text-[#2B0516]'
+                }`}
+              >
+                {plan.ctaLabel}
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Blurred Locked Private Rooms Preview */}
+      <div>
+        <div className="flex items-center justify-between mb-2 px-0.5">
+          <div>
+            <h3 className="text-sm font-bold italic text-[#FF4D97]">
+              Private Live Rooms
+            </h3>
+            <p className="text-[10px] text-[#D9C9D0]">
+              Verified creators hosting exclusive online rooms
+            </p>
+          </div>
+          <span className="text-[10px] text-[#FFE36B] font-semibold">Online Only</span>
+        </div>
+
+        <div className="grid grid-cols-4 gap-1.5">
+          {visibleCreators.slice(0, 4).map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => openSubscriptionCheckout('premium')}
+              className="relative h-32 rounded-2xl overflow-hidden mingle-card-gold cursor-pointer"
+            >
+              <SafeImage
+                src={c.avatar}
+                alt="Locked room"
+                className="w-full h-full object-cover object-top blur-[5px] scale-110"
+              />
+              <div className="absolute inset-0 bg-black/50 flex flex-col items-center justify-center p-1.5 text-center">
+                <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded-full bg-[#FF1469] text-[8px] font-bold text-white">
+                  Private
+                </span>
+                <Lock size={18} className="text-[#FFC928] mb-1" />
+                <span className="text-[9px] font-semibold text-white leading-tight">
+                  Subscribe to Unlock
+                </span>
+                <span className="mt-1 text-[8px] text-[#FFE36B]">{c.city}</span>
+              </div>
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};

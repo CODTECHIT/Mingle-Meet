@@ -1,0 +1,289 @@
+import React, { useEffect, useState } from 'react';
+import {
+  CameraOff,
+  CheckCircle2,
+  Eye,
+  Gift,
+  Megaphone,
+  Mic,
+  MicOff,
+  Play,
+  Radio,
+  RefreshCw,
+  Send,
+  ShieldCheck,
+  Video,
+  X,
+} from 'lucide-react';
+import { useApp } from '../../context/AppContext';
+import { formatInr } from '../../utils/earningsMath';
+import { GlowButton, SafeImage } from '../shared/CommonUI';
+
+export const LiveBroadcasterScreen: React.FC = () => {
+  const { state, navigate, completeBroadcastSession, showToast } = useApp();
+  const user = state.currentUser!;
+  const [phase, setPhase] = useState<'setup' | 'live' | 'summary'>('setup');
+  const [title, setTitle] = useState('Evening Q&A with My Fans 💕');
+  const [micMuted, setMicMuted] = useState(false);
+  const [camOff, setCamOff] = useState(false);
+  const [elapsedSec, setElapsedSec] = useState(0);
+  const [viewers] = useState(0);
+  const [giftsCount] = useState(0);
+  const [earningsInr] = useState(0);
+  const [pinnedNote, setPinnedNote] = useState<string>('');
+  const [noteInput, setNoteInput] = useState('');
+  const [showNoteComposer, setShowNoteComposer] = useState(false);
+  const [safetySheetOpen, setSafetySheetOpen] = useState(false);
+
+  useEffect(() => {
+    if (phase !== 'live') return;
+    const t = window.setInterval(() => {
+      setElapsedSec((s) => s + 1);
+    }, 1000);
+    return () => window.clearInterval(t);
+  }, [phase]);
+
+  const handleEndStream = () => {
+    completeBroadcastSession(title, Math.max(elapsedSec, 5), viewers, giftsCount, earningsInr);
+    setPhase('summary');
+  };
+
+  const handlePinAnnouncement = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!noteInput.trim()) return;
+    setPinnedNote(noteInput.trim());
+    setNoteInput('');
+    setShowNoteComposer(false);
+    showToast('Pinned host announcement to room', 'pink');
+  };
+
+  const mm = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
+  const ss = String(elapsedSec % 60).padStart(2, '0');
+
+  if (phase === 'summary') {
+    return (
+      <div className="min-h-full bg-[#0A0206] px-5 py-8 flex flex-col items-center justify-center text-center">
+        <CheckCircle2 size={60} className="text-[#22C55E] mb-3" />
+        <h2 className="text-2xl font-bold italic gold-text-gradient">Live Stream Ended</h2>
+        <p className="text-xs text-[#D9C9D0] mt-1 mb-5">{title}</p>
+        <div className="w-full grid grid-cols-2 gap-2.5 mb-6">
+          <div className="mingle-panel-pink rounded-2xl p-3">
+            <p className="text-[10px] text-[#D9C9D0]">Duration</p>
+            <p className="text-base font-bold text-white tabular-nums mt-0.5">{mm}:{ss}</p>
+          </div>
+          <div className="mingle-panel-pink rounded-2xl p-3">
+            <p className="text-[10px] text-[#D9C9D0]">Viewers</p>
+            <p className="text-base font-bold text-white tabular-nums mt-0.5">{viewers}</p>
+          </div>
+          <div className="mingle-panel-pink rounded-2xl p-3">
+            <p className="text-[10px] text-[#D9C9D0]">Gifts Received</p>
+            <p className="text-base font-bold text-white tabular-nums mt-0.5">{giftsCount}</p>
+          </div>
+          <div className="mingle-panel-gold rounded-2xl p-3">
+            <p className="text-[10px] text-[#D9C9D0]">Earned</p>
+            <p className="text-base font-bold text-[#FFE36B] tabular-nums mt-0.5">
+              ₹ {formatInr(earningsInr)}
+            </p>
+          </div>
+        </div>
+        <GlowButton variant="pink" size="lg" fullWidth onClick={() => navigate('female_go_live')}>
+          Back to Go Live Studio
+        </GlowButton>
+      </div>
+    );
+  }
+
+  return (
+    <div className="h-full relative bg-[#0A0206] flex flex-col overflow-hidden">
+      {!camOff ? (
+        <SafeImage
+          src={user.avatar}
+          alt="Broadcaster camera"
+          className="absolute inset-0 w-full h-full object-cover object-top"
+        />
+      ) : (
+        <div className="absolute inset-0 bg-[#14030B] flex items-center justify-center text-[#D9C9D0]">
+          <CameraOff size={44} />
+        </div>
+      )}
+      <div className="absolute inset-0 bg-gradient-to-b from-black/65 via-transparent to-[#0A0206]/95" />
+
+      {/* Top Controls */}
+      <div className="relative z-10 px-4 pt-4 flex items-center justify-between">
+        {phase === 'live' ? (
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#FF1469] px-3 py-1 text-xs font-bold text-white animate-live-pulse tabular-nums">
+              <Play size={10} fill="currentColor" /> LIVE {mm}:{ss}
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-xs font-semibold text-white tabular-nums">
+              <Eye size={13} /> {viewers}
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-black/60 border border-[#FFC928]/70 px-2.5 py-1 text-xs font-bold text-[#FFE36B] tabular-nums">
+              <Gift size={12} /> ₹{formatInr(earningsInr)}
+            </span>
+          </div>
+        ) : (
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-black/65 border border-[#FF3D8B]/70 px-3 py-1 text-xs font-semibold text-white">
+            <Radio size={13} className="text-[#FF3D8B]" /> Broadcast Preview
+          </span>
+        )}
+
+        <button
+          type="button"
+          onClick={() => (phase === 'live' ? handleEndStream() : navigate('female_go_live'))}
+          aria-label="Close broadcast"
+          className="w-9 h-9 rounded-full bg-black/60 border border-white/30 flex items-center justify-center text-white cursor-pointer"
+        >
+          <X size={18} />
+        </button>
+      </div>
+
+      {/* Pinned Host Announcement */}
+      {phase === 'live' && pinnedNote && (
+        <div className="relative z-10 mx-4 mt-3 rounded-2xl bg-black/65 border border-[#FFC928]/70 px-3 py-2 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <Megaphone size={14} className="text-[#FFC928] shrink-0" />
+            <p className="text-xs text-white truncate">{pinnedNote}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setPinnedNote('')}
+            aria-label="Clear announcement"
+            className="text-[#D9C9D0] hover:text-white cursor-pointer shrink-0"
+          >
+            <X size={13} />
+          </button>
+        </div>
+      )}
+
+      {/* Bottom Area */}
+      <div className="relative z-10 mt-auto px-4 pb-6 space-y-3">
+        {phase === 'setup' ? (
+          <div className="mingle-panel-pink rounded-3xl p-4 space-y-3">
+            <label className="block text-xs font-semibold text-[#FFE36B]">
+              Live Room Title
+              <input
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                className="mt-1.5 w-full rounded-xl bg-[#13030A] border border-[#8A1A4C] px-3 py-2.5 text-sm text-white focus:outline-none focus:border-[#FF3D8B]"
+              />
+            </label>
+            <p className="text-[10.5px] text-[#D9C9D0]">
+              All broadcasts follow Mingle&apos;s 18+ online-only moderation guidelines. Real viewer counts and gifts update live when fans join.
+            </p>
+            <GlowButton variant="pink" size="lg" fullWidth onClick={() => setPhase('live')}>
+              <Video size={20} /> Go Live Now
+            </GlowButton>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {showNoteComposer && (
+              <form onSubmit={handlePinAnnouncement} className="flex items-center gap-2">
+                <input
+                  value={noteInput}
+                  onChange={(e) => setNoteInput(e.target.value)}
+                  placeholder="Pin a welcome note for viewers..."
+                  className="flex-1 h-10 rounded-full bg-black/75 border border-[#FFC928]/70 px-3.5 text-xs text-white placeholder-[#D9C9D0]/60 focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  aria-label="Pin note"
+                  className="w-10 h-10 rounded-full mingle-btn-gold text-[#1A050E] flex items-center justify-center cursor-pointer"
+                >
+                  <Send size={15} />
+                </button>
+              </form>
+            )}
+
+            <div className="flex items-center justify-around">
+              <button
+                type="button"
+                onClick={() => setMicMuted((v) => !v)}
+                className={`w-12 h-12 rounded-full flex items-center justify-center border cursor-pointer ${
+                  micMuted ? 'bg-white text-[#1A050E]' : 'bg-black/65 text-white border-white/35'
+                }`}
+                aria-label="Mute mic"
+              >
+                {micMuted ? <MicOff size={20} /> : <Mic size={20} />}
+              </button>
+              <button
+                type="button"
+                onClick={() => setCamOff((v) => !v)}
+                className={`w-12 h-12 rounded-full flex items-center justify-center border cursor-pointer ${
+                  camOff ? 'bg-white text-[#1A050E]' : 'bg-black/65 text-white border-white/35'
+                }`}
+                aria-label="Toggle camera"
+              >
+                {camOff ? <CameraOff size={20} /> : <Video size={20} />}
+              </button>
+              <button
+                type="button"
+                onClick={() => showToast('Camera flipped', 'pink')}
+                className="w-12 h-12 rounded-full bg-black/65 border border-white/35 text-white flex items-center justify-center cursor-pointer"
+                aria-label="Flip camera"
+              >
+                <RefreshCw size={19} />
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowNoteComposer((v) => !v)}
+                className={`w-12 h-12 rounded-full flex items-center justify-center border cursor-pointer ${
+                  showNoteComposer
+                    ? 'bg-[#2B1906] text-[#FFC928] border-[#FFC928]'
+                    : 'bg-black/65 text-[#FFE36B] border-[#FFC928]/60'
+                }`}
+                aria-label="Pin host announcement"
+              >
+                <Megaphone size={19} />
+              </button>
+              <button
+                type="button"
+                onClick={() => setSafetySheetOpen(true)}
+                className="w-12 h-12 rounded-full bg-black/65 border border-[#22C55E]/70 text-[#4ADE80] flex items-center justify-center cursor-pointer"
+                aria-label="Moderation and safety guidelines"
+              >
+                <ShieldCheck size={19} />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleEndStream}
+              className="w-full h-12 rounded-full bg-[#E5383B] text-white font-bold text-sm shadow-[0_0_20px_rgba(229,56,59,0.6)] cursor-pointer"
+            >
+              End Live Broadcast
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Live Safety & Moderation Sheet */}
+      {safetySheetOpen && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-3">
+          <div className="w-full max-w-[400px] mingle-panel-pink rounded-3xl p-5 space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-white flex items-center gap-1.5">
+                <ShieldCheck size={16} className="text-[#4ADE80]" /> Live Moderation &amp; Safety
+              </h3>
+              <button
+                type="button"
+                onClick={() => setSafetySheetOpen(false)}
+                className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white cursor-pointer"
+              >
+                <X size={15} />
+              </button>
+            </div>
+            <ul className="text-xs text-[#E6D6DD] space-y-1.5 list-disc pl-4">
+              <li>18+ verified members only — never share phone numbers or exact locations.</li>
+              <li>Automated content moderation monitors video &amp; chat in real time.</li>
+              <li>You can report or block disruptive viewers immediately from chat.</li>
+            </ul>
+            <GlowButton variant="pink" size="sm" fullWidth onClick={() => setSafetySheetOpen(false)}>
+              Got It
+            </GlowButton>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

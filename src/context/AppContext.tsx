@@ -1,0 +1,1643 @@
+import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import {
+  AppScreen,
+  Availability,
+  Block,
+  Booking,
+  Call,
+  Conversation,
+  FemaleProfile,
+  Gift,
+  LiveSession,
+  Payout,
+  Plan,
+  PlanTier,
+  Report,
+  Transaction,
+  User,
+  UserRole,
+  Verification,
+  Wallet,
+} from '../models/types';
+import {
+  MingleRepository,
+  PersistedAppState,
+  resolvePortrait,
+} from '../repository/mingleRepository';
+
+interface ToastMessage {
+  id: string;
+  text: string;
+  tone: 'pink' | 'gold' | 'green' | 'red';
+}
+
+interface ReportTarget {
+  userId: string;
+  name: string;
+  avatar: string;
+  context: 'profile' | 'chat' | 'call' | 'live';
+}
+
+interface AppContextValue {
+  state: PersistedAppState;
+  screen: AppScreen;
+  history: AppScreen[];
+  drawerOpen: boolean;
+  setDrawerOpen: (open: boolean) => void;
+  navigate: (next: AppScreen) => void;
+  goBack: () => void;
+
+  // Selected entities for detail views
+  selectedCreatorId: string | null;
+  openCreatorProfile: (creatorId: string) => void;
+  selectedConversationId: string | null;
+  openConversation: (conversationId: string) => void;
+  openChatWithCreator: (creator: FemaleProfile) => void;
+  openChatWithFan: (fanId: string, fanName: string, fanAvatar: string, badge?: Conversation['badge']) => void;
+  selectedPlanTier: PlanTier;
+  openSubscriptionCheckout: (tier: PlanTier) => void;
+  cancelSubscription: () => void;
+  selectedLiveSessionId: string | null;
+  openLiveViewer: (sessionId: string) => void;
+  legalDocType: 'about' | 'terms' | 'privacy' | 'guidelines';
+  openLegalDoc: (doc: 'about' | 'terms' | 'privacy' | 'guidelines') => void;
+  selectedEarningsCategory: string | null;
+  setSelectedEarningsCategory: (cat: string | null) => void;
+
+  // Active call modal
+  activeCall: Call | null;
+  startCall: (partnerId: string, partnerName: string, partnerAvatar: string, type: 'voice' | 'video', coinsPerMin: number, incoming?: boolean) => void;
+  sendGiftInCall: (gift: Gift) => boolean;
+  endCall: (durationSec: number) => void;
+
+  // Report & Block modal
+  reportTarget: ReportTarget | null;
+  openReportBlock: (target: ReportTarget) => void;
+  closeReportBlock: () => void;
+  submitReport: (reason: string, details: string) => void;
+  blockUser: (target: ReportTarget) => void;
+  unblockUser: (blockedUserId: string) => void;
+
+  // Auth & Role
+  loginAsDemo: (role: UserRole) => void;
+  loginWithCredentials: (email: string, password: string, role: UserRole) => { ok: boolean; error?: string };
+  registerUser: (payload: {
+    role: UserRole;
+    fullName: string;
+    email: string;
+    handle: string;
+    dateOfBirth: string;
+    avatar?: string;
+    idUploaded: boolean;
+    selfieUploaded: boolean;
+  }) => { ok: boolean; error?: string };
+  isHandleAvailable: (handle: string) => boolean;
+  approveVerificationForDemo: () => void;
+  logout: () => void;
+  switchRole: (role: UserRole) => void;
+
+  // Social & Commerce Actions
+  toggleLikeCreator: (creatorId: string) => void;
+  toggleFollowCreator: (creatorId: string) => void;
+  sendMessage: (
+    conversationId: string,
+    payload: { kind: 'text' | 'voice' | 'photo' | 'video_invite' | 'gift'; text: string; gift?: Gift; voiceDurationSec?: number; mediaUrl?: string }
+  ) => void;
+  sendGiftInLive: (sessionId: string, gift: Gift) => boolean;
+  rechargeCoins: (coins: number, bonusCoins: number, priceInr: number) => void;
+  activateSubscription: (planId: PlanTier, priceInr: number, days: number) => void;
+  bookSession: (creator: FemaleProfile, sessionType: Booking['sessionType'], dateLabel: string, timeLabel: string) => boolean;
+
+  // Female Creator Actions
+  toggleCreatorOnline: () => void;
+  activateFanRoom: () => void;
+  updateAvailability: (patch: Partial<Availability>) => void;
+  respondToBooking: (bookingId: string, status: 'confirmed' | 'cancelled' | 'completed') => void;
+  submitWithdrawal: (amountInr: number, method: 'UPI' | 'Bank Transfer', destination: string) => { ok: boolean; error?: string };
+  completeBroadcastSession: (title: string, durationSec: number, viewers: number, giftsCount: number, earningsInr: number) => void;
+
+  // User settings & notifications
+  updateUserProfile: (patch: Partial<User>) => void;
+  markAllNotificationsRead: () => void;
+  deleteAccount: () => void;
+
+  // Derived helpers
+  currentWallet: Wallet;
+  isSubscribed: boolean;
+  activeSubscriptionPlan: PlanTier;
+  visibleCreators: FemaleProfile[];
+  activeConversations: Conversation[];
+  userCreatorTransactions: Transaction[];
+  userMemberTransactions: Transaction[];
+  userPayouts: typeof MingleRepository extends never ? never : PersistedAppState['payouts'];
+  userPastStreams: LiveSession[];
+  unreadNotificationsCount: number;
+  toast: ToastMessage | null;
+  showToast: (text: string, tone?: ToastMessage['tone']) => void;
+
+  // Admin Panel CRUD mutations (live synced with mobile app)
+  adminUpsertUser: (user: User, isNew?: boolean) => void;
+  adminDeleteUser: (userId: string) => void;
+  adminUpsertCreator: (creator: FemaleProfile, isNew?: boolean) => void;
+  adminDeleteCreator: (creatorId: string) => void;
+  adminUpsertVerification: (ver: Verification) => void;
+  adminDeleteVerification: (userId: string) => void;
+  adminUpsertLiveSession: (session: LiveSession, isNew?: boolean) => void;
+  adminDeleteLiveSession: (sessionId: string) => void;
+  adminUpsertBooking: (booking: Booking, isNew?: boolean) => void;
+  adminDeleteBooking: (bookingId: string) => void;
+  adminUpsertTransaction: (tx: Transaction, ledger: 'creator' | 'member', isNew?: boolean) => void;
+  adminDeleteTransaction: (txId: string, ledger: 'creator' | 'member') => void;
+  adminUpsertPayout: (payout: Payout, isNew?: boolean) => void;
+  adminDeletePayout: (payoutId: string) => void;
+  adminUpsertPlan: (plan: Plan, isNew?: boolean) => void;
+  adminDeletePlan: (planId: PlanTier) => void;
+  adminUpsertGift: (gift: Gift, isNew?: boolean) => void;
+  adminDeleteGift: (giftId: string) => void;
+  adminUpsertReport: (report: Report, isNew?: boolean) => void;
+  adminDeleteReport: (reportId: string) => void;
+  adminUpsertBlock: (block: Block, isNew?: boolean) => void;
+  adminDeleteBlock: (blockId: string) => void;
+  resetDemoData: () => void;
+}
+
+const AppContext = createContext<AppContextValue | null>(null);
+
+function nowTimeLabel(): string {
+  return new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+}
+
+function nowDateLabel(): string {
+  return '22 Dec, ' + nowTimeLabel();
+}
+
+export function calcAge(dob: string): number {
+  const birth = new Date(dob);
+  const ref = new Date('2026-12-22');
+  let age = ref.getFullYear() - birth.getFullYear();
+  const m = ref.getMonth() - birth.getMonth();
+  if (m < 0 || (m === 0 && ref.getDate() < birth.getDate())) age--;
+  return age;
+}
+
+export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [state, setState] = useState<PersistedAppState>(() => MingleRepository.loadState());
+  const [screen, setScreen] = useState<AppScreen>(() => {
+    const initial = MingleRepository.loadState();
+    if (!initial.currentUser) return 'join';
+    return initial.currentUser.role === 'male' ? 'male_home' : 'female_home';
+  });
+  const [history, setHistory] = useState<AppScreen[]>([]);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
+  const [selectedCreatorId, setSelectedCreatorId] = useState<string | null>('c_ananya');
+  const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
+  const [selectedPlanTier, setSelectedPlanTier] = useState<PlanTier>('premium');
+  const [selectedLiveSessionId, setSelectedLiveSessionId] = useState<string | null>('ls_1');
+  const [legalDocType, setLegalDocType] = useState<'about' | 'terms' | 'privacy' | 'guidelines'>('about');
+  const [selectedEarningsCategory, setSelectedEarningsCategory] = useState<string | null>(null);
+
+  const [activeCall, setActiveCall] = useState<Call | null>(null);
+  const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+
+  useEffect(() => {
+    MingleRepository.saveState(state);
+  }, [state]);
+
+  const showToast = (text: string, tone: ToastMessage['tone'] = 'pink') => {
+    const id = `t_${Date.now()}`;
+    setToast({ id, text, tone });
+    window.setTimeout(() => {
+      setToast((prev) => (prev?.id === id ? null : prev));
+    }, 3000);
+  };
+
+  const navigate = (next: AppScreen) => {
+    setDrawerOpen(false);
+    setHistory((prev) => [...prev.slice(-15), screen]);
+    setScreen(next);
+  };
+
+  const goBack = () => {
+    setDrawerOpen(false);
+    setHistory((prev) => {
+      if (prev.length === 0) {
+        const home: AppScreen = !state.currentUser
+          ? 'join'
+          : state.currentUser.role === 'male'
+            ? 'male_home'
+            : 'female_home';
+        setScreen(home);
+        return [];
+      }
+      const next = prev[prev.length - 1];
+      setScreen(next);
+      return prev.slice(0, -1);
+    });
+  };
+
+  const currentWallet: Wallet = useMemo(() => {
+    if (!state.currentUser) {
+      return { userId: 'guest', coinsBalance: 0, earningsInrBalance: 0, rewardsPoints: 0, updatedAt: '' };
+    }
+    return (
+      state.wallets[state.currentUser.id] ?? {
+        userId: state.currentUser.id,
+        coinsBalance: 250,
+        earningsInrBalance: 0,
+        rewardsPoints: 50,
+        updatedAt: new Date().toISOString(),
+      }
+    );
+  }, [state.currentUser, state.wallets]);
+
+  const isSubscribed = useMemo(() => {
+    if (!state.currentUser) return false;
+    const sub = state.subscriptions[state.currentUser.id];
+    return Boolean(sub && sub.status === 'active');
+  }, [state.currentUser, state.subscriptions]);
+
+  const activeSubscriptionPlan: PlanTier = useMemo(() => {
+    if (!state.currentUser) return 'free';
+    const sub = state.subscriptions[state.currentUser.id];
+    if (sub && sub.status === 'active') return sub.planId;
+    return 'free';
+  }, [state.currentUser, state.subscriptions]);
+
+  const blockedIds = useMemo(
+    () => new Set(state.blocks.map((b) => b.blockedUserId)),
+    [state.blocks]
+  );
+
+  const visibleCreators = useMemo(
+    () => state.creators.filter((c) => !blockedIds.has(c.id) && !blockedIds.has(c.userId)),
+    [state.creators, blockedIds]
+  );
+
+  const activeConversations = useMemo(() => {
+    const list =
+      state.currentUser?.role === 'female' ? state.femaleConversations : state.maleConversations;
+    return list.filter((c) => !blockedIds.has(c.participantId));
+  }, [state.currentUser?.role, state.maleConversations, state.femaleConversations, blockedIds]);
+
+  const userCreatorTransactions = useMemo(() => {
+    if (!state.currentUser) return [];
+    const uid = state.currentUser.id;
+    return state.creatorTransactions.filter((t) => t.userId === uid);
+  }, [state.currentUser, state.creatorTransactions]);
+
+  const userMemberTransactions = useMemo(() => {
+    if (!state.currentUser) return [];
+    const uid = state.currentUser.id;
+    return state.memberTransactions.filter((t) => t.userId === uid);
+  }, [state.currentUser, state.memberTransactions]);
+
+  const userPayouts = useMemo(() => {
+    if (!state.currentUser) return [];
+    const uid = state.currentUser.id;
+    return state.payouts.filter((p) => p.creatorId === uid);
+  }, [state.currentUser, state.payouts]);
+
+  const userPastStreams = useMemo(() => {
+    if (!state.currentUser) return [];
+    const uid = state.currentUser.id;
+    return state.creatorPastStreams.filter(
+      (s) => s.hostId === uid || (uid === 'u_priya' && s.hostId === 'c_priya')
+    );
+  }, [state.currentUser, state.creatorPastStreams]);
+
+  const unreadNotificationsCount = useMemo(() => {
+    if (!state.currentUser) return 0;
+    return state.notifications.filter(
+      (n) => n.role === state.currentUser?.role && !n.read
+    ).length;
+  }, [state.currentUser, state.notifications]);
+
+  const requireVerified = (actionLabel: string): boolean => {
+    if (!state.currentUser) return false;
+    if (state.currentUser.verificationStatus !== 'verified') {
+      showToast(`Complete 18+ ID & Selfie verification before you can ${actionLabel}.`, 'gold');
+      navigate('verification_status');
+      return false;
+    }
+    return true;
+  };
+
+  const openCreatorProfile = (creatorId: string) => {
+    setSelectedCreatorId(creatorId);
+    navigate('profile_detail');
+  };
+
+  const openConversation = (conversationId: string) => {
+    setSelectedConversationId(conversationId);
+    setState((prev) => {
+      const key = prev.currentUser?.role === 'female' ? 'femaleConversations' : 'maleConversations';
+      return {
+        ...prev,
+        [key]: prev[key].map((c) => (c.id === conversationId ? { ...c, unreadCount: 0 } : c)),
+      };
+    });
+    navigate('chat_detail');
+  };
+
+  const openChatWithCreator = (creator: FemaleProfile) => {
+    const existing = state.maleConversations.find((c) => c.participantId === creator.id);
+    if (existing) {
+      openConversation(existing.id);
+      return;
+    }
+    const newConv: Conversation = {
+      id: `conv_${Date.now()}`,
+      participantId: creator.id,
+      participantName: creator.name,
+      participantAvatar: creator.avatar,
+      participantRole: 'female',
+      verified: creator.verified,
+      online: creator.status === 'online' || creator.status === 'live',
+      badge: 'Premium',
+      unreadCount: 0,
+      lastMessageKind: 'text',
+      lastMessageText: `Say hi to ${creator.name}!`,
+      lastMessageTime: 'Now',
+      messages: [],
+    };
+    setState((prev) => ({
+      ...prev,
+      maleConversations: [newConv, ...prev.maleConversations],
+    }));
+    setSelectedConversationId(newConv.id);
+    navigate('chat_detail');
+  };
+
+  const openChatWithFan = (
+    fanId: string,
+    fanName: string,
+    fanAvatar: string,
+    badge?: Conversation['badge']
+  ) => {
+    const firstWord = fanName.split(' ')[0].toLowerCase();
+    const existing = state.femaleConversations.find(
+      (c) =>
+        c.participantId === fanId ||
+        c.participantName.toLowerCase().startsWith(firstWord)
+    );
+    if (existing) {
+      openConversation(existing.id);
+      return;
+    }
+    const newConv: Conversation = {
+      id: `fconv_${Date.now()}`,
+      participantId: fanId,
+      participantName: fanName,
+      participantAvatar: fanAvatar,
+      participantRole: 'male',
+      verified: true,
+      online: true,
+      badge: badge ?? 'VIP',
+      unreadCount: 0,
+      lastMessageKind: 'text',
+      lastMessageText: `Start chatting with ${fanName}`,
+      lastMessageTime: 'Now',
+      messages: [],
+    };
+    setState((prev) => ({
+      ...prev,
+      femaleConversations: [newConv, ...prev.femaleConversations],
+    }));
+    setSelectedConversationId(newConv.id);
+    navigate('chat_detail');
+  };
+
+  const openSubscriptionCheckout = (tier: PlanTier) => {
+    setSelectedPlanTier(tier);
+    navigate('subscription_checkout');
+  };
+
+  const cancelSubscription = () => {
+    if (!state.currentUser) return;
+    const uid = state.currentUser.id;
+    setState((prev) => {
+      const updatedUser: User = { ...prev.currentUser!, planTier: 'free' };
+      const existingSub = prev.subscriptions[uid];
+      return {
+        ...prev,
+        currentUser: updatedUser,
+        registeredUsers: prev.registeredUsers.map((u) => (u.id === uid ? updatedUser : u)),
+        subscriptions: existingSub
+          ? {
+              ...prev.subscriptions,
+              [uid]: { ...existingSub, status: 'cancelled' },
+            }
+          : prev.subscriptions,
+      };
+    });
+    showToast('Private Space subscription cancelled.', 'pink');
+  };
+
+  const openLiveViewer = (sessionId: string) => {
+    if (!requireVerified('join live rooms')) return;
+    setSelectedLiveSessionId(sessionId);
+    navigate('live_viewer');
+  };
+
+  const openLegalDoc = (doc: 'about' | 'terms' | 'privacy' | 'guidelines') => {
+    setLegalDocType(doc);
+    navigate('legal_doc');
+  };
+
+  const startCall = (
+    partnerId: string,
+    partnerName: string,
+    partnerAvatar: string,
+    type: 'voice' | 'video',
+    coinsPerMin: number,
+    incoming = false
+  ) => {
+    if (!requireVerified(`start a ${type} call`)) return;
+    if (!incoming && state.currentUser?.role === 'male' && currentWallet.coinsBalance < coinsPerMin) {
+      showToast(`You need at least ${coinsPerMin} coins for this ${type} call.`, 'gold');
+      navigate('wallet');
+      return;
+    }
+    setActiveCall({
+      id: `call_${Date.now()}`,
+      callerId: incoming ? partnerId : (state.currentUser?.id ?? 'u_rahul'),
+      receiverId: incoming ? (state.currentUser?.id ?? 'u_rahul') : partnerId,
+      partnerName,
+      partnerAvatar,
+      type,
+      status: 'ringing',
+      incoming,
+      coinsPerMin,
+      startedAt: new Date().toISOString(),
+      durationSec: 0,
+      totalCoins: 0,
+    });
+  };
+
+  const sendGiftInCall = (gift: Gift): boolean => {
+    if (!state.currentUser || !activeCall) return false;
+    const isMale = state.currentUser.role === 'male';
+    if (isMale && currentWallet.coinsBalance < gift.coins) {
+      showToast('Not enough coins. Recharge your wallet to send this gift.', 'gold');
+      return false;
+    }
+    setState((prev) => {
+      const uid = prev.currentUser!.id;
+      const w = prev.wallets[uid] ?? currentWallet;
+      const nextWallets = {
+        ...prev.wallets,
+        [uid]: isMale
+          ? { ...w, coinsBalance: Math.max(0, w.coinsBalance - gift.coins), updatedAt: new Date().toISOString() }
+          : { ...w, earningsInrBalance: w.earningsInrBalance + gift.inrValue, updatedAt: new Date().toISOString() },
+      };
+      const tx: Transaction = {
+        id: `tx_${Date.now()}`,
+        userId: uid,
+        direction: isMale ? 'debit' : 'credit',
+        category: 'fan_gifts',
+        title: `Call Gift (${gift.name} ${gift.emoji})`,
+        details: `${gift.coins} coins with ${activeCall.partnerName}`,
+        amountInr: isMale ? 0 : gift.inrValue,
+        coins: gift.coins,
+        giftsCount: 1,
+        counterpartyName: activeCall.partnerName,
+        createdAt: '2026-12-22T22:12:00.000Z',
+        dateLabel: nowDateLabel(),
+      };
+      return {
+        ...prev,
+        wallets: nextWallets,
+        memberTransactions: isMale ? [tx, ...prev.memberTransactions] : prev.memberTransactions,
+        creatorTransactions: !isMale ? [tx, ...prev.creatorTransactions] : prev.creatorTransactions,
+      };
+    });
+    showToast(`Sent ${gift.name} ${gift.emoji} (${gift.coins} coins) during call!`, 'gold');
+    return true;
+  };
+
+  const endCall = (durationSec: number) => {
+    if (!activeCall || !state.currentUser) {
+      setActiveCall(null);
+      return;
+    }
+    const mins = Math.max(1, Math.ceil(durationSec / 60));
+    const coinsSpent = durationSec > 2 ? mins * activeCall.coinsPerMin : 0;
+    const inrEarned = Math.round(coinsSpent * 1.6);
+
+    if (coinsSpent > 0) {
+      setState((prev) => {
+        const uid = prev.currentUser!.id;
+        const wallet = prev.wallets[uid] ?? {
+          userId: uid,
+          coinsBalance: 0,
+          earningsInrBalance: 0,
+          rewardsPoints: 0,
+          updatedAt: new Date().toISOString(),
+        };
+        const isMale = prev.currentUser!.role === 'male';
+        const nextWallet: Wallet = isMale
+          ? { ...wallet, coinsBalance: Math.max(0, wallet.coinsBalance - coinsSpent), updatedAt: new Date().toISOString() }
+          : { ...wallet, earningsInrBalance: wallet.earningsInrBalance + inrEarned, updatedAt: new Date().toISOString() };
+
+        const tx: Transaction = {
+          id: `tx_${Date.now()}`,
+          userId: uid,
+          direction: isMale ? 'debit' : 'credit',
+          category: activeCall.type === 'video' ? 'video_call' : 'voice_call',
+          title: `${activeCall.type === 'video' ? 'Video' : 'Voice'} Call with ${activeCall.partnerName}`,
+          details: `${mins} min${mins > 1 ? 's' : ''}`,
+          amountInr: isMale ? 0 : inrEarned,
+          coins: coinsSpent,
+          durationMins: mins,
+          counterpartyName: activeCall.partnerName,
+          createdAt: '2026-12-22T22:00:00.000Z',
+          dateLabel: nowDateLabel(),
+        };
+
+        return {
+          ...prev,
+          wallets: { ...prev.wallets, [uid]: nextWallet },
+          memberTransactions: isMale ? [tx, ...prev.memberTransactions] : prev.memberTransactions,
+          creatorTransactions: !isMale ? [tx, ...prev.creatorTransactions] : prev.creatorTransactions,
+        };
+      });
+    }
+    setActiveCall(null);
+  };
+
+  const openReportBlock = (target: ReportTarget) => setReportTarget(target);
+  const closeReportBlock = () => setReportTarget(null);
+
+  const submitReport = (reason: string, details: string) => {
+    if (!reportTarget || !state.currentUser) return;
+    const report: Report = {
+      id: `rep_${Date.now()}`,
+      reporterId: state.currentUser.id,
+      targetUserId: reportTarget.userId,
+      targetName: reportTarget.name,
+      context: reportTarget.context,
+      reason,
+      details,
+      createdAt: new Date().toISOString(),
+    };
+    setState((prev) => ({ ...prev, reports: [report, ...prev.reports] }));
+    setReportTarget(null);
+    showToast(`Report submitted for ${reportTarget.name}. Our safety team will review it.`, 'green');
+  };
+
+  const blockUser = (target: ReportTarget) => {
+    if (!state.currentUser) return;
+    const block: Block = {
+      id: `blk_${Date.now()}`,
+      blockerId: state.currentUser.id,
+      blockedUserId: target.userId,
+      blockedUserName: target.name,
+      blockedUserAvatar: target.avatar,
+      createdAt: new Date().toISOString(),
+    };
+    setState((prev) => ({
+      ...prev,
+      blocks: [block, ...prev.blocks.filter((b) => b.blockedUserId !== target.userId)],
+    }));
+    setReportTarget(null);
+    if (activeCall?.receiverId === target.userId) setActiveCall(null);
+    if (screen === 'profile_detail' || screen === 'chat_detail' || screen === 'live_viewer') {
+      goBack();
+    }
+    showToast(`${target.name} has been blocked.`, 'red');
+  };
+
+  const unblockUser = (blockedUserId: string) => {
+    setState((prev) => ({
+      ...prev,
+      blocks: prev.blocks.filter((b) => b.blockedUserId !== blockedUserId),
+    }));
+    showToast('User unblocked.', 'green');
+  };
+
+  const loginAsDemo = (role: UserRole) => {
+    const user = state.registeredUsers.find((u) => u.role === role) ?? state.registeredUsers[0];
+    setState((prev) => ({ ...prev, currentUser: user }));
+    setHistory([]);
+    setScreen(role === 'male' ? 'male_home' : 'female_home');
+    showToast(`Welcome back, ${user.fullName}!`, 'pink');
+  };
+
+  const loginWithCredentials = (email: string, password: string, role: UserRole) => {
+    if (!email.trim() || !email.includes('@')) {
+      return { ok: false, error: 'Please enter a valid email address.' };
+    }
+    if (password.length < 6) {
+      return { ok: false, error: 'Password must be at least 6 characters.' };
+    }
+    const existing = state.registeredUsers.find(
+      (u) => u.email.toLowerCase() === email.trim().toLowerCase()
+    );
+    const matched =
+      existing ?? state.registeredUsers.find((u) => u.role === role) ?? state.registeredUsers[0];
+    setState((prev) => ({ ...prev, currentUser: matched }));
+    setHistory([]);
+    setScreen(matched.role === 'male' ? 'male_home' : 'female_home');
+    showToast(`Signed in as ${matched.fullName}`, 'green');
+    return { ok: true };
+  };
+
+  const isHandleAvailable = (handle: string) => {
+    const clean = handle.trim().replace(/^@/, '').toLowerCase();
+    if (clean.length < 3) return false;
+    const taken = new Set([
+      ...state.registeredUsers.map((u) => u.handle.replace(/^@/, '').toLowerCase()),
+      ...state.creators.map((c) => c.handle.replace(/^@/, '').toLowerCase()),
+    ]);
+    return !taken.has(clean);
+  };
+
+  const registerUser: AppContextValue['registerUser'] = (payload) => {
+    const age = calcAge(payload.dateOfBirth);
+    if (Number.isNaN(age) || age < 18) {
+      return { ok: false, error: 'You must be at least 18 years old to join Mingle.' };
+    }
+    const cleanHandle = '@' + payload.handle.trim().replace(/^@/, '');
+    const id = `u_${Date.now()}`;
+    const newUser: User = {
+      id,
+      role: payload.role,
+      fullName: payload.fullName.trim(),
+      handle: cleanHandle,
+      email: payload.email.trim(),
+      age,
+      dateOfBirth: payload.dateOfBirth,
+      avatar: payload.avatar || resolvePortrait(payload.role === 'female' ? 'ananya' : 'rahul'),
+      city: 'Hyderabad',
+      shareLocationOptIn: false,
+      verified: false,
+      verificationStatus: 'pending',
+      planTier: 'free',
+      bio: payload.role === 'female' ? 'New verified creator on Mingle ✨' : 'New member on Mingle',
+      followersCount: 0,
+      followingCount: 0,
+      likesCount: 0,
+      createdAt: new Date().toISOString(),
+    };
+    const ver: Verification = {
+      id: `ver_${Date.now()}`,
+      userId: id,
+      ageVerified: true,
+      dateOfBirth: payload.dateOfBirth,
+      idDocumentType: 'aadhaar',
+      idDocumentUploaded: payload.idUploaded,
+      selfieUploaded: payload.selfieUploaded,
+      status: 'pending',
+      submittedAt: new Date().toISOString(),
+    };
+    setState((prev) => ({
+      ...prev,
+      currentUser: newUser,
+      registeredUsers: [...prev.registeredUsers, newUser],
+      verifications: { ...prev.verifications, [id]: ver },
+      wallets: {
+        ...prev.wallets,
+        [id]: {
+          userId: id,
+          coinsBalance: payload.role === 'male' ? 200 : 0,
+          earningsInrBalance: 0,
+          rewardsPoints: 50,
+          updatedAt: new Date().toISOString(),
+        },
+      },
+    }));
+    return { ok: true };
+  };
+
+  const approveVerificationForDemo = () => {
+    if (!state.currentUser) return;
+    const uid = state.currentUser.id;
+    setState((prev) => {
+      const updatedUser: User = {
+        ...prev.currentUser!,
+        verified: true,
+        verificationStatus: 'verified',
+      };
+      return {
+        ...prev,
+        currentUser: updatedUser,
+        registeredUsers: prev.registeredUsers.map((u) => (u.id === uid ? updatedUser : u)),
+        verifications: {
+          ...prev.verifications,
+          [uid]: {
+            ...(prev.verifications[uid] ?? {
+              id: `ver_${uid}`,
+              userId: uid,
+              ageVerified: true,
+              dateOfBirth: updatedUser.dateOfBirth,
+              idDocumentType: 'aadhaar',
+              idDocumentUploaded: true,
+              selfieUploaded: true,
+              submittedAt: new Date().toISOString(),
+            }),
+            status: 'verified',
+            reviewedAt: new Date().toISOString(),
+          },
+        },
+      };
+    });
+    showToast('18+ Identity & Selfie verification approved!', 'green');
+  };
+
+  const logout = () => {
+    setDrawerOpen(false);
+    setActiveCall(null);
+    setState((prev) => ({ ...prev, currentUser: null }));
+    setHistory([]);
+    setScreen('join');
+  };
+
+  const switchRole = (role: UserRole) => {
+    setDrawerOpen(false);
+    const target = state.registeredUsers.find((u) => u.role === role);
+    if (!target) return;
+    setState((prev) => ({ ...prev, currentUser: target }));
+    setHistory([]);
+    setScreen(role === 'male' ? 'male_home' : 'female_home');
+    showToast(`Switched to ${role === 'male' ? 'Male Member' : 'Female Creator'} view`, 'gold');
+  };
+
+  const toggleLikeCreator = (creatorId: string) => {
+    setState((prev) => {
+      const exists = prev.likedCreatorIds.includes(creatorId);
+      return {
+        ...prev,
+        likedCreatorIds: exists
+          ? prev.likedCreatorIds.filter((id) => id !== creatorId)
+          : [...prev.likedCreatorIds, creatorId],
+      };
+    });
+  };
+
+  const toggleFollowCreator = (creatorId: string) => {
+    setState((prev) => {
+      const exists = prev.followedCreatorIds.includes(creatorId);
+      return {
+        ...prev,
+        followedCreatorIds: exists
+          ? prev.followedCreatorIds.filter((id) => id !== creatorId)
+          : [...prev.followedCreatorIds, creatorId],
+        creators: prev.creators.map((c) =>
+          c.id === creatorId
+            ? { ...c, followersCount: c.followersCount + (exists ? -1 : 1) }
+            : c
+        ),
+      };
+    });
+  };
+
+  const sendMessage: AppContextValue['sendMessage'] = (conversationId, payload) => {
+    if (!state.currentUser) return;
+    if (payload.gift) {
+      if (state.currentUser.role === 'male' && currentWallet.coinsBalance < payload.gift.coins) {
+        showToast('Not enough coins. Recharge your wallet to send this gift.', 'gold');
+        navigate('wallet');
+        return;
+      }
+    }
+    const timeLabel = nowTimeLabel();
+    const msgId = `msg_${Date.now()}`;
+    const key = state.currentUser.role === 'female' ? 'femaleConversations' : 'maleConversations';
+
+    setState((prev) => {
+      const uid = prev.currentUser!.id;
+      let nextWallets = prev.wallets;
+      let nextMemberTxs = prev.memberTransactions;
+      let nextCreatorTxs = prev.creatorTransactions;
+
+      if (payload.gift) {
+        const w = prev.wallets[uid] ?? currentWallet;
+        nextWallets = {
+          ...prev.wallets,
+          [uid]: {
+            ...w,
+            coinsBalance: Math.max(0, w.coinsBalance - payload.gift.coins),
+            updatedAt: new Date().toISOString(),
+          },
+          u_priya: {
+            ...prev.wallets.u_priya,
+            earningsInrBalance: (prev.wallets.u_priya?.earningsInrBalance ?? 0) + payload.gift.inrValue,
+          },
+        };
+        const memberTx: Transaction = {
+          id: `mtx_${Date.now()}`,
+          userId: uid,
+          direction: 'debit',
+          category: 'fan_gifts',
+          title: `Sent ${payload.gift.name} ${payload.gift.emoji}`,
+          details: `${payload.gift.coins} coins`,
+          amountInr: 0,
+          coins: payload.gift.coins,
+          createdAt: '2026-12-22T22:10:00.000Z',
+          dateLabel: nowDateLabel(),
+        };
+        const creatorTx: Transaction = {
+          id: `ctx_${Date.now()}`,
+          userId: 'u_priya',
+          direction: 'credit',
+          category: 'fan_gifts',
+          title: `Fan Gift (${payload.gift.name})`,
+          details: `Sent in chat`,
+          amountInr: payload.gift.inrValue,
+          giftsCount: 1,
+          counterpartyName: prev.currentUser!.fullName,
+          createdAt: '2026-12-22T22:10:00.000Z',
+          dateLabel: nowDateLabel(),
+        };
+        nextMemberTxs = [memberTx, ...prev.memberTransactions];
+        nextCreatorTxs = [creatorTx, ...prev.creatorTransactions];
+      }
+
+      const nextConversations = prev[key].map((conv) => {
+        if (conv.id !== conversationId) return conv;
+        const newMsg = {
+          id: msgId,
+          conversationId,
+          senderId: uid,
+          kind: payload.kind,
+          text: payload.text,
+          voiceDurationSec: payload.voiceDurationSec,
+          giftId: payload.gift?.id,
+          giftCoins: payload.gift?.coins,
+          mediaUrl:
+            payload.kind === 'photo'
+              ? (payload.mediaUrl ?? prev.currentUser!.avatar)
+              : undefined,
+          createdAt: new Date().toISOString(),
+          timeLabel,
+          read: true,
+        };
+        return {
+          ...conv,
+          lastMessageKind: payload.kind,
+          lastMessageText: `You: ${payload.text}`,
+          lastMessageTime: timeLabel,
+          lastMessageSentByMe: true,
+          lastMessageRead: true,
+          hasGiftActivity: conv.hasGiftActivity || Boolean(payload.gift),
+          messages: [...conv.messages, newMsg],
+        };
+      });
+
+      return {
+        ...prev,
+        wallets: nextWallets,
+        memberTransactions: nextMemberTxs,
+        creatorTransactions: nextCreatorTxs,
+        [key]: nextConversations,
+      };
+    });
+
+    if (payload.gift) {
+      showToast(`Sent ${payload.gift.name} ${payload.gift.emoji}!`, 'gold');
+    }
+  };
+
+  const sendGiftInLive = (sessionId: string, gift: Gift): boolean => {
+    if (!state.currentUser) return false;
+    if (currentWallet.coinsBalance < gift.coins) {
+      showToast('Not enough coins. Recharge wallet to send gifts.', 'gold');
+      return false;
+    }
+    setState((prev) => {
+      const uid = prev.currentUser!.id;
+      const w = prev.wallets[uid] ?? currentWallet;
+      return {
+        ...prev,
+        wallets: {
+          ...prev.wallets,
+          [uid]: { ...w, coinsBalance: w.coinsBalance - gift.coins, updatedAt: new Date().toISOString() },
+        },
+        liveSessions: prev.liveSessions.map((ls) =>
+          ls.id === sessionId
+            ? { ...ls, giftsCount: ls.giftsCount + 1, earningsInr: ls.earningsInr + gift.inrValue }
+            : ls
+        ),
+        memberTransactions: [
+          {
+            id: `mtx_${Date.now()}`,
+            userId: uid,
+            direction: 'debit',
+            category: 'fan_gifts',
+            title: `Live Gift (${gift.name})`,
+            details: `${gift.coins} coins`,
+            amountInr: 0,
+            coins: gift.coins,
+            createdAt: '2026-12-22T22:15:00.000Z',
+            dateLabel: nowDateLabel(),
+          },
+          ...prev.memberTransactions,
+        ],
+      };
+    });
+    return true;
+  };
+
+  const rechargeCoins = (coins: number, bonusCoins: number, priceInr: number) => {
+    if (!state.currentUser) return;
+    const total = coins + bonusCoins;
+    setState((prev) => {
+      const uid = prev.currentUser!.id;
+      const w = prev.wallets[uid] ?? currentWallet;
+      return {
+        ...prev,
+        wallets: {
+          ...prev.wallets,
+          [uid]: {
+            ...w,
+            coinsBalance: w.coinsBalance + total,
+            rewardsPoints: w.rewardsPoints + Math.round(bonusCoins / 2),
+            updatedAt: new Date().toISOString(),
+          },
+        },
+        memberTransactions: [
+          {
+            id: `mtx_${Date.now()}`,
+            userId: uid,
+            direction: 'credit',
+            category: 'coin_recharge',
+            title: 'Coin Pack Recharge',
+            details: `${coins} + ${bonusCoins} bonus coins`,
+            amountInr: priceInr,
+            coins: total,
+            createdAt: '2026-12-22T22:20:00.000Z',
+            dateLabel: nowDateLabel(),
+          },
+          ...prev.memberTransactions,
+        ],
+      };
+    });
+    showToast(`+${total} coins added to your wallet!`, 'gold');
+  };
+
+  const activateSubscription = (planId: PlanTier, priceInr: number, days: number) => {
+    if (!state.currentUser) return;
+    const uid = state.currentUser.id;
+    const now = new Date();
+    const exp = new Date(now.getTime() + days * 24 * 60 * 60 * 1000);
+    setState((prev) => {
+      const updatedUser: User = { ...prev.currentUser!, planTier: planId };
+      return {
+        ...prev,
+        currentUser: updatedUser,
+        registeredUsers: prev.registeredUsers.map((u) => (u.id === uid ? updatedUser : u)),
+        subscriptions: {
+          ...prev.subscriptions,
+          [uid]: {
+            id: `sub_${Date.now()}`,
+            userId: uid,
+            planId,
+            status: 'active',
+            startedAt: now.toISOString(),
+            expiresAt: exp.toISOString(),
+          },
+        },
+        memberTransactions: [
+          {
+            id: `mtx_${Date.now()}`,
+            userId: uid,
+            direction: 'debit',
+            category: 'subscription',
+            title: `Private Space ${planId.toUpperCase()} Plan`,
+            details: `${days} days access`,
+            amountInr: priceInr,
+            createdAt: '2026-12-22T22:25:00.000Z',
+            dateLabel: nowDateLabel(),
+          },
+          ...prev.memberTransactions,
+        ],
+      };
+    });
+    showToast(`Private Space ${planId.toUpperCase()} unlocked!`, 'gold');
+  };
+
+  const bookSession = (
+    creator: FemaleProfile,
+    sessionType: Booking['sessionType'],
+    dateLabel: string,
+    timeLabel: string
+  ): boolean => {
+    if (!requireVerified('book private online sessions')) return false;
+    const user = state.currentUser!;
+    const booking: Booking = {
+      id: `bk_${Date.now()}`,
+      memberId: user.id,
+      memberName: user.fullName,
+      memberAvatar: user.avatar,
+      memberVerified: user.verified,
+      creatorId: creator.id,
+      creatorName: creator.name,
+      creatorAvatar: creator.avatar,
+      sessionType,
+      dateLabel,
+      timeLabel,
+      durationMins: 30,
+      priceInr: creator.videoSessionPriceInr,
+      status: 'requested',
+      createdAt: new Date().toISOString(),
+    };
+    setState((prev) => ({
+      ...prev,
+      bookings: [booking, ...prev.bookings],
+    }));
+    showToast(`${sessionType} request sent to ${creator.name}!`, 'green');
+    return true;
+  };
+
+  const toggleCreatorOnline = () => {
+    setState((prev) => ({ ...prev, creatorOnline: !prev.creatorOnline }));
+  };
+
+  const activateFanRoom = () => {
+    if (!requireVerified('activate fan sessions')) return;
+    setState((prev) => ({ ...prev, fanRoomActivated: true }));
+    showToast('My Fans profile activated! You can now receive video session requests.', 'green');
+  };
+
+  const updateAvailability = (patch: Partial<Availability>) => {
+    setState((prev) => ({
+      ...prev,
+      availability: { ...prev.availability, ...patch },
+    }));
+    showToast('Availability & session rate updated.', 'pink');
+  };
+
+  const respondToBooking = (bookingId: string, status: 'confirmed' | 'cancelled' | 'completed') => {
+    setState((prev) => {
+      const target = prev.bookings.find((b) => b.id === bookingId);
+      let nextCreatorTxs = prev.creatorTransactions;
+      let nextWallets = prev.wallets;
+
+      if (target && status === 'confirmed' && target.status !== 'confirmed') {
+        const tx: Transaction = {
+          id: `tx_${Date.now()}`,
+          userId: prev.currentUser?.id ?? 'u_priya',
+          direction: 'credit',
+          category: 'video_call',
+          title: `${target.sessionType} (${target.memberName})`,
+          details: `${target.durationMins} mins booked`,
+          amountInr: target.priceInr,
+          durationMins: target.durationMins,
+          counterpartyName: target.memberName,
+          createdAt: '2026-12-22T22:30:00.000Z',
+          dateLabel: nowDateLabel(),
+        };
+        nextCreatorTxs = [tx, ...prev.creatorTransactions];
+        const uid = prev.currentUser?.id ?? 'u_priya';
+        const w = prev.wallets[uid] ?? currentWallet;
+        nextWallets = {
+          ...prev.wallets,
+          [uid]: { ...w, earningsInrBalance: w.earningsInrBalance + target.priceInr },
+        };
+      }
+
+      return {
+        ...prev,
+        bookings: prev.bookings.map((b) => (b.id === bookingId ? { ...b, status } : b)),
+        creatorTransactions: nextCreatorTxs,
+        wallets: nextWallets,
+      };
+    });
+    showToast(
+      status === 'confirmed' ? 'Session request accepted!' : 'Session request updated.',
+      status === 'confirmed' ? 'green' : 'pink'
+    );
+  };
+
+  const submitWithdrawal = (amountInr: number, method: 'UPI' | 'Bank Transfer', destination: string) => {
+    if (!requireVerified('withdraw earnings')) {
+      return { ok: false, error: 'Verification required.' };
+    }
+    if (amountInr < 500) {
+      return { ok: false, error: 'Minimum withdrawal amount is ₹500.' };
+    }
+    if (amountInr > currentWallet.earningsInrBalance) {
+      return { ok: false, error: 'Amount exceeds your available withdrawable balance.' };
+    }
+    if (!destination.trim()) {
+      return { ok: false, error: `Please enter your ${method} details.` };
+    }
+    const uid = state.currentUser!.id;
+    setState((prev) => ({
+      ...prev,
+      wallets: {
+        ...prev.wallets,
+        [uid]: {
+          ...prev.wallets[uid],
+          earningsInrBalance: prev.wallets[uid].earningsInrBalance - amountInr,
+          updatedAt: new Date().toISOString(),
+        },
+      },
+      payouts: [
+        {
+          id: `po_${Date.now()}`,
+          creatorId: uid,
+          amountInr,
+          method,
+          destination: destination.trim(),
+          status: 'processing',
+          createdAt: new Date().toISOString(),
+          dateLabel: nowDateLabel(),
+        },
+        ...prev.payouts,
+      ],
+    }));
+    showToast(`Withdrawal of ₹${amountInr.toLocaleString('en-IN')} initiated!`, 'green');
+    return { ok: true };
+  };
+
+  const completeBroadcastSession = (
+    title: string,
+    durationSec: number,
+    viewers: number,
+    giftsCount: number,
+    earningsInr: number
+  ) => {
+    if (!state.currentUser) return;
+    const mins = Math.max(1, Math.ceil(durationSec / 60));
+    const mm = String(Math.floor(durationSec / 60)).padStart(2, '0');
+    const ss = String(durationSec % 60).padStart(2, '0');
+    const newSession: LiveSession = {
+      id: `ps_${Date.now()}`,
+      hostId: state.currentUser.id,
+      hostName: state.currentUser.fullName,
+      hostAvatar: state.currentUser.avatar,
+      verified: state.currentUser.verified,
+      title: title || 'Live with My Fans 💕',
+      topicTags: ['Live', 'Chat'],
+      viewersCount: viewers,
+      giftsCount,
+      earningsInr,
+      durationLabel: `${mm}:${ss}`,
+      startedAtLabel: nowDateLabel(),
+      isLive: false,
+      category: 'Trending',
+    };
+    const tx: Transaction = {
+      id: `tx_${Date.now()}`,
+      userId: state.currentUser.id,
+      direction: 'credit',
+      category: 'live_stream',
+      title: newSession.title,
+      details: `${mins} min (${viewers} viewers)`,
+      amountInr: earningsInr,
+      durationMins: mins,
+      viewersCount: viewers,
+      giftsCount,
+      createdAt: '2026-12-22T22:40:00.000Z',
+      dateLabel: nowDateLabel(),
+    };
+    setState((prev) => {
+      const uid = prev.currentUser!.id;
+      const w = prev.wallets[uid] ?? currentWallet;
+      return {
+        ...prev,
+        creatorPastStreams: [newSession, ...prev.creatorPastStreams],
+        creatorTransactions: earningsInr > 0 ? [tx, ...prev.creatorTransactions] : prev.creatorTransactions,
+        wallets: {
+          ...prev.wallets,
+          [uid]: { ...w, earningsInrBalance: w.earningsInrBalance + earningsInr },
+        },
+      };
+    });
+  };
+
+  const updateUserProfile = (patch: Partial<User>) => {
+    if (!state.currentUser) return;
+    const uid = state.currentUser.id;
+    setState((prev) => {
+      const updated = { ...prev.currentUser!, ...patch };
+      return {
+        ...prev,
+        currentUser: updated,
+        registeredUsers: prev.registeredUsers.map((u) => (u.id === uid ? updated : u)),
+      };
+    });
+    showToast('Profile updated!', 'green');
+  };
+
+  const markAllNotificationsRead = () => {
+    if (!state.currentUser) return;
+    const role = state.currentUser.role;
+    setState((prev) => ({
+      ...prev,
+      notifications: prev.notifications.map((n) => (n.role === role ? { ...n, read: true } : n)),
+    }));
+  };
+
+  const deleteAccount = () => {
+    const fresh = MingleRepository.resetState();
+    setState(fresh);
+    setHistory([]);
+    setScreen('join');
+    showToast('Account removed and local session cleared.', 'red');
+  };
+
+  // --- Admin Panel Full CRUD Operations ---
+  const adminUpsertUser = (user: User, isNew = false) => {
+    setState((prev) => {
+      const exists = prev.registeredUsers.some((u) => u.id === user.id);
+      const nextUsers = exists
+        ? prev.registeredUsers.map((u) => (u.id === user.id ? user : u))
+        : [user, ...prev.registeredUsers];
+      const nextCurrent = prev.currentUser?.id === user.id ? user : prev.currentUser;
+      const existingVer = prev.verifications[user.id];
+      const nextVerifications = existingVer
+        ? {
+            ...prev.verifications,
+            [user.id]: { ...existingVer, status: user.verificationStatus },
+          }
+        : {
+            ...prev.verifications,
+            [user.id]: {
+              id: `ver_${user.id}`,
+              userId: user.id,
+              ageVerified: user.age >= 18,
+              dateOfBirth: user.dateOfBirth,
+              idDocumentType: 'aadhaar' as const,
+              idDocumentUploaded: true,
+              selfieUploaded: true,
+              status: user.verificationStatus,
+              submittedAt: new Date().toISOString(),
+            },
+          };
+      const nextWallets = prev.wallets[user.id]
+        ? prev.wallets
+        : {
+            ...prev.wallets,
+            [user.id]: {
+              userId: user.id,
+              coinsBalance: user.role === 'male' ? 500 : 0,
+              earningsInrBalance: 0,
+              rewardsPoints: 50,
+              updatedAt: new Date().toISOString(),
+            },
+          };
+      return {
+        ...prev,
+        currentUser: nextCurrent,
+        registeredUsers: nextUsers,
+        verifications: nextVerifications,
+        wallets: nextWallets,
+      };
+    });
+    showToast(isNew ? `User ${user.fullName} created.` : `User ${user.fullName} updated.`, 'green');
+  };
+
+  const adminDeleteUser = (userId: string) => {
+    setState((prev) => {
+      const nextVer = { ...prev.verifications };
+      delete nextVer[userId];
+      return {
+        ...prev,
+        registeredUsers: prev.registeredUsers.filter((u) => u.id !== userId),
+        verifications: nextVer,
+        currentUser: prev.currentUser?.id === userId ? null : prev.currentUser,
+      };
+    });
+    showToast('User removed.', 'red');
+  };
+
+  const adminUpsertCreator = (creator: FemaleProfile, isNew = false) => {
+    setState((prev) => {
+      const exists = prev.creators.some((c) => c.id === creator.id);
+      return {
+        ...prev,
+        creators: exists
+          ? prev.creators.map((c) => (c.id === creator.id ? creator : c))
+          : [creator, ...prev.creators],
+      };
+    });
+    showToast(
+      isNew ? `Creator ${creator.name} created.` : `Creator ${creator.name} updated.`,
+      'green'
+    );
+  };
+
+  const adminDeleteCreator = (creatorId: string) => {
+    setState((prev) => ({
+      ...prev,
+      creators: prev.creators.filter((c) => c.id !== creatorId),
+    }));
+    showToast('Creator profile deleted.', 'red');
+  };
+
+  const adminUpsertVerification = (ver: Verification) => {
+    setState((prev) => {
+      const isVerified = ver.status === 'verified';
+      const nextUsers = prev.registeredUsers.map((u) =>
+        u.id === ver.userId
+          ? { ...u, verified: isVerified, verificationStatus: ver.status }
+          : u
+      );
+      const nextCurrent =
+        prev.currentUser?.id === ver.userId
+          ? { ...prev.currentUser, verified: isVerified, verificationStatus: ver.status }
+          : prev.currentUser;
+      return {
+        ...prev,
+        currentUser: nextCurrent,
+        registeredUsers: nextUsers,
+        verifications: { ...prev.verifications, [ver.userId]: ver },
+      };
+    });
+    showToast(`Verification status updated to ${ver.status}.`, 'green');
+  };
+
+  const adminDeleteVerification = (userId: string) => {
+    setState((prev) => {
+      const nextVer = { ...prev.verifications };
+      delete nextVer[userId];
+      return { ...prev, verifications: nextVer };
+    });
+    showToast('Verification record removed.', 'red');
+  };
+
+  const adminUpsertLiveSession = (session: LiveSession, isNew = false) => {
+    setState((prev) => {
+      const exists = prev.liveSessions.some((s) => s.id === session.id);
+      return {
+        ...prev,
+        liveSessions: exists
+          ? prev.liveSessions.map((s) => (s.id === session.id ? session : s))
+          : [session, ...prev.liveSessions],
+      };
+    });
+    showToast(isNew ? 'Live session created.' : 'Live session updated.', 'green');
+  };
+
+  const adminDeleteLiveSession = (sessionId: string) => {
+    setState((prev) => ({
+      ...prev,
+      liveSessions: prev.liveSessions.filter((s) => s.id !== sessionId),
+    }));
+    showToast('Live session deleted.', 'red');
+  };
+
+  const adminUpsertBooking = (booking: Booking, isNew = false) => {
+    setState((prev) => {
+      const exists = prev.bookings.some((b) => b.id === booking.id);
+      return {
+        ...prev,
+        bookings: exists
+          ? prev.bookings.map((b) => (b.id === booking.id ? booking : b))
+          : [booking, ...prev.bookings],
+      };
+    });
+    showToast(isNew ? 'Booking created.' : 'Booking updated.', 'green');
+  };
+
+  const adminDeleteBooking = (bookingId: string) => {
+    setState((prev) => ({
+      ...prev,
+      bookings: prev.bookings.filter((b) => b.id !== bookingId),
+    }));
+    showToast('Booking deleted.', 'red');
+  };
+
+  const adminUpsertTransaction = (
+    tx: Transaction,
+    ledger: 'creator' | 'member',
+    isNew = false
+  ) => {
+    setState((prev) => {
+      const key = ledger === 'creator' ? 'creatorTransactions' : 'memberTransactions';
+      const exists = prev[key].some((t) => t.id === tx.id);
+      return {
+        ...prev,
+        [key]: exists ? prev[key].map((t) => (t.id === tx.id ? tx : t)) : [tx, ...prev[key]],
+      };
+    });
+    showToast(isNew ? 'Transaction recorded.' : 'Transaction updated.', 'green');
+  };
+
+  const adminDeleteTransaction = (txId: string, ledger: 'creator' | 'member') => {
+    setState((prev) => {
+      const key = ledger === 'creator' ? 'creatorTransactions' : 'memberTransactions';
+      return {
+        ...prev,
+        [key]: prev[key].filter((t) => t.id !== txId),
+      };
+    });
+    showToast('Transaction deleted.', 'red');
+  };
+
+  const adminUpsertPayout = (payout: Payout, isNew = false) => {
+    setState((prev) => {
+      const exists = prev.payouts.some((p) => p.id === payout.id);
+      return {
+        ...prev,
+        payouts: exists
+          ? prev.payouts.map((p) => (p.id === payout.id ? payout : p))
+          : [payout, ...prev.payouts],
+      };
+    });
+    showToast(isNew ? 'Payout created.' : 'Payout updated.', 'green');
+  };
+
+  const adminDeletePayout = (payoutId: string) => {
+    setState((prev) => ({
+      ...prev,
+      payouts: prev.payouts.filter((p) => p.id !== payoutId),
+    }));
+    showToast('Payout deleted.', 'red');
+  };
+
+  const adminUpsertPlan = (plan: Plan, isNew = false) => {
+    setState((prev) => {
+      const exists = prev.plans.some((p) => p.id === plan.id);
+      return {
+        ...prev,
+        plans: exists ? prev.plans.map((p) => (p.id === plan.id ? plan : p)) : [...prev.plans, plan],
+      };
+    });
+    showToast(isNew ? `Plan "${plan.name}" created.` : `Plan "${plan.name}" updated.`, 'green');
+  };
+
+  const adminDeletePlan = (planId: PlanTier) => {
+    setState((prev) => ({
+      ...prev,
+      plans: prev.plans.filter((p) => p.id !== planId),
+    }));
+    showToast('Subscription plan deleted.', 'red');
+  };
+
+  const adminUpsertGift = (gift: Gift, isNew = false) => {
+    setState((prev) => {
+      const exists = prev.gifts.some((g) => g.id === gift.id);
+      return {
+        ...prev,
+        gifts: exists ? prev.gifts.map((g) => (g.id === gift.id ? gift : g)) : [gift, ...prev.gifts],
+      };
+    });
+    showToast(isNew ? `Gift "${gift.name}" created.` : `Gift "${gift.name}" updated.`, 'green');
+  };
+
+  const adminDeleteGift = (giftId: string) => {
+    setState((prev) => ({
+      ...prev,
+      gifts: prev.gifts.filter((g) => g.id !== giftId),
+    }));
+    showToast('Virtual gift deleted.', 'red');
+  };
+
+  const adminUpsertReport = (report: Report, isNew = false) => {
+    setState((prev) => {
+      const exists = prev.reports.some((r) => r.id === report.id);
+      return {
+        ...prev,
+        reports: exists
+          ? prev.reports.map((r) => (r.id === report.id ? report : r))
+          : [report, ...prev.reports],
+      };
+    });
+    showToast(isNew ? 'Safety report logged.' : 'Safety report updated.', 'green');
+  };
+
+  const adminDeleteReport = (reportId: string) => {
+    setState((prev) => ({
+      ...prev,
+      reports: prev.reports.filter((r) => r.id !== reportId),
+    }));
+    showToast('Safety report deleted.', 'red');
+  };
+
+  const adminUpsertBlock = (block: Block, isNew = false) => {
+    setState((prev) => {
+      const exists = prev.blocks.some((b) => b.id === block.id);
+      return {
+        ...prev,
+        blocks: exists
+          ? prev.blocks.map((b) => (b.id === block.id ? block : b))
+          : [block, ...prev.blocks],
+      };
+    });
+    showToast(isNew ? 'User added to blocklist.' : 'Block entry updated.', 'green');
+  };
+
+  const adminDeleteBlock = (blockId: string) => {
+    setState((prev) => ({
+      ...prev,
+      blocks: prev.blocks.filter((b) => b.id !== blockId),
+    }));
+    showToast('User removed from blocklist.', 'green');
+  };
+
+  const resetDemoData = () => {
+    const fresh = MingleRepository.resetState();
+    setState((prev) => ({ ...fresh, currentUser: prev.currentUser }));
+    showToast('Admin seed data restored to defaults.', 'gold');
+  };
+
+  return (
+    <AppContext.Provider
+      value={{
+        state,
+        screen,
+        history,
+        drawerOpen,
+        setDrawerOpen,
+        navigate,
+        goBack,
+        selectedCreatorId,
+        openCreatorProfile,
+        selectedConversationId,
+        openConversation,
+        openChatWithCreator,
+        openChatWithFan,
+        selectedPlanTier,
+        openSubscriptionCheckout,
+        cancelSubscription,
+        selectedLiveSessionId,
+        openLiveViewer,
+        legalDocType,
+        openLegalDoc,
+        selectedEarningsCategory,
+        setSelectedEarningsCategory,
+        activeCall,
+        startCall,
+        sendGiftInCall,
+        endCall,
+        reportTarget,
+        openReportBlock,
+        closeReportBlock,
+        submitReport,
+        blockUser,
+        unblockUser,
+        loginAsDemo,
+        loginWithCredentials,
+        registerUser,
+        isHandleAvailable,
+        approveVerificationForDemo,
+        logout,
+        switchRole,
+        toggleLikeCreator,
+        toggleFollowCreator,
+        sendMessage,
+        sendGiftInLive,
+        rechargeCoins,
+        activateSubscription,
+        bookSession,
+        toggleCreatorOnline,
+        activateFanRoom,
+        updateAvailability,
+        respondToBooking,
+        submitWithdrawal,
+        completeBroadcastSession,
+        updateUserProfile,
+        markAllNotificationsRead,
+        deleteAccount,
+        currentWallet,
+        isSubscribed,
+        activeSubscriptionPlan,
+        visibleCreators,
+        activeConversations,
+        userCreatorTransactions,
+        userMemberTransactions,
+        userPayouts,
+        userPastStreams,
+        unreadNotificationsCount,
+        toast,
+        showToast,
+        adminUpsertUser,
+        adminDeleteUser,
+        adminUpsertCreator,
+        adminDeleteCreator,
+        adminUpsertVerification,
+        adminDeleteVerification,
+        adminUpsertLiveSession,
+        adminDeleteLiveSession,
+        adminUpsertBooking,
+        adminDeleteBooking,
+        adminUpsertTransaction,
+        adminDeleteTransaction,
+        adminUpsertPayout,
+        adminDeletePayout,
+        adminUpsertPlan,
+        adminDeletePlan,
+        adminUpsertGift,
+        adminDeleteGift,
+        adminUpsertReport,
+        adminDeleteReport,
+        adminUpsertBlock,
+        adminDeleteBlock,
+        resetDemoData,
+      }}
+    >
+      {children}
+    </AppContext.Provider>
+  );
+};
+
+export function useApp(): AppContextValue {
+  const ctx = useContext(AppContext);
+  if (!ctx) throw new Error('useApp must be used inside AppProvider');
+  return ctx;
+}

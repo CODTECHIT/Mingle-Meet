@@ -1,0 +1,362 @@
+import React, { useState } from 'react';
+import {
+  Cake,
+  Globe,
+  Heart,
+  Lock,
+  MapPin,
+  MessageCircle,
+  MoreVertical,
+  Phone,
+  Play,
+  Plus,
+  Ruler,
+  Share2,
+  Star,
+  User,
+  Users,
+  Video,
+  X,
+} from 'lucide-react';
+import { useApp } from '../../context/AppContext';
+import { formatCompact } from '../../utils/earningsMath';
+import { SafeImage, StatusBadge, VerifiedTick } from '../shared/CommonUI';
+
+export const CreatorProfileScreen: React.FC = () => {
+  const {
+    state,
+    selectedCreatorId,
+    isSubscribed,
+    toggleLikeCreator,
+    toggleFollowCreator,
+    openChatWithCreator,
+    startCall,
+    openReportBlock,
+    navigate,
+    showToast,
+  } = useApp();
+
+  const [galleryOpen, setGalleryOpen] = useState(false);
+
+  const creator =
+    state.creators.find((c) => c.id === selectedCreatorId) ?? state.creators[0];
+  const liked = state.likedCreatorIds.includes(creator.id);
+  const following = state.followedCreatorIds.includes(creator.id);
+  const shareLocation = state.currentUser?.shareLocationOptIn ?? false;
+
+  return (
+    <div className="pb-6">
+      {/* Hero Portrait */}
+      <div className="relative h-[320px] w-full overflow-hidden">
+        <SafeImage
+          src={creator.avatar}
+          alt={creator.name}
+          className="w-full h-full object-cover object-top"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0A0206] via-[#0A0206]/25 to-black/30" />
+
+        {/* Top Left Status & Top Right Report/Block Menu */}
+        <div className="absolute top-3 left-3 right-3 flex items-center justify-between">
+          <StatusBadge status={creator.status} />
+          <button
+            type="button"
+            aria-label="Report or Block"
+            onClick={() =>
+              openReportBlock({
+                userId: creator.id,
+                name: creator.name,
+                avatar: creator.avatar,
+                context: 'profile',
+              })
+            }
+            className="w-9 h-9 rounded-full bg-black/55 border border-white/30 flex items-center justify-center text-white cursor-pointer"
+          >
+            <MoreVertical size={18} />
+          </button>
+        </div>
+
+        {/* Right Floating Like & Share */}
+        <div className="absolute right-3 bottom-16 flex flex-col gap-2.5">
+          <button
+            type="button"
+            aria-label="Like profile"
+            onClick={() => toggleLikeCreator(creator.id)}
+            className="w-10 h-10 rounded-full bg-black/55 border border-white/35 flex items-center justify-center active:scale-90 transition-transform cursor-pointer"
+          >
+            <Heart
+              size={20}
+              className={liked ? 'text-[#FF1469]' : 'text-white'}
+              fill={liked ? '#FF1469' : 'none'}
+            />
+          </button>
+          <button
+            type="button"
+            aria-label="Share profile"
+            onClick={() => showToast(`Copied link to ${creator.name}'s profile!`, 'gold')}
+            className="w-10 h-10 rounded-full bg-black/55 border border-white/35 flex items-center justify-center text-white active:scale-90 transition-transform cursor-pointer"
+          >
+            <Share2 size={18} />
+          </button>
+        </div>
+
+        {/* Name, Age, Verified, Opt-in City/Approx Distance */}
+        <div className="absolute left-3.5 bottom-3 right-16">
+          <div className="flex items-center gap-2">
+            <h1 className="text-[26px] font-bold text-white leading-tight">
+              {creator.name}, {creator.age}
+            </h1>
+            {creator.verified && <VerifiedTick size="md" />}
+          </div>
+          <div className="flex items-center gap-1 text-xs text-[#FFE36B] mt-0.5">
+            <MapPin size={13} />
+            <span>
+              {shareLocation && creator.locationOptIn && creator.approxDistanceKm
+                ? `${creator.city} (~${creator.approxDistanceKm} km away)`
+                : creator.city}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div className="px-3 space-y-3 -mt-1">
+        {/* Rating, Followers, Following, Follow CTA */}
+        <div className="flex items-center justify-between gap-2 bg-[#16040D] border border-[#8A1A4C]/55 rounded-2xl px-3 py-2">
+          <div className="flex items-center gap-1.5">
+            <Star size={18} className="text-[#FFC928]" fill="#FFC928" />
+            <div>
+              <p className="text-sm font-bold text-white leading-none tabular-nums">
+                {creator.rating.toFixed(1)}
+              </p>
+              <p className="text-[9px] text-[#D9C9D0] tabular-nums">
+                ({creator.ratingsCount.toLocaleString()} Ratings)
+              </p>
+            </div>
+          </div>
+
+          <div className="h-7 w-px bg-[#8A1A4C]/50" />
+
+          <div className="flex items-center gap-1.5">
+            <Users size={15} className="text-[#FF3D8B]" />
+            <div>
+              <p className="text-xs font-bold text-white leading-none tabular-nums">
+                {formatCompact(creator.followersCount)}
+              </p>
+              <p className="text-[9px] text-[#D9C9D0]">Followers</p>
+            </div>
+          </div>
+
+          <div className="h-7 w-px bg-[#8A1A4C]/50" />
+
+          <div>
+            <p className="text-xs font-bold text-white leading-none tabular-nums">
+              {creator.followingCount}
+            </p>
+            <p className="text-[9px] text-[#D9C9D0]">Following</p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => toggleFollowCreator(creator.id)}
+            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1 active:scale-95 transition-transform cursor-pointer ${
+              following
+                ? 'bg-[#2A0918] border border-[#FF3D8B] text-[#FF8DC0]'
+                : 'mingle-btn-pink text-white'
+            }`}
+          >
+            {!following && <Plus size={13} strokeWidth={2.8} />}
+            {following ? 'Following' : 'Follow'}
+          </button>
+        </div>
+
+        {/* Chat / Call / Video Call Pills */}
+        <div className="grid grid-cols-3 gap-2">
+          <button
+            type="button"
+            onClick={() => openChatWithCreator(creator)}
+            className="h-11 rounded-full mingle-btn-pink text-white text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-transform cursor-pointer"
+          >
+            <MessageCircle size={16} fill="currentColor" />
+            Chat
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              startCall(creator.id, creator.name, creator.avatar, 'voice', creator.voiceCallCoinsPerMin)
+            }
+            className="h-11 rounded-full bg-[#1C0B05] border-[1.5px] border-[#FFC928] text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-[0_0_12px_rgba(255,201,40,0.28)] active:scale-95 transition-transform cursor-pointer"
+          >
+            <Phone size={15} className="text-[#FFC928]" fill="#FFC928" />
+            Call
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              startCall(creator.id, creator.name, creator.avatar, 'video', creator.videoCallCoinsPerMin)
+            }
+            className="h-11 rounded-full mingle-btn-pink text-white text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-transform cursor-pointer"
+          >
+            <Video size={16} fill="currentColor" />
+            Video Call
+          </button>
+        </div>
+
+        {/* About Me */}
+        <div className="mingle-panel-pink light-streak-top rounded-2xl p-3.5">
+          <h2 className="text-sm font-bold text-[#FFE36B] flex items-center gap-1.5 mb-1">
+            <span className="text-lg leading-none">“</span> About Me
+          </h2>
+          <p className="text-xs text-[#F3E5EC] leading-relaxed">{creator.aboutMe}</p>
+        </div>
+
+        {/* 5-Column Info Row (Age, City, Height, Body Type, Language) */}
+        <div className="mingle-panel-pink rounded-2xl p-3 grid grid-cols-5 gap-1 text-center divide-x divide-[#8A1A4C]/40">
+          <div className="px-0.5 flex flex-col items-center">
+            <Cake size={15} className="text-[#FF3D8B] mb-1" />
+            <span className="text-[9px] text-[#D9C9D0]">Age</span>
+            <span className="text-[10.5px] font-semibold text-white mt-0.5">
+              {creator.age} Yrs
+            </span>
+          </div>
+          <div className="px-0.5 flex flex-col items-center">
+            <MapPin size={15} className="text-[#FF3D8B] mb-1" />
+            <span className="text-[9px] text-[#D9C9D0]">City</span>
+            <span className="text-[10.5px] font-semibold text-white mt-0.5 truncate max-w-full">
+              {creator.city}
+            </span>
+          </div>
+          <div className="px-0.5 flex flex-col items-center">
+            <Ruler size={15} className="text-[#FF3D8B] mb-1" />
+            <span className="text-[9px] text-[#D9C9D0]">Height</span>
+            <span className="text-[10.5px] font-semibold text-white mt-0.5">
+              {creator.height ?? '—'}
+            </span>
+          </div>
+          <div className="px-0.5 flex flex-col items-center">
+            <User size={15} className="text-[#FF3D8B] mb-1" />
+            <span className="text-[9px] text-[#D9C9D0]">Style</span>
+            <span className="text-[10.5px] font-semibold text-white mt-0.5 truncate max-w-full">
+              {creator.bodyType ?? '—'}
+            </span>
+          </div>
+          <div className="px-0.5 flex flex-col items-center">
+            <Globe size={15} className="text-[#FF3D8B] mb-1" />
+            <span className="text-[9px] text-[#D9C9D0]">Language</span>
+            <span className="text-[10px] font-semibold text-white mt-0.5 truncate max-w-full">
+              {creator.languages.slice(0, 2).join(', ')}
+            </span>
+          </div>
+        </div>
+
+        {/* Interests */}
+        <div className="mingle-panel-pink light-streak-top rounded-2xl p-3.5">
+          <h2 className="text-sm font-bold text-[#FFE36B] flex items-center gap-1.5 mb-2">
+            <Heart size={15} className="text-[#FFC928]" fill="#FFC928" /> Interests
+          </h2>
+          <div className="flex flex-wrap gap-1.5">
+            {creator.interests.map((interest) => (
+              <span
+                key={interest}
+                className="px-3 py-1 rounded-full bg-[#240614] border border-[#FF2D7A]/65 text-[11px] font-medium text-white"
+              >
+                {interest}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        {/* Photos & Videos */}
+        <div className="mingle-panel-pink light-streak-top rounded-2xl p-3.5">
+          <div className="flex items-center justify-between mb-2.5">
+            <h2 className="text-sm font-bold text-[#FFE36B]">
+              Photos &amp; Videos ({creator.photos.length})
+            </h2>
+            <button
+              type="button"
+              onClick={() => setGalleryOpen(true)}
+              className="text-xs font-semibold text-[#FFE36B] hover:underline cursor-pointer"
+            >
+              View All →
+            </button>
+          </div>
+          <div className="grid grid-cols-5 gap-1.5">
+            {creator.photos.map((item) => {
+              const isLocked = item.locked && !isSubscribed;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    if (isLocked) {
+                      showToast('Subscribe to Private Space to unlock exclusive replays.', 'gold');
+                      navigate('male_private_space');
+                    } else {
+                      setGalleryOpen(true);
+                    }
+                  }}
+                  className="relative aspect-[3/4] rounded-xl overflow-hidden border border-[#FFC928]/70 cursor-pointer"
+                >
+                  <SafeImage
+                    src={item.url}
+                    alt={item.caption ?? 'Media'}
+                    className={`w-full h-full object-cover object-top ${isLocked ? 'blur-sm scale-110' : ''}`}
+                  />
+                  {isLocked && (
+                    <div className="absolute inset-0 bg-black/50 flex flex-col items-center justify-center">
+                      <Lock size={14} className="text-[#FFC928] mb-1" />
+                      <span className="w-6 h-6 rounded-full bg-white/25 flex items-center justify-center text-white">
+                        <Play size={11} fill="currentColor" />
+                      </span>
+                    </div>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* View All Gallery Modal */}
+      {galleryOpen && (
+        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-[400px] mingle-panel-pink rounded-3xl p-4 max-h-[82vh] overflow-y-auto">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-sm font-bold text-white">{creator.name}&apos;s Gallery</h3>
+              <button
+                type="button"
+                onClick={() => setGalleryOpen(false)}
+                className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white cursor-pointer"
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-2.5">
+              {creator.photos.map((m) => {
+                const locked = m.locked && !isSubscribed;
+                return (
+                  <div
+                    key={m.id}
+                    className="relative aspect-[3/4] rounded-2xl overflow-hidden border border-[#FFC928]/60"
+                  >
+                    <SafeImage
+                      src={m.url}
+                      alt={m.caption ?? 'Gallery'}
+                      className={`w-full h-full object-cover object-top ${locked ? 'blur-md' : ''}`}
+                    />
+                    {locked && (
+                      <div className="absolute inset-0 bg-black/55 flex flex-col items-center justify-center p-2 text-center">
+                        <Lock size={20} className="text-[#FFC928] mb-1" />
+                        <span className="text-[11px] font-semibold text-white">
+                          Private Space Exclusive
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

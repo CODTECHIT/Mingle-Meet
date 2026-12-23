@@ -1,0 +1,10 @@
+[
+  { "id": "g_rose", "name": "Rose", "emoji": "🌹", "coins": 50, "inrValue": 100, "accentColor": "#FF1469" },
+  { "id": "g_heart", "name": "Neon Heart", "emoji": "💖", "coins": 100, "inrValue": 200, "accentColor": "#FF3D8B" },
+  { "id": "g_coffee", "name": "Latte", "emoji": "☕", "coins": 120, "inrValue": 240, "accentColor": "#FFC928" },
+  { "id": "g_bouquet", "name": "Bouquet", "emoji": "💐", "coins": 250, "inrValue": 500, "accentColor": "#FF5BA8" },
+  { "id": "g_crown", "name": "VIP Crown", "emoji": "👑", "coins": 500, "inrValue": 1000, "accentColor": "#FFC928" },
+  { "id": "g_diamond", "name": "Diamond", "emoji": "💎", "coins": 800, "inrValue": 1600, "accentColor": "#1EA7FF" },
+  { "id": "g_sparkle", "name": "Starlight", "emoji": "✨", "coins": 1000, "inrValue": 2000, "accentColor": "#B45CFF" },
+  { "id": "g_trophy", "name": "Super Fan", "emoji": "🏆", "coins": 1500, "inrValue": 3000, "accentColor": "#F5A300" }
+]

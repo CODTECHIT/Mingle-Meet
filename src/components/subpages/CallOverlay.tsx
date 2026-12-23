@@ -1,0 +1,276 @@
+import React, { useEffect, useState } from 'react';
+import {
+  CameraOff,
+  Coins,
+  Gift as GiftIcon,
+  Mic,
+  MicOff,
+  Phone,
+  PhoneIncoming,
+  PhoneOff,
+  RefreshCw,
+  ShieldAlert,
+  Video,
+  Volume2,
+} from 'lucide-react';
+import { useApp } from '../../context/AppContext';
+import { Gift } from '../../models/types';
+import { SafeImage } from '../shared/CommonUI';
+import { GiftPickerSheet } from '../shared/GiftPickerSheet';
+
+export const CallOverlay: React.FC = () => {
+  const { activeCall, endCall, sendGiftInCall, openReportBlock, showToast, state } = useApp();
+  const [connected, setConnected] = useState(false);
+  const [elapsedSec, setElapsedSec] = useState(0);
+  const [muted, setMuted] = useState(false);
+  const [speaker, setSpeaker] = useState(true);
+  const [camOff, setCamOff] = useState(false);
+  const [giftOpen, setGiftOpen] = useState(false);
+  const [floatingGift, setFloatingGift] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!activeCall) {
+      setConnected(false);
+      setElapsedSec(0);
+      setMuted(false);
+      setCamOff(false);
+      return;
+    }
+    if (activeCall.incoming) {
+      setConnected(false);
+      return;
+    }
+    const connectTimer = window.setTimeout(() => setConnected(true), 1400);
+    return () => window.clearTimeout(connectTimer);
+  }, [activeCall?.id, activeCall?.incoming]);
+
+  useEffect(() => {
+    if (!activeCall || !connected) return;
+    const interval = window.setInterval(() => {
+      setElapsedSec((s) => s + 1);
+    }, 1000);
+    return () => window.clearInterval(interval);
+  }, [activeCall, connected]);
+
+  if (!activeCall) return null;
+
+  const mins = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
+  const secs = String(elapsedSec % 60).padStart(2, '0');
+  const isIncomingRinging = Boolean(activeCall.incoming && !connected);
+  const partnerUserId = activeCall.incoming ? activeCall.callerId : activeCall.receiverId;
+
+  const handleGift = (gift: Gift) => {
+    const ok = sendGiftInCall(gift);
+    if (!ok) return;
+    setFloatingGift(`${gift.emoji} ${gift.name}`);
+    window.setTimeout(() => setFloatingGift(null), 2200);
+  };
+
+  return (
+    <div className="fixed inset-0 z-[60] flex justify-center bg-black/90">
+      <div className="w-full max-w-[430px] h-full relative bg-[#0A0206] flex flex-col overflow-hidden">
+        {/* Background Video / Voice Portrait */}
+        <SafeImage
+          src={activeCall.partnerAvatar}
+          alt={activeCall.partnerName}
+          className={`absolute inset-0 w-full h-full object-cover object-top ${
+            activeCall.type === 'voice' || isIncomingRinging
+              ? 'blur-xl opacity-35 scale-110'
+              : 'opacity-90'
+          }`}
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/25 to-[#0A0206]/95" />
+
+        {/* Top Bar */}
+        <div className="relative z-10 flex items-center justify-between px-4 pt-5">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-black/60 border border-[#FFC928]/70 px-3 py-1 text-xs font-semibold text-[#FFE36B] tabular-nums">
+            <Coins size={13} /> {activeCall.coinsPerMin} coins/min
+          </span>
+
+          <button
+            type="button"
+            onClick={() =>
+              openReportBlock({
+                userId: partnerUserId,
+                name: activeCall.partnerName,
+                avatar: activeCall.partnerAvatar,
+                context: 'call',
+              })
+            }
+            className="inline-flex items-center gap-1 rounded-full bg-[#3A0C12]/90 border border-[#E5383B]/75 px-3 py-1 text-xs font-semibold text-[#FF9CA0] cursor-pointer"
+          >
+            <ShieldAlert size={13} /> Report / Block
+          </button>
+        </div>
+
+        {/* Center Identity / Status */}
+        <div className="relative z-10 flex-1 flex flex-col items-center justify-center text-center px-6">
+          {(activeCall.type === 'voice' || isIncomingRinging) && (
+            <div className="w-32 h-32 rounded-full p-1 bg-gradient-to-tr from-[#FFC928] via-[#FF3D8B] to-[#FF1469] shadow-[0_0_32px_rgba(255,20,105,0.6)] mb-4">
+              <SafeImage
+                src={activeCall.partnerAvatar}
+                alt={activeCall.partnerName}
+                className="w-full h-full rounded-full object-cover object-top"
+              />
+            </div>
+          )}
+
+          <h2 className="text-2xl font-bold text-white drop-shadow">{activeCall.partnerName}</h2>
+          <p className="text-sm text-[#FFE36B] font-semibold mt-1 tabular-nums">
+            {connected
+              ? `${activeCall.type === 'video' ? 'HD Video Call' : 'Voice Call'} • ${mins}:${secs}`
+              : isIncomingRinging
+                ? `Incoming ${activeCall.type === 'video' ? 'Video' : 'Voice'} Call...`
+                : `Calling (${activeCall.type})...`}
+          </p>
+
+          {floatingGift && (
+            <div className="mt-6 px-4 py-2 rounded-full mingle-panel-gold text-base font-bold text-[#FFE36B] animate-float-gift">
+              {floatingGift}
+            </div>
+          )}
+        </div>
+
+        {/* Self Preview PiP for Video Call */}
+        {activeCall.type === 'video' && connected && state.currentUser && (
+          <div className="absolute right-4 bottom-32 z-20 w-24 h-32 rounded-2xl overflow-hidden border-2 border-[#FF4D97] shadow-lg bg-[#1A050E]">
+            {camOff ? (
+              <div className="w-full h-full flex items-center justify-center text-[#D9C9D0]">
+                <CameraOff size={22} />
+              </div>
+            ) : (
+              <SafeImage
+                src={state.currentUser.avatar}
+                alt="You"
+                className="w-full h-full object-cover object-top"
+              />
+            )}
+          </div>
+        )}
+
+        {/* Bottom Controls */}
+        <div className="relative z-10 px-6 pb-8 pt-4">
+          {isIncomingRinging ? (
+            <div className="flex items-center justify-around py-4">
+              <div className="flex flex-col items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    endCall(0);
+                    showToast('Call declined', 'red');
+                  }}
+                  className="w-16 h-16 rounded-full bg-[#E5383B] text-white flex items-center justify-center shadow-[0_0_24px_rgba(229,56,59,0.75)] active:scale-95 transition-transform cursor-pointer"
+                  aria-label="Decline call"
+                >
+                  <PhoneOff size={26} />
+                </button>
+                <span className="text-xs font-semibold text-white">Decline</span>
+              </div>
+
+              <div className="flex flex-col items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setConnected(true)}
+                  className="w-16 h-16 rounded-full bg-[#22C55E] text-white flex items-center justify-center shadow-[0_0_24px_rgba(34,197,94,0.75)] active:scale-95 transition-transform animate-pulse cursor-pointer"
+                  aria-label="Accept call"
+                >
+                  <PhoneIncoming size={26} />
+                </button>
+                <span className="text-xs font-semibold text-white">Accept</span>
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className="flex items-center justify-around mb-5">
+                <button
+                  type="button"
+                  onClick={() => setMuted((v) => !v)}
+                  className={`w-12 h-12 rounded-full flex items-center justify-center border cursor-pointer ${
+                    muted
+                      ? 'bg-white text-[#1A050E] border-white'
+                      : 'bg-black/60 text-white border-white/30'
+                  }`}
+                  aria-label="Toggle microphone"
+                >
+                  {muted ? <MicOff size={20} /> : <Mic size={20} />}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setSpeaker((v) => !v)}
+                  className={`w-12 h-12 rounded-full flex items-center justify-center border cursor-pointer ${
+                    speaker
+                      ? 'bg-[#2B1906] text-[#FFC928] border-[#FFC928]'
+                      : 'bg-black/60 text-white border-white/30'
+                  }`}
+                  aria-label="Toggle speaker"
+                >
+                  <Volume2 size={20} />
+                </button>
+
+                {activeCall.type === 'video' && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setCamOff((v) => !v)}
+                      className={`w-12 h-12 rounded-full flex items-center justify-center border cursor-pointer ${
+                        camOff
+                          ? 'bg-white text-[#1A050E] border-white'
+                          : 'bg-black/60 text-white border-white/30'
+                      }`}
+                      aria-label="Toggle camera"
+                    >
+                      {camOff ? <CameraOff size={20} /> : <Video size={20} />}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => showToast('Camera flipped', 'pink')}
+                      className="w-12 h-12 rounded-full bg-black/60 border border-white/30 text-white flex items-center justify-center cursor-pointer"
+                      aria-label="Flip camera"
+                    >
+                      <RefreshCw size={18} />
+                    </button>
+                  </>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setGiftOpen(true)}
+                  className="w-12 h-12 rounded-full mingle-btn-gold text-[#1A050E] flex items-center justify-center cursor-pointer"
+                  aria-label="Send gift"
+                >
+                  <GiftIcon size={20} />
+                </button>
+              </div>
+
+              <div className="flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => {
+                    endCall(elapsedSec);
+                    showToast(`Call ended (${mins}:${secs})`, 'pink');
+                  }}
+                  className="w-16 h-16 rounded-full bg-[#E5383B] text-white flex items-center justify-center shadow-[0_0_24px_rgba(229,56,59,0.75)] active:scale-95 transition-transform cursor-pointer"
+                  aria-label="End call"
+                >
+                  {activeCall.type === 'video' ? (
+                    <PhoneOff size={26} />
+                  ) : (
+                    <Phone size={26} className="rotate-[135deg]" />
+                  )}
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+
+        <GiftPickerSheet
+          open={giftOpen}
+          onClose={() => setGiftOpen(false)}
+          onSelectGift={handleGift}
+          recipientName={activeCall.partnerName}
+        />
+      </div>
+    </div>
+  );
+};

@@ -1,0 +1,244 @@
+import React, { useMemo, useState } from 'react';
+import {
+  Crown,
+  Gem,
+  Gift,
+  MoreVertical,
+  Phone,
+  Search,
+  SlidersHorizontal,
+  Star,
+  UserPlus,
+  Video,
+} from 'lucide-react';
+import { useApp } from '../../context/AppContext';
+import { Conversation } from '../../models/types';
+import { FilterChip, SafeImage } from '../shared/CommonUI';
+
+export const FemaleChatsScreen: React.FC = () => {
+  const { activeConversations, openConversation, openChatWithFan, openReportBlock, startCall, state } =
+    useApp();
+  const [tab, setTab] = useState<'all' | 'requests' | 'online'>('all');
+  const [query, setQuery] = useState('');
+
+  const requestsCount = activeConversations.filter((c) => c.isRequest).length;
+  const onlineCount = activeConversations.filter((c) => c.online).length;
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return activeConversations.filter((c) => {
+      if (q && !c.participantName.toLowerCase().includes(q)) return false;
+      if (tab === 'requests') return Boolean(c.isRequest);
+      if (tab === 'online') return c.online;
+      return true;
+    });
+  }, [activeConversations, tab, query]);
+
+  return (
+    <div className="px-2.5 pt-2 pb-4 space-y-2.5">
+      {/* Header + Chips */}
+      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+        <h1 className="text-xl font-bold text-white shrink-0 mr-1">Chats</h1>
+        <FilterChip
+          active={tab === 'all'}
+          label={`All (${activeConversations.length})`}
+          onClick={() => setTab('all')}
+        />
+        <FilterChip
+          active={tab === 'requests'}
+          label={`Requests (${requestsCount})`}
+          icon={<UserPlus size={12} />}
+          onClick={() => setTab('requests')}
+        />
+        <FilterChip
+          active={tab === 'online'}
+          label={`Online (${onlineCount})`}
+          icon={<span className="w-2 h-2 rounded-full bg-[#22C55E]" />}
+          onClick={() => setTab('online')}
+        />
+      </div>
+
+      {/* Search Bar */}
+      <div className="flex items-center gap-2">
+        <div className="flex-1 flex items-center rounded-full bg-[#1A050E] border border-[#8A1A4C]/80 px-3.5 h-10">
+          <Search size={15} className="text-[#D9C9D0] mr-2" />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search chats, fans..."
+            className="w-full bg-transparent text-xs text-white placeholder-[#D9C9D0]/60 focus:outline-none"
+          />
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            setQuery('');
+            setTab('all');
+          }}
+          aria-label="Reset chat filters"
+          className="w-10 h-10 rounded-full bg-[#1A050E] border border-[#FF3D8B]/70 flex items-center justify-center text-white shrink-0 cursor-pointer"
+        >
+          <SlidersHorizontal size={16} />
+        </button>
+      </div>
+
+      {/* Online Now Avatar Strip (Screenshot 12) */}
+      <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar py-1">
+        <div className="rounded-2xl bg-[#1A050E] border border-[#FF3D8B]/70 px-2.5 py-2 text-center shrink-0">
+          <span className="w-2.5 h-2.5 rounded-full bg-[#22C55E] inline-block" />
+          <p className="text-[9.5px] font-semibold text-white leading-tight mt-0.5">
+            Online
+            <br />
+            Now ({onlineCount})
+          </p>
+        </div>
+        {state.topFans.slice(0, 6).map((fan) => (
+          <button
+            key={fan.id}
+            type="button"
+            onClick={() =>
+              openChatWithFan(
+                fan.id,
+                fan.name,
+                fan.avatar,
+                fan.badge as Conversation['badge']
+              )
+            }
+            className="flex flex-col items-center shrink-0 cursor-pointer active:scale-95 transition-transform"
+          >
+            <div className="relative">
+              <SafeImage
+                src={fan.avatar}
+                alt={fan.name}
+                className="w-12 h-12 rounded-full object-cover object-top border-2 border-[#FFC928]"
+              />
+              {fan.online && (
+                <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-[#22C55E] border-2 border-[#0A0206]" />
+              )}
+            </div>
+            <span className="text-[10px] text-white mt-1 truncate max-w-[54px]">
+              {fan.name.split(' ')[0]}
+            </span>
+          </button>
+        ))}
+      </div>
+
+      {/* Fan Chat Rows */}
+      <div className="space-y-2">
+        {filtered.length === 0 ? (
+          <div className="mingle-panel-pink rounded-2xl p-6 text-center text-xs text-[#D9C9D0]">
+            No conversations match your filter.
+          </div>
+        ) : (
+          filtered.map((conv) => (
+            <div
+              key={conv.id}
+              onClick={() => openConversation(conv.id)}
+              className="mingle-panel-pink light-streak-top rounded-2xl px-2.5 py-2.5 flex items-center gap-2 cursor-pointer hover:border-[#FF4D97]"
+            >
+              <div className="relative shrink-0">
+                <SafeImage
+                  src={conv.participantAvatar}
+                  alt={conv.participantName}
+                  className="w-12 h-12 rounded-full object-cover object-top border-2 border-[#FFC928]"
+                />
+                {conv.online && (
+                  <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-[#22C55E] border-2 border-[#16040C]" />
+                )}
+              </div>
+
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="text-sm font-bold text-white truncate">{conv.participantName}</span>
+                  {conv.badge === 'VIP' && (
+                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-[#3A2306] border border-[#FFC928] text-[9px] font-bold text-[#FFE36B]">
+                      <Crown size={9} fill="#FFC928" /> VIP
+                    </span>
+                  )}
+                  {conv.badge === 'Top Fan' && (
+                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-[#1C2A78] text-[9px] font-bold text-white">
+                      <Star size={9} fill="currentColor" /> Top Fan
+                    </span>
+                  )}
+                  {conv.badge === 'Premium' && (
+                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-[#C8004F] text-[9px] font-bold text-white">
+                      <Gem size={9} /> Premium
+                    </span>
+                  )}
+                  {conv.badge === 'Regular' && (
+                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-[#2E1E08] border border-[#FFC928]/60 text-[9px] font-bold text-[#FFE36B]">
+                      <Crown size={9} /> Regular
+                    </span>
+                  )}
+                  {!conv.badge && conv.online && (
+                    <span className="px-1.5 py-0.5 rounded-full bg-[#14532D] text-[9px] font-semibold text-[#86EFAC]">
+                      Online
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-[#E6D6DD] truncate mt-0.5">{conv.lastMessageText}</p>
+              </div>
+
+              {/* Right Quick Call / Video / Gift / Report + Unread */}
+              <div className="flex flex-col items-end gap-1 shrink-0">
+                <div className="flex items-center gap-1">
+                  <span className="text-[10px] text-[#D9C9D0] tabular-nums">{conv.lastMessageTime}</span>
+                  <button
+                    type="button"
+                    aria-label={`Report or block ${conv.participantName}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      openReportBlock({
+                        userId: conv.participantId,
+                        name: conv.participantName,
+                        avatar: conv.participantAvatar,
+                        context: 'chat',
+                      });
+                    }}
+                    className="w-5 h-5 rounded-full flex items-center justify-center text-[#D9C9D0] hover:text-white cursor-pointer"
+                  >
+                    <MoreVertical size={13} />
+                  </button>
+                </div>
+                <div className="flex items-center gap-1">
+                  {conv.hasGiftActivity && (
+                    <span className="w-7 h-7 rounded-full bg-[#2B1705] border border-[#FFC928] flex items-center justify-center text-[#FFC928]">
+                      <Gift size={13} />
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    aria-label="Start video call"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      startCall(conv.participantId, conv.participantName, conv.participantAvatar, 'video', 60);
+                    }}
+                    className="w-7 h-7 rounded-full bg-[#36091F] border border-[#FF4D97]/75 flex items-center justify-center text-[#FF8DC0] cursor-pointer"
+                  >
+                    <Video size={13} />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Start voice call"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      startCall(conv.participantId, conv.participantName, conv.participantAvatar, 'voice', 25);
+                    }}
+                    className="w-7 h-7 rounded-full bg-[#260816] border border-[#8A1A4C] flex items-center justify-center text-white cursor-pointer"
+                  >
+                    <Phone size={12} />
+                  </button>
+                  {conv.unreadCount > 0 && (
+                    <span className="w-5 h-5 rounded-full bg-[#FF1469] text-white text-[10px] font-bold flex items-center justify-center">
+                      {conv.unreadCount}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+    </div>
+  );
+};

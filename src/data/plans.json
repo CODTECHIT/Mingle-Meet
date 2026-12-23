@@ -1,0 +1,57 @@
+{
+  "plans": [
+    {
+      "id": "basic",
+      "name": "Basic",
+      "priceInr": 499,
+      "durationDays": 7,
+      "durationLabel": "7 Days",
+      "popular": false,
+      "icon": "diamond",
+      "features": [
+        "Limited Private Rooms",
+        "Basic Search Filters",
+        "Chat & Call Access"
+      ],
+      "ctaLabel": "Subscribe"
+    },
+    {
+      "id": "premium",
+      "name": "Premium",
+      "priceInr": 1499,
+      "durationDays": 30,
+      "durationLabel": "30 Days",
+      "popular": true,
+      "icon": "crown",
+      "features": [
+        "All Private Live Rooms",
+        "Video Call Requests",
+        "Priority Chat Queue",
+        "Priority Support"
+      ],
+      "ctaLabel": "Subscribe Now"
+    },
+    {
+      "id": "diamond",
+      "name": "Diamond",
+      "priceInr": 2999,
+      "durationDays": 90,
+      "durationLabel": "90 Days",
+      "popular": false,
+      "icon": "diamond",
+      "features": [
+        "All Premium Benefits",
+        "VIP Private Rooms",
+        "Higher Chat Priority",
+        "Exclusive Live Perks"
+      ],
+      "ctaLabel": "Subscribe"
+    }
+  ],
+  "coinPacks": [
+    { "id": "cp_100", "coins": 250, "bonusCoins": 25, "priceInr": 199, "popular": false },
+    { "id": "cp_500", "coins": 750, "bonusCoins": 100, "priceInr": 499, "popular": false },
+    { "id": "cp_1250", "coins": 1500, "bonusCoins": 250, "priceInr": 999, "popular": true },
+    { "id": "cp_3000", "coins": 3500, "bonusCoins": 700, "priceInr": 2199, "popular": false }
+  ]
+}
