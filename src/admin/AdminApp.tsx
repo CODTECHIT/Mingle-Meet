@@ -20,13 +20,14 @@ import {
   RotateCcw,
   ShieldCheck,
   Sparkles,
+  UserCheck,
   Users as UsersIcon,
   Wallet,
   ExternalLink,
 } from 'lucide-react';
 import { AppProvider, useApp } from '../context/AppContext';
 import { MINGLE_ASSETS } from '../theme/theme';
-import { FinancesPage, MediaModerationPage } from './FinancesAndMedia';
+import { FemaleApprovalsPage, FinancesPage, MediaModerationPage } from './FinancesAndMedia';
 import {
   Avatar,
   Badge,
@@ -153,6 +154,7 @@ type SectionId =
   | 'dashboard'
   | 'males'
   | 'creators'
+  | 'female_approvals'
   | 'verifications'
   | 'finances'
   | 'payouts'
@@ -176,6 +178,7 @@ const NAV: { group: string; items: { id: SectionId; label: string; icon: React.R
     items: [
       { id: 'males', label: 'Male Customers', icon: <UsersIcon size={18} /> },
       { id: 'creators', label: 'Female Creators', icon: <Sparkles size={18} /> },
+      { id: 'female_approvals', label: 'Female Profile Approvals', icon: <UserCheck size={18} /> },
       { id: 'verifications', label: '18+ Verification', icon: <ShieldCheck size={18} /> },
     ],
   },
@@ -1057,6 +1060,7 @@ const Console: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
 
         <main className="px-4 sm:px-8 py-6 pb-16 max-w-[1400px]">
           {section === 'dashboard' ? <Dashboard go={go} /> : null}
+          {section === 'female_approvals' ? <FemaleApprovalsPage /> : null}
           {section === 'finances' ? <FinancesPage /> : null}
           {section === 'media' ? <MediaModerationPage /> : null}
           {section === 'settings' ? <SettingsPage /> : null}

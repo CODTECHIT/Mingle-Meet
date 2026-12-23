@@ -6,10 +6,13 @@ import {
   Lock,
   Percent,
   Search,
+  ShieldCheck,
   Trash2,
   TrendingUp,
   Unlock,
+  UserCheck,
   Wallet,
+  X,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { CommissionRates } from '../models/types';
@@ -416,6 +419,178 @@ export const MediaModerationPage: React.FC = () => {
           onClose={() => setDeleting(null)}
         />
       ) : null}
+    </div>
+  );
+};
+
+export const FemaleApprovalsPage: React.FC = () => {
+  const { state, adminReviewFemaleProfile } = useApp();
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<'all' | 'pending' | 'verified' | 'rejected'>('all');
+
+  const rows = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return state.creators
+      .map((creator) => {
+        const user = state.registeredUsers.find((u) => u.id === creator.userId);
+        const ver = state.verifications[creator.userId];
+        const status: 'pending' | 'verified' | 'rejected' =
+          ver?.status ?? (creator.verified ? 'verified' : 'pending');
+        return { creator, user, ver, status };
+      })
+      .filter(({ creator, status }) => {
+        if (filter !== 'all' && status !== filter) return false;
+        if (!q) return true;
+        return (
+          creator.name.toLowerCase().includes(q) ||
+          creator.handle.toLowerCase().includes(q) ||
+          creator.city.toLowerCase().includes(q)
+        );
+      });
+  }, [state.creators, state.registeredUsers, state.verifications, query, filter]);
+
+  const counts = useMemo(() => {
+    let pending = 0;
+    let verified = 0;
+    let rejected = 0;
+    state.creators.forEach((c) => {
+      const s = state.verifications[c.userId]?.status ?? (c.verified ? 'verified' : 'pending');
+      if (s === 'verified') verified++;
+      else if (s === 'rejected') rejected++;
+      else pending++;
+    });
+    return { all: state.creators.length, pending, verified, rejected };
+  }, [state.creators, state.verifications]);
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <h2 className="text-2xl font-extrabold text-white flex items-center gap-2">
+          <UserCheck size={22} className="text-pink-400" /> Female Profile Approvals
+        </h2>
+        <p className="text-sm text-slate-400 mt-1">
+          Review female creator profiles, ID/selfie proofs, and rates. Approve or reject in one click.
+        </p>
+      </div>
+
+      <div className="flex flex-col sm:flex-row gap-3">
+        <div className="relative flex-1">
+          <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search female creator by name, handle, or city…"
+            className="w-full rounded-xl bg-[#0B0610] border border-white/10 pl-10 pr-3 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-pink-400/70"
+          />
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {(['all', 'pending', 'verified', 'rejected'] as const).map((f) => (
+            <button
+              key={f}
+              type="button"
+              onClick={() => setFilter(f)}
+              className={`px-3.5 py-2 rounded-full text-xs font-semibold capitalize border cursor-pointer ${
+                filter === f
+                  ? 'bg-pink-500 text-white border-pink-400'
+                  : 'bg-white/5 text-slate-300 border-white/10 hover:bg-white/10'
+              }`}
+            >
+              {f === 'verified' ? 'Approved' : f} ({counts[f]})
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {rows.length === 0 ? (
+        <div className="rounded-2xl border border-white/10 bg-[#120818] py-14 text-center text-sm text-slate-400">
+          No female creator profiles match this filter.
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+          {rows.map(({ creator, ver, status }) => (
+            <div
+              key={creator.id}
+              className="rounded-2xl border border-white/10 bg-[#120818] p-5 flex flex-col justify-between gap-4"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <Avatar src={creator.avatar} name={creator.name} size={52} />
+                  <div className="min-w-0">
+                    <div className="text-base font-bold text-white truncate">
+                      {creator.name}, {creator.age}
+                    </div>
+                    <div className="text-xs text-slate-400 truncate">
+                      @{creator.handle} · {creator.city || 'India'}
+                    </div>
+                  </div>
+                </div>
+                <Badge value={status} />
+              </div>
+
+              {creator.aboutMe ? (
+                <p className="text-xs text-slate-300 leading-relaxed line-clamp-2">
+                  {creator.aboutMe}
+                </p>
+              ) : null}
+
+              <div className="grid grid-cols-3 gap-2 text-center">
+                <div className="rounded-xl bg-[#0B0610] border border-white/10 p-2">
+                  <div className="text-[10px] text-slate-400">Video / min</div>
+                  <div className="text-xs font-bold text-amber-300">{creator.videoCallCoinsPerMin} coins</div>
+                </div>
+                <div className="rounded-xl bg-[#0B0610] border border-white/10 p-2">
+                  <div className="text-[10px] text-slate-400">Voice / min</div>
+                  <div className="text-xs font-bold text-amber-300">{creator.voiceCallCoinsPerMin} coins</div>
+                </div>
+                <div className="rounded-xl bg-[#0B0610] border border-white/10 p-2">
+                  <div className="text-[10px] text-slate-400">Private Room</div>
+                  <div className="text-xs font-bold text-amber-300">{creator.privateRoomCoinsPerMin} coins</div>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="inline-flex items-center gap-1 rounded-full bg-white/5 px-2.5 py-1 text-slate-300">
+                  <ShieldCheck size={13} className={ver?.idDocumentUploaded ? 'text-emerald-400' : 'text-amber-400'} />
+                  ID: {ver?.idDocumentType?.replace(/_/g, ' ') ?? 'aadhaar'}
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-white/5 px-2.5 py-1 text-slate-300">
+                  Selfie: {ver?.selfieUploaded ? 'Uploaded' : 'Pending'}
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-white/5 px-2.5 py-1 text-slate-300">
+                  Photos: {creator.photos.length}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2.5 pt-1 border-t border-white/10">
+                <button
+                  type="button"
+                  disabled={status === 'verified'}
+                  onClick={() => adminReviewFemaleProfile(creator.id, 'verified')}
+                  className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-bold border transition-colors ${
+                    status === 'verified'
+                      ? 'bg-emerald-500/10 text-emerald-300/60 border-emerald-500/20 cursor-default'
+                      : 'bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border-emerald-500/40 cursor-pointer'
+                  }`}
+                >
+                  <Check size={14} /> {status === 'verified' ? 'Approved' : 'Approve Profile'}
+                </button>
+                <button
+                  type="button"
+                  disabled={status === 'rejected'}
+                  onClick={() => adminReviewFemaleProfile(creator.id, 'rejected')}
+                  className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-bold border transition-colors ${
+                    status === 'rejected'
+                      ? 'bg-rose-500/10 text-rose-300/60 border-rose-500/20 cursor-default'
+                      : 'bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border-rose-500/40 cursor-pointer'
+                  }`}
+                >
+                  <X size={14} /> {status === 'rejected' ? 'Rejected' : 'Reject Profile'}
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 };

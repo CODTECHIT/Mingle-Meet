@@ -169,6 +169,7 @@ interface AppContextValue {
   adminAdjustUserCoins: (userId: string, deltaCoins: number) => void;
   adminToggleMediaLock: (creatorId: string, mediaId: string) => void;
   adminDeleteMedia: (creatorId: string, mediaId: string) => void;
+  adminReviewFemaleProfile: (creatorId: string, status: 'verified' | 'rejected') => void;
   resetDemoData: () => void;
 }
 
@@ -1699,6 +1700,53 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     showToast('Media removed.', 'red');
   };
 
+  const adminReviewFemaleProfile = (creatorId: string, status: 'verified' | 'rejected') => {
+    const isVerified = status === 'verified';
+    setState((prev) => {
+      const creator = prev.creators.find((c) => c.id === creatorId);
+      const userId = creator?.userId;
+      const existingVer = userId ? prev.verifications[userId] : undefined;
+      return {
+        ...prev,
+        creators: prev.creators.map((c) =>
+          c.id === creatorId ? { ...c, verified: isVerified } : c
+        ),
+        registeredUsers: userId
+          ? prev.registeredUsers.map((u) =>
+              u.id === userId ? { ...u, verified: isVerified, verificationStatus: status } : u
+            )
+          : prev.registeredUsers,
+        currentUser:
+          prev.currentUser && userId && prev.currentUser.id === userId
+            ? { ...prev.currentUser, verified: isVerified, verificationStatus: status }
+            : prev.currentUser,
+        verifications: userId
+          ? {
+              ...prev.verifications,
+              [userId]: {
+                ...(existingVer ?? {
+                  id: `ver_${userId}`,
+                  userId,
+                  ageVerified: true,
+                  dateOfBirth: '2000-01-01',
+                  idDocumentType: 'aadhaar' as const,
+                  idDocumentUploaded: true,
+                  selfieUploaded: true,
+                  submittedAt: new Date().toISOString(),
+                }),
+                status,
+                reviewedAt: new Date().toISOString(),
+              },
+            }
+          : prev.verifications,
+      };
+    });
+    showToast(
+      isVerified ? 'Female creator profile approved!' : 'Female creator profile rejected.',
+      isVerified ? 'green' : 'red'
+    );
+  };
+
   const adminUpsertPlan = (plan: Plan, isNew = false) => {
     setState((prev) => {
       const exists = prev.plans.some((p) => p.id === plan.id);
@@ -1886,6 +1934,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         adminAdjustUserCoins,
         adminToggleMediaLock,
         adminDeleteMedia,
+        adminReviewFemaleProfile,
         resetDemoData,
       }}
     >
