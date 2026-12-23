@@ -21,6 +21,9 @@ export const MaleLiveStreamsScreen: React.FC = () => {
   const [activeFilter, setActiveFilter] = useState('all');
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const [sortBy, setSortBy] = useState<'viewers' | 'earnings' | 'default'>('default');
+  const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [filterSheetOpen, setFilterSheetOpen] = useState(false);
 
   const blockedIds = useMemo(
     () => new Set(state.blocks.map((b) => b.blockedUserId)),
@@ -29,8 +32,9 @@ export const MaleLiveStreamsScreen: React.FC = () => {
 
   const sessions = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return state.liveSessions.filter((s) => {
+    const list = state.liveSessions.filter((s) => {
       if (blockedIds.has(s.hostId)) return false;
+      if (verifiedOnly && !s.verified) return false;
       if (q && !s.hostName.toLowerCase().includes(q) && !s.topicTags.join(' ').toLowerCase().includes(q)) {
         return false;
       }
@@ -38,7 +42,10 @@ export const MaleLiveStreamsScreen: React.FC = () => {
       if (activeFilter === 'Following') return state.followedCreatorIds.includes(s.hostId) || s.category === 'Following';
       return s.category === activeFilter;
     });
-  }, [state.liveSessions, state.followedCreatorIds, blockedIds, activeFilter, query]);
+    if (sortBy === 'viewers') return [...list].sort((a, b) => b.viewersCount - a.viewersCount);
+    if (sortBy === 'earnings') return [...list].sort((a, b) => b.earningsInr - a.earningsInr);
+    return list;
+  }, [state.liveSessions, state.followedCreatorIds, blockedIds, activeFilter, query, sortBy, verifiedOnly]);
 
   return (
     <div className="px-2.5 pt-2 pb-4 space-y-2.5">
@@ -65,7 +72,8 @@ export const MaleLiveStreamsScreen: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={() => setActiveFilter('all')}
+            aria-label="Open live stream filters"
+            onClick={() => setFilterSheetOpen(true)}
             className="w-9 h-9 rounded-full bg-[#1A050E] border-[1.5px] border-[#FFC928]/80 flex items-center justify-center text-white cursor-pointer"
           >
             <SlidersHorizontal size={16} />
@@ -154,6 +162,74 @@ export const MaleLiveStreamsScreen: React.FC = () => {
           </div>
         ))}
       </div>
+
+      {/* Live Streams Filter & Sort Sheet */}
+      {filterSheetOpen && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-3">
+          <div className="w-full max-w-[410px] mingle-panel-pink rounded-3xl p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-white">Live Stream Options</h3>
+              <button
+                type="button"
+                onClick={() => setFilterSheetOpen(false)}
+                className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white cursor-pointer"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div>
+              <p className="text-xs font-semibold text-[#FFE36B] mb-2">Sort Streams</p>
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { id: 'default', label: 'Featured' },
+                  { id: 'viewers', label: 'Most Viewers' },
+                  { id: 'earnings', label: 'Top Gifting' },
+                ].map((opt) => (
+                  <FilterChip
+                    key={opt.id}
+                    active={sortBy === opt.id}
+                    label={opt.label}
+                    onClick={() => setSortBy(opt.id as typeof sortBy)}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <label className="flex items-center justify-between rounded-2xl bg-[#13030A] border border-[#8A1A4C]/60 px-3.5 py-2.5 cursor-pointer">
+              <span className="text-xs font-semibold text-white">Verified Hosts Only</span>
+              <input
+                type="checkbox"
+                checked={verifiedOnly}
+                onChange={(e) => setVerifiedOnly(e.target.checked)}
+                className="h-4 w-4 accent-[#FF1469]"
+              />
+            </label>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveFilter('all');
+                  setSortBy('default');
+                  setVerifiedOnly(false);
+                  setQuery('');
+                }}
+                className="py-2.5 rounded-full bg-white/10 text-xs font-semibold text-white cursor-pointer"
+              >
+                Reset
+              </button>
+              <button
+                type="button"
+                onClick={() => setFilterSheetOpen(false)}
+                className="py-2.5 rounded-full mingle-btn-pink text-xs font-bold text-white cursor-pointer"
+              >
+                Apply
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

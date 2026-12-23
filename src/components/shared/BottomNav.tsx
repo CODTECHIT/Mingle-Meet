@@ -23,7 +23,11 @@ export const BottomNav: React.FC = () => {
     return (
       <nav
         aria-label="Creator navigation"
-        className="sticky bottom-0 z-30 mt-auto bg-gradient-to-t from-[#0A0206] via-[#13030B] to-[#1D0511]/95 border-t border-[#FF2D7A]/55 shadow-[0_-6px_24px_rgba(255,20,105,0.28)] px-2 pb-2 pt-1.5"
+        className="relative shrink-0 z-30 mt-auto light-streak-top bg-gradient-to-t from-[#070104] via-[#13030B] to-[#260516]/95 border-t-[1.5px] border-[#FF2D7A]/80 shadow-[0_-10px_32px_rgba(255,20,105,0.42)] px-2 pb-2 pt-1.5"
+        style={{
+          backgroundImage:
+            'radial-gradient(ellipse at 50% 0%, rgba(255, 20, 105, 0.32) 0%, transparent 65%)',
+        }}
       >
         <div className="grid grid-cols-5 items-end relative">
           <NavTab
@@ -39,11 +43,11 @@ export const BottomNav: React.FC = () => {
             onClick={() => go('female_earnings')}
           />
           {/* Raised center Go Live orb */}
-          <div className="flex flex-col items-center -mt-7">
+          <div className="flex flex-col items-center -mt-8">
             <button
               type="button"
               onClick={() => go('female_go_live')}
-              className="w-[70px] h-[70px] rounded-full mingle-center-orb animate-orb-glow flex flex-col items-center justify-center text-[#FFE36B] active:scale-95 transition-transform cursor-pointer"
+              className="w-[74px] h-[74px] rounded-full mingle-center-orb animate-orb-glow flex flex-col items-center justify-center text-[#FFE36B] active:scale-95 transition-transform cursor-pointer"
             >
               <Video size={26} fill="currentColor" strokeWidth={1.8} />
               <span className="text-[10px] font-bold text-[#FFE36B] leading-tight mt-0.5">
@@ -72,7 +76,11 @@ export const BottomNav: React.FC = () => {
   return (
     <nav
       aria-label="Member navigation"
-      className="sticky bottom-0 z-30 mt-auto bg-gradient-to-t from-[#0A0206] via-[#13030B] to-[#1D0511]/95 border-t border-[#FF2D7A]/55 shadow-[0_-6px_24px_rgba(255,20,105,0.28)] px-2 pb-2 pt-1.5"
+      className="relative shrink-0 z-30 mt-auto light-streak-top bg-gradient-to-t from-[#070104] via-[#13030B] to-[#260516]/95 border-t-[1.5px] border-[#FF2D7A]/80 shadow-[0_-10px_32px_rgba(255,20,105,0.42)] px-2 pb-2 pt-1.5"
+      style={{
+        backgroundImage:
+          'radial-gradient(ellipse at 50% 0%, rgba(255, 20, 105, 0.32) 0%, transparent 65%)',
+      }}
     >
       <div className="grid grid-cols-5 items-end relative">
         <NavTab
@@ -88,11 +96,11 @@ export const BottomNav: React.FC = () => {
           onClick={() => navigate('male_discover')}
         />
         {/* Raised center Private Space orb */}
-        <div className="flex flex-col items-center -mt-7">
+        <div className="flex flex-col items-center -mt-8">
           <button
             type="button"
             onClick={() => navigate('male_private_space')}
-            className="w-[72px] h-[72px] rounded-full mingle-center-orb animate-orb-glow flex flex-col items-center justify-center active:scale-95 transition-transform cursor-pointer px-1"
+            className="w-[74px] h-[74px] rounded-full mingle-center-orb animate-orb-glow flex flex-col items-center justify-center active:scale-95 transition-transform cursor-pointer px-1"
           >
             <Crown size={14} className="text-[#FFE36B]" fill="#FFC928" />
             <Lock size={19} className="text-white -mt-0.5" fill="#FFE36B" strokeWidth={2.2} />
@@ -133,14 +141,20 @@ const NavTab: React.FC<{
     onClick={onClick}
     className={`relative flex flex-col items-center justify-center py-1 rounded-2xl transition-all active:scale-95 cursor-pointer ${
       active
-        ? 'bg-[#FF1469]/22 border border-[#FF3D8B]/65 text-white shadow-[0_0_12px_rgba(255,20,105,0.4)]'
+        ? 'text-white'
         : 'text-[#D9C9D0] hover:text-white'
     }`}
   >
+    {active && (
+      <span
+        aria-hidden="true"
+        className="absolute inset-x-2 top-0.5 bottom-0.5 rounded-xl bg-[#FF1469]/20 blur-[4px] pointer-events-none"
+      />
+    )}
     <div
       className={`relative ${
         active
-          ? 'text-[#FF3D8B]'
+          ? 'text-[#FF3D8B] drop-shadow-[0_0_8px_rgba(255,20,105,0.85)]'
           : accentPink
             ? 'text-[#FF2D7A]'
             : 'text-[#FFC928]'
@@ -152,7 +166,7 @@ const NavTab: React.FC<{
       )}
     </div>
     <span
-      className={`text-[10px] mt-0.5 leading-tight whitespace-nowrap ${
+      className={`relative text-[10px] mt-0.5 leading-tight whitespace-nowrap ${
         active ? 'font-bold text-[#FF4D97]' : 'font-medium text-white/90'
       }`}
     >

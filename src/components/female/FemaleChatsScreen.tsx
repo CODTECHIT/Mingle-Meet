@@ -1,8 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import {
+  Ban,
   Crown,
   Gem,
   Gift,
+  MessageSquare,
   MoreVertical,
   Phone,
   Search,
@@ -10,6 +12,7 @@ import {
   Star,
   UserPlus,
   Video,
+  X,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Conversation } from '../../models/types';
@@ -20,6 +23,10 @@ export const FemaleChatsScreen: React.FC = () => {
     useApp();
   const [tab, setTab] = useState<'all' | 'requests' | 'online'>('all');
   const [query, setQuery] = useState('');
+  const [unreadOnly, setUnreadOnly] = useState(false);
+  const [giftsOnly, setGiftsOnly] = useState(false);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [rowMenuConv, setRowMenuConv] = useState<Conversation | null>(null);
 
   const requestsCount = activeConversations.filter((c) => c.isRequest).length;
   const onlineCount = activeConversations.filter((c) => c.online).length;
@@ -27,12 +34,14 @@ export const FemaleChatsScreen: React.FC = () => {
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return activeConversations.filter((c) => {
+      if (unreadOnly && c.unreadCount === 0) return false;
+      if (giftsOnly && !c.hasGiftActivity) return false;
       if (q && !c.participantName.toLowerCase().includes(q)) return false;
       if (tab === 'requests') return Boolean(c.isRequest);
       if (tab === 'online') return c.online;
       return true;
     });
-  }, [activeConversations, tab, query]);
+  }, [activeConversations, tab, query, unreadOnly, giftsOnly]);
 
   return (
     <div className="px-2.5 pt-2 pb-4 space-y-2.5">
@@ -71,12 +80,9 @@ export const FemaleChatsScreen: React.FC = () => {
         </div>
         <button
           type="button"
-          onClick={() => {
-            setQuery('');
-            setTab('all');
-          }}
-          aria-label="Reset chat filters"
-          className="w-10 h-10 rounded-full bg-[#1A050E] border border-[#FF3D8B]/70 flex items-center justify-center text-white shrink-0 cursor-pointer"
+          onClick={() => setFilterOpen(true)}
+          aria-label="Open chat filter options"
+          className="w-10 h-10 rounded-full bg-[#1A050E] border-[1.5px] border-[#FFC928]/80 flex items-center justify-center text-white shrink-0 cursor-pointer"
         >
           <SlidersHorizontal size={16} />
         </button>
@@ -185,15 +191,10 @@ export const FemaleChatsScreen: React.FC = () => {
                   <span className="text-[10px] text-[#D9C9D0] tabular-nums">{conv.lastMessageTime}</span>
                   <button
                     type="button"
-                    aria-label={`Report or block ${conv.participantName}`}
+                    aria-label={`Options for ${conv.participantName}`}
                     onClick={(e) => {
                       e.stopPropagation();
-                      openReportBlock({
-                        userId: conv.participantId,
-                        name: conv.participantName,
-                        avatar: conv.participantAvatar,
-                        context: 'chat',
-                      });
+                      setRowMenuConv(conv);
                     }}
                     className="w-5 h-5 rounded-full flex items-center justify-center text-[#D9C9D0] hover:text-white cursor-pointer"
                   >
@@ -239,6 +240,119 @@ export const FemaleChatsScreen: React.FC = () => {
           ))
         )}
       </div>
+
+      {/* Chat Filter Options Sheet */}
+      {filterOpen && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-3">
+          <div className="w-full max-w-[400px] mingle-panel-pink rounded-3xl p-5 space-y-3.5">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-white">Filter Fan Chats</h3>
+              <button
+                type="button"
+                onClick={() => setFilterOpen(false)}
+                className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white cursor-pointer"
+              >
+                <X size={15} />
+              </button>
+            </div>
+            <label className="flex items-center justify-between rounded-2xl bg-[#13030A] border border-[#8A1A4C]/60 px-3.5 py-2.5 cursor-pointer">
+              <span className="text-xs font-semibold text-white">Unread Messages Only</span>
+              <input
+                type="checkbox"
+                checked={unreadOnly}
+                onChange={(e) => setUnreadOnly(e.target.checked)}
+                className="h-4 w-4 accent-[#FF1469]"
+              />
+            </label>
+            <label className="flex items-center justify-between rounded-2xl bg-[#13030A] border border-[#8A1A4C]/60 px-3.5 py-2.5 cursor-pointer">
+              <span className="text-xs font-semibold text-white">Fans Who Sent Gifts</span>
+              <input
+                type="checkbox"
+                checked={giftsOnly}
+                onChange={(e) => setGiftsOnly(e.target.checked)}
+                className="h-4 w-4 accent-[#FF1469]"
+              />
+            </label>
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setUnreadOnly(false);
+                  setGiftsOnly(false);
+                  setTab('all');
+                  setQuery('');
+                }}
+                className="py-2.5 rounded-full bg-white/10 text-xs font-semibold text-white cursor-pointer"
+              >
+                Reset
+              </button>
+              <button
+                type="button"
+                onClick={() => setFilterOpen(false)}
+                className="py-2.5 rounded-full mingle-btn-pink text-xs font-bold text-white cursor-pointer"
+              >
+                Apply
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Per-Row Quick Actions Sheet */}
+      {rowMenuConv && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-3">
+          <div className="w-full max-w-[400px] mingle-panel-pink rounded-3xl p-4 space-y-2">
+            <div className="flex items-center justify-between pb-2 border-b border-white/10">
+              <span className="text-sm font-bold text-white">{rowMenuConv.participantName}</span>
+              <button
+                type="button"
+                onClick={() => setRowMenuConv(null)}
+                className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white cursor-pointer"
+              >
+                <X size={15} />
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                const id = rowMenuConv.id;
+                setRowMenuConv(null);
+                openConversation(id);
+              }}
+              className="w-full py-2.5 px-3 rounded-xl bg-white/5 text-left text-xs font-semibold text-white flex items-center gap-2.5 cursor-pointer"
+            >
+              <MessageSquare size={15} className="text-[#FF4D97]" /> Open Chat
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const c = rowMenuConv;
+                setRowMenuConv(null);
+                startCall(c.participantId, c.participantName, c.participantAvatar, 'video', 60);
+              }}
+              className="w-full py-2.5 px-3 rounded-xl bg-white/5 text-left text-xs font-semibold text-white flex items-center gap-2.5 cursor-pointer"
+            >
+              <Video size={15} className="text-[#FF4D97]" /> Video Call
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const c = rowMenuConv;
+                setRowMenuConv(null);
+                openReportBlock({
+                  userId: c.participantId,
+                  name: c.participantName,
+                  avatar: c.participantAvatar,
+                  context: 'chat',
+                });
+              }}
+              className="w-full py-2.5 px-3 rounded-xl bg-[#3A0C12] border border-[#E5383B]/60 text-left text-xs font-semibold text-[#FF9CA0] flex items-center gap-2.5 cursor-pointer"
+            >
+              <Ban size={15} /> Report or Block Fan
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

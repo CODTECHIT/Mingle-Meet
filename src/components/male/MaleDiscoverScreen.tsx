@@ -38,13 +38,21 @@ export const MaleDiscoverScreen: React.FC = () => {
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [verifiedOnly, setVerifiedOnly] = useState(true);
+  const [cityFilter, setCityFilter] = useState('All');
+  const [sortBy, setSortBy] = useState<'recommended' | 'rating' | 'rate_low' | 'popular'>('recommended');
+  const [filterSheetOpen, setFilterSheetOpen] = useState(false);
 
   const shareLocation = state.currentUser?.shareLocationOptIn ?? false;
+  const cities = useMemo(
+    () => ['All', ...Array.from(new Set(visibleCreators.map((c) => c.city)))],
+    [visibleCreators]
+  );
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return visibleCreators.filter((c) => {
+    const list = visibleCreators.filter((c) => {
       if (verifiedOnly && !c.verified) return false;
+      if (cityFilter !== 'All' && c.city !== cityFilter) return false;
       if (q && !c.name.toLowerCase().includes(q) && !c.city.toLowerCase().includes(q)) {
         return false;
       }
@@ -54,7 +62,11 @@ export const MaleDiscoverScreen: React.FC = () => {
       if (activeFilter === 'nearby') return (c.approxDistanceKm ?? 99) <= 5;
       return true;
     });
-  }, [visibleCreators, activeFilter, query, verifiedOnly]);
+    if (sortBy === 'rating') return [...list].sort((a, b) => b.rating - a.rating);
+    if (sortBy === 'rate_low') return [...list].sort((a, b) => a.videoCallCoinsPerMin - b.videoCallCoinsPerMin);
+    if (sortBy === 'popular') return [...list].sort((a, b) => b.followersCount - a.followersCount);
+    return list;
+  }, [visibleCreators, activeFilter, query, verifiedOnly, cityFilter, sortBy]);
 
   return (
     <div className="px-2.5 pt-2 pb-4 space-y-2.5">
@@ -84,13 +96,9 @@ export const MaleDiscoverScreen: React.FC = () => {
           </button>
           <button
             type="button"
-            aria-label="Toggle verified filter"
-            onClick={() => setVerifiedOnly((v) => !v)}
-            className={`w-9 h-9 rounded-full border-[1.5px] flex items-center justify-center cursor-pointer ${
-              verifiedOnly
-                ? 'bg-[#2B0818] border-[#FF3D8B] text-[#FF4D97]'
-                : 'bg-[#1A050E] border-[#FFC928]/80 text-white'
-            }`}
+            aria-label="Open discover filters"
+            onClick={() => setFilterSheetOpen(true)}
+            className="w-9 h-9 rounded-full bg-[#1A050E] border-[1.5px] border-[#FFC928]/80 flex items-center justify-center text-white cursor-pointer"
           >
             <SlidersHorizontal size={16} />
           </button>
@@ -229,6 +237,89 @@ export const MaleDiscoverScreen: React.FC = () => {
           );
         })}
       </div>
+
+      {/* Discover Filter & Sort Sheet */}
+      {filterSheetOpen && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-3">
+          <div className="w-full max-w-[410px] mingle-panel-pink rounded-3xl p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-white">Filter &amp; Sort Creators</h3>
+              <button
+                type="button"
+                onClick={() => setFilterSheetOpen(false)}
+                className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white cursor-pointer"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div>
+              <p className="text-xs font-semibold text-[#FFE36B] mb-2">Sort By</p>
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { id: 'recommended', label: 'Recommended' },
+                  { id: 'rating', label: 'Highest Rated' },
+                  { id: 'popular', label: 'Most Popular' },
+                  { id: 'rate_low', label: 'Lowest Coin Rate' },
+                ].map((opt) => (
+                  <FilterChip
+                    key={opt.id}
+                    active={sortBy === opt.id}
+                    label={opt.label}
+                    onClick={() => setSortBy(opt.id as typeof sortBy)}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <p className="text-xs font-semibold text-[#FFE36B] mb-2">City</p>
+              <div className="flex flex-wrap gap-1.5">
+                {cities.map((city) => (
+                  <FilterChip
+                    key={city}
+                    active={cityFilter === city}
+                    label={city}
+                    onClick={() => setCityFilter(city)}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <label className="flex items-center justify-between rounded-2xl bg-[#13030A] border border-[#8A1A4C]/60 px-3.5 py-2.5 cursor-pointer">
+              <span className="text-xs font-semibold text-white">Verified 18+ Profiles Only</span>
+              <input
+                type="checkbox"
+                checked={verifiedOnly}
+                onChange={(e) => setVerifiedOnly(e.target.checked)}
+                className="h-4 w-4 accent-[#FF1469]"
+              />
+            </label>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setCityFilter('All');
+                  setSortBy('recommended');
+                  setVerifiedOnly(true);
+                  setActiveFilter('all');
+                }}
+                className="py-2.5 rounded-full bg-white/10 text-xs font-semibold text-white cursor-pointer"
+              >
+                Reset All
+              </button>
+              <button
+                type="button"
+                onClick={() => setFilterSheetOpen(false)}
+                className="py-2.5 rounded-full mingle-btn-pink text-xs font-bold text-white cursor-pointer"
+              >
+                Apply Filters
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
