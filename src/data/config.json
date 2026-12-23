@@ -64,19 +64,19 @@
     { "id": "safe", "label": "Safe & Private", "icon": "shield" }
   ],
   "femaleMyFansSteps": [
-    { "step": 1, "label": "Activate Profile", "icon": "badge" },
-    { "step": 2, "label": "Set Availability", "icon": "calendar" },
-    { "step": 3, "label": "Get Requests", "icon": "bell" },
-    { "step": 4, "label": "Go Online", "icon": "video" },
-    { "step": 5, "label": "Earn Securely", "icon": "wallet" }
+    { "step": 1, "label": "Activate Your Profile", "icon": "badge" },
+    { "step": 2, "label": "Set Your Availability", "icon": "calendar" },
+    { "step": 3, "label": "Get Meet Requests", "icon": "bell" },
+    { "step": 4, "label": "Meet in Real Time", "icon": "video" },
+    { "step": 5, "label": "Earn ₹10,000+ Per Meet", "icon": "wallet" }
   ],
   "femaleThingsToKnow": [
-    "Verified 18+ member profiles only",
-    "You control — Accept or Reject anytime",
-    "100% Online — Video calls & live rooms only",
-    "Set your own per-session rate",
-    "Safe, moderated & private sessions",
-    "Strictly consensual & adults (18+)"
+    "Real & Verified Boy Profiles",
+    "Minimum Earning: ₹10,000 per Meet",
+    "You Control – Accept or Reject",
+    "Safe, Private & Confidential",
+    "Meet at Your Preferred Location",
+    "Only Consensual & Adult (18+)"
   ],
   "maleDrawerItems": [
     { "id": "upgrade", "label": "Upgrade to Premium", "icon": "crown", "badgeText": "Unlock All Features", "badgeType": "pill-pink", "route": "male_private_space" },
@@ -99,7 +99,7 @@
     { "id": "creator_studio", "label": "Rates & Gallery", "icon": "sparkles", "route": "creator_studio" },
     { "id": "wallet", "label": "Wallet & Withdrawals", "icon": "wallet", "route": "withdraw" },
     { "id": "verification", "label": "Verification Status", "icon": "shield-check", "route": "verification_status" },
-    { "id": "my_fans", "label": "My Fans", "icon": "heart-handshake", "route": "female_my_fans" },
+    { "id": "my_fans", "label": "Meet Ups", "icon": "heart-handshake", "route": "female_my_fans" },
     { "id": "blocked", "label": "Blocked Users", "icon": "ban", "route": "blocked_users" },
     { "id": "settings", "label": "Settings", "icon": "settings", "route": "settings" },
     { "id": "help", "label": "Help & Support", "icon": "headphones", "route": "help_support" },

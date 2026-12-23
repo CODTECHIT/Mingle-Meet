@@ -86,7 +86,7 @@ export const BottomNav: React.FC = () => {
           />
           <NavTab
             active={screen === 'female_my_fans'}
-            label="My Fans"
+            label="Meet Ups"
             icon={<HeartHandshake size={22} />}
             onClick={() => go('female_my_fans')}
           />

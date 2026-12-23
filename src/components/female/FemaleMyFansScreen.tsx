@@ -5,12 +5,15 @@ import {
   Calendar,
   Check,
   CheckCircle2,
+  ChevronRight,
   Clock,
   Coins,
   Crown,
   Edit2,
+  Heart,
   HeartHandshake,
   Info,
+  MapPin,
   Settings,
   UserPlus,
   Users,
@@ -24,6 +27,16 @@ import { BookingStatus } from '../../models/types';
 import { formatInr } from '../../utils/earningsMath';
 import { FilterChip, GlowButton, SafeImage } from '../shared/CommonUI';
 
+const MEETUP_LOCATIONS = [
+  'Hyderabad',
+  'Gachibowli',
+  'Madhapur',
+  'Banjara Hills',
+  'Mumbai',
+  'Bengaluru',
+  'Delhi',
+];
+
 export const FemaleMyFansScreen: React.FC = () => {
   const {
     state,
@@ -31,13 +44,13 @@ export const FemaleMyFansScreen: React.FC = () => {
     updateAvailability,
     respondToBooking,
     startCall,
-    navigate,
   } = useApp();
 
   const config = MingleRepository.getConfig();
   const [viewIntro, setViewIntro] = useState(false);
   const [bookingTab, setBookingTab] = useState<BookingStatus>('requested');
   const [customPriceOpen, setCustomPriceOpen] = useState(false);
+  const [locationModalOpen, setLocationModalOpen] = useState(false);
   const [customPriceVal, setCustomPriceVal] = useState(
     String(state.availability.pricePerSessionInr)
   );
@@ -55,8 +68,9 @@ export const FemaleMyFansScreen: React.FC = () => {
   }, [state.bookings]);
 
   const tabBookings = state.bookings.filter((b) => b.status === bookingTab);
+  const currentLocation = state.availability.location ?? 'Hyderabad';
 
-  // --- BEFORE ACTIVATION (Image 1 Luxury Silk Layout) ---
+  // --- BEFORE ACTIVATION (Meet Ups Image 1) ---
   if (!state.fanRoomActivated || viewIntro) {
     const handleActivate = () => {
       if (!state.fanRoomActivated) {
@@ -71,8 +85,8 @@ export const FemaleMyFansScreen: React.FC = () => {
         <div className="space-y-2">
           <div className="flex items-center justify-between px-1">
             <div className="flex items-center gap-2">
-              <HeartHandshake size={22} className="text-[#FF3D8B] drop-shadow-[0_0_8px_#FF1469]" />
-              <h1 className="text-lg font-bold text-white">My Fans</h1>
+              <Heart size={20} className="text-[#FF3D8B] drop-shadow-[0_0_8px_#FF1469]" fill="#FF1469" />
+              <h1 className="text-lg font-bold text-white">Meet Ups</h1>
             </div>
             {state.fanRoomActivated && (
               <button
@@ -96,30 +110,38 @@ export const FemaleMyFansScreen: React.FC = () => {
               className="w-full h-full object-cover object-top"
             />
           </div>
-          <div className="flex-1 min-w-0">
-            <h2 className="text-[15px] font-bold text-white leading-snug drop-shadow">
-              Connect with Fans &amp;{' '}
-              <span className="text-[#FFE36B]">Earn from Private Rooms</span>
-            </h2>
-            <div className="inline-block mt-1.5 px-3 py-1 rounded-xl bg-gradient-to-r from-[#FFF099] via-[#FFC928] to-[#F5A300] text-[#1A050E] font-extrabold text-xs shadow-[0_0_14px_rgba(255,201,40,0.55)]">
-              Starting from ₹500 / Session
+          <div className="flex-1 min-w-0 relative z-10">
+            <div className="flex items-start gap-1.5">
+              <span className="w-5 h-5 rounded-full bg-[#FF1469]/30 border border-[#FF4D97] flex items-center justify-center shrink-0 mt-0.5">
+                <Heart size={11} className="text-[#FF4D97]" fill="#FF4D97" />
+              </span>
+              <h2 className="text-[15px] font-bold text-white leading-snug drop-shadow">
+                Meet Real-Time Boys{' '}
+                <span className="block text-[#FFE36B]">&amp; Earn Money Per Meet</span>
+              </h2>
             </div>
+
+            <div className="mt-1.5 inline-block px-3 py-1 rounded-xl bg-gradient-to-r from-[#FFF099] via-[#FFC928] to-[#F5A300] text-[#1A050E] font-extrabold text-xs shadow-[0_0_14px_rgba(255,201,40,0.55)] text-center">
+              <span className="block text-[9px] font-bold leading-none">Starting from</span>
+              ₹10,000 per Meet
+            </div>
+
             <ul className="mt-2 space-y-1 text-[10px] text-white/95">
               <li className="flex items-center gap-1.5">
                 <Check size={11} className="text-[#FF8DC0] shrink-0" strokeWidth={3} />
-                Verified 18+ Genuine Members
+                Meet Verified &amp; Genuine Boys
               </li>
               <li className="flex items-center gap-1.5">
                 <Check size={11} className="text-[#FF8DC0] shrink-0" strokeWidth={3} />
-                Choose Your Own Schedule &amp; Rate
+                Choose Your Own Time &amp; Location
               </li>
               <li className="flex items-center gap-1.5">
                 <Check size={11} className="text-[#FF8DC0] shrink-0" strokeWidth={3} />
-                Get Paid for Every Video Session
+                Get Paid for Every Successful Meet
               </li>
               <li className="flex items-center gap-1.5">
                 <Check size={11} className="text-[#FF8DC0] shrink-0" strokeWidth={3} />
-                100% Online • Safe &amp; Private
+                Your Safety &amp; Privacy is Our Priority
               </li>
             </ul>
           </div>
@@ -133,10 +155,10 @@ export const FemaleMyFansScreen: React.FC = () => {
             </div>
             <div className="min-w-0">
               <p className="text-sm font-bold text-white leading-tight">
-                Activate Your Fan Room
+                Activate Your Meet Up Profile
               </p>
               <p className="text-[10.5px] text-[#D9C9D0] leading-snug mt-0.5">
-                Start receiving private online video &amp; room requests.
+                Start receiving meeting requests from real boys and earn per meet.
               </p>
             </div>
           </div>
@@ -147,19 +169,19 @@ export const FemaleMyFansScreen: React.FC = () => {
           </GlowButton>
         </div>
 
-        {/* How It Works? (5 steps) */}
+        {/* How It Works? (5 steps with arrows) */}
         <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-3">
           <h3 className="text-xs font-bold text-white flex items-center gap-1.5 mb-3">
             <Settings size={14} className="text-[#FFC928]" /> How It Works?
           </h3>
           <div className="grid grid-cols-5 gap-1 text-center">
             {config.femaleMyFansSteps.map((s) => (
-              <div key={s.step} className="flex flex-col items-center gap-1">
+              <div key={s.step} className="flex flex-col items-center gap-1 relative">
                 <div className="w-9 h-9 rounded-xl bg-[#2A0717] border border-[#FF3D8B]/70 flex items-center justify-center text-[#FF4D97] shadow-[0_0_10px_rgba(255,20,105,0.28)]">
                   {s.step === 1 && <UserPlus size={16} />}
                   {s.step === 2 && <Calendar size={16} />}
                   {s.step === 3 && <Bell size={16} />}
-                  {s.step === 4 && <Video size={16} />}
+                  {s.step === 4 && <HeartHandshake size={16} />}
                   {s.step === 5 && <Wallet size={16} className="text-[#FFC928]" />}
                 </div>
                 <span className="w-4 h-4 rounded-full bg-[#FFC928] text-[#1A050E] text-[9px] font-extrabold flex items-center justify-center">
@@ -178,7 +200,7 @@ export const FemaleMyFansScreen: React.FC = () => {
           <h3 className="text-xs font-bold text-white flex items-center gap-1.5 mb-2.5">
             <Info size={14} className="text-[#FFC928]" /> Things to Know
           </h3>
-          <div className="grid grid-cols-2 gap-x-3 gap-y-2 relative">
+          <div className="grid grid-cols-2 gap-x-3 gap-y-2">
             {config.femaleThingsToKnow.map((item) => (
               <div key={item} className="flex items-start gap-1.5 text-[10.5px] text-[#F1DDE6]">
                 <CheckCircle2 size={13} className="text-[#22C55E] shrink-0 mt-0.5" />
@@ -190,13 +212,13 @@ export const FemaleMyFansScreen: React.FC = () => {
 
         <GlowButton variant="pink" size="lg" fullWidth onClick={handleActivate}>
           <Crown size={18} className="text-[#FFC928]" fill="#FFC928" />
-          {state.fanRoomActivated ? 'Open My Fan Profile' : 'Activate My Fan Profile'}
+          {state.fanRoomActivated ? 'Open Meet Ups Dashboard' : 'Activate My Meet Up Profile'}
         </GlowButton>
       </div>
     );
   }
 
-  // --- ACTIVATED MY FANS VIEW (Image 2 Luxury Silk Layout) ---
+  // --- ACTIVATED MEET UPS VIEW (Meet Ups Image 2) ---
   return (
     <div className="px-2.5 pt-2 pb-4 space-y-2.5">
       {/* Header + Profile Activated Badge */}
@@ -206,12 +228,12 @@ export const FemaleMyFansScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => setViewIntro(true)}
-              aria-label="Back to My Fans overview"
+              aria-label="Back to Meet Ups overview"
               className="text-white p-1 cursor-pointer"
             >
               <ArrowLeft size={20} />
             </button>
-            <h1 className="text-lg font-bold text-white">My Fans</h1>
+            <h1 className="text-lg font-bold text-white">Meet Ups</h1>
           </div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#16A34A] to-[#15803D] border border-[#4ADE80]/80 px-3 py-1 text-[11px] font-bold text-white shadow-[0_0_10px_rgba(34,197,94,0.5)]">
             <CheckCircle2 size={13} className="text-[#86EFAC]" />
@@ -231,21 +253,32 @@ export const FemaleMyFansScreen: React.FC = () => {
           />
         </div>
         <div className="flex-1 min-w-0">
-          <h2 className="text-sm font-bold text-white leading-snug">
-            Host Private Sessions &amp;{' '}
-            <span className="text-[#FFE36B]">Earn Per Session</span>
-          </h2>
+          <div className="flex items-start gap-1.5">
+            <HeartHandshake size={16} className="text-[#FF8DC0] shrink-0 mt-0.5" />
+            <h2 className="text-sm font-bold text-white leading-snug">
+              Meet Real-Time Boys{' '}
+              <span className="block text-[#FFE36B]">&amp; Earn Money Per Meet</span>
+            </h2>
+          </div>
           <div className="inline-block mt-1 px-2.5 py-0.5 rounded-lg bg-gradient-to-r from-[#FFF099] via-[#FFC928] to-[#F5A300] text-[#1A050E] font-extrabold text-[11px]">
-            Rate: ₹{formatInr(state.availability.pricePerSessionInr)} / Session
+            Starting from ₹10,000 per Meet
           </div>
           <ul className="mt-1.5 space-y-0.5 text-[9.5px] text-white/95">
             <li className="flex items-center gap-1">
               <Check size={10} className="text-[#FF8DC0] shrink-0" strokeWidth={3} />
-              Receive requests from verified 18+ members
+              Receive Meet Up Requests from Verified Boys
             </li>
             <li className="flex items-center gap-1">
               <Check size={10} className="text-[#FF8DC0] shrink-0" strokeWidth={3} />
-              Accept or reject requests anytime
+              Set Your Own Price Per Meet
+            </li>
+            <li className="flex items-center gap-1">
+              <Check size={10} className="text-[#FF8DC0] shrink-0" strokeWidth={3} />
+              Choose Date, Time &amp; Location
+            </li>
+            <li className="flex items-center gap-1">
+              <Check size={10} className="text-[#FF8DC0] shrink-0" strokeWidth={3} />
+              Accept or Reject Requests Anytime
             </li>
           </ul>
         </div>
@@ -258,28 +291,29 @@ export const FemaleMyFansScreen: React.FC = () => {
             <span className="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-[#FF1469] shadow-[0_0_6px_#FF1469]" />
           )}
           <Users size={18} className="text-[#FF66A8] mx-auto mb-1" />
-          <p className="text-[10px] text-[#D9C9D0]">Requests</p>
+          <p className="text-[10px] text-[#D9C9D0]">Meet Up Requests</p>
           <p className="text-lg font-extrabold text-[#FFE36B] tabular-nums">{stats.requested}</p>
         </div>
         <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-2.5">
           <Calendar size={18} className="text-[#FF66A8] mx-auto mb-1" />
-          <p className="text-[10px] text-[#D9C9D0]">Confirmed</p>
+          <p className="text-[10px] text-[#D9C9D0]">Confirmed Meets</p>
           <p className="text-lg font-extrabold text-[#FFE36B] tabular-nums">{stats.confirmed}</p>
         </div>
         <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-2.5">
           <Coins size={18} className="text-[#FFC928] mx-auto mb-1" />
-          <p className="text-[10px] text-[#D9C9D0]">Session Earnings</p>
+          <p className="text-[10px] text-[#D9C9D0]">Total Earnings</p>
           <p className="text-lg font-extrabold text-[#FFE36B] tabular-nums">
             ₹ {formatInr(stats.earnings)}
           </p>
         </div>
       </div>
 
-      {/* Set Your Price per Video Session */}
+      {/* Set Your Price Per Meet */}
       <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-3 space-y-2">
         <h2 className="text-xs font-bold text-white flex items-center gap-1.5">
-          <Coins size={14} className="text-[#FFC928]" /> Set Your Price per Video Session
+          <Coins size={14} className="text-[#FFC928]" /> Set Your Price Per Meet
         </h2>
+        <p className="text-[10px] text-[#D9C9D0]">Your Price (Per Meet)</p>
         <div className="flex items-center gap-1.5 flex-wrap">
           <div className="flex items-center gap-1.5 rounded-xl bg-[#13030A] border border-[#FF3D8B]/70 px-3 py-1.5 text-sm font-bold text-white tabular-nums">
             ₹ {formatInr(state.availability.pricePerSessionInr)}
@@ -311,7 +345,7 @@ export const FemaleMyFansScreen: React.FC = () => {
             onClick={() => setCustomPriceOpen((v) => !v)}
             className="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-[#17040D] border border-[#8A1A4C] text-[#FFE36B] cursor-pointer"
           >
-            Custom
+            Custom Price
           </button>
         </div>
 
@@ -319,18 +353,18 @@ export const FemaleMyFansScreen: React.FC = () => {
           <div className="flex items-center gap-2 pt-1">
             <input
               type="number"
-              min={200}
-              max={10000}
+              min={1000}
+              max={100000}
               value={customPriceVal}
               onChange={(e) => setCustomPriceVal(e.target.value)}
               className="flex-1 rounded-xl bg-[#13030A] border border-[#FF3D8B] px-3 py-1.5 text-xs text-white focus:outline-none"
-              placeholder="Enter rate in ₹"
+              placeholder="Enter price in ₹"
             />
             <button
               type="button"
               onClick={() => {
                 const parsed = Number(customPriceVal);
-                if (parsed >= 200) {
+                if (parsed >= 500) {
                   updateAvailability({ pricePerSessionInr: parsed });
                   setCustomPriceOpen(false);
                 }
@@ -343,11 +377,11 @@ export const FemaleMyFansScreen: React.FC = () => {
         )}
       </div>
 
-      {/* Your Availability (Date & Time) */}
+      {/* Your Availability (Date, Time & Meet Up Location) */}
       <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-3 space-y-2">
         <div className="flex items-center justify-between">
           <h2 className="text-xs font-bold text-white flex items-center gap-1.5">
-            <Calendar size={14} className="text-[#FF4D97]" /> Your Online Availability
+            <Calendar size={14} className="text-[#FF4D97]" /> Your Availability
           </h2>
           <button
             type="button"
@@ -371,31 +405,48 @@ export const FemaleMyFansScreen: React.FC = () => {
           </button>
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
-          <label className="rounded-xl bg-[#13030A] border border-[#8A1A4C]/70 px-2.5 py-2 flex items-center gap-2">
-            <Calendar size={14} className="text-[#FF8DC0] shrink-0" />
+        <div className="grid grid-cols-3 gap-1.5">
+          <label className="rounded-xl bg-[#13030A] border border-[#8A1A4C]/70 px-2 py-2 flex flex-col gap-0.5">
+            <span className="text-[9px] text-[#D9C9D0] flex items-center gap-1">
+              <Calendar size={10} className="text-[#FF8DC0]" /> Select Date
+            </span>
             <select
               value={state.availability.selectedDate}
               onChange={(e) => updateAvailability({ selectedDate: e.target.value })}
-              className="w-full bg-transparent text-[11px] text-white font-semibold focus:outline-none"
+              className="w-full bg-transparent text-[10.5px] text-white font-semibold focus:outline-none"
             >
               <option value="22 Dec, 2026" className="bg-[#1A050E]">22 Dec, 2026</option>
               <option value="23 Dec, 2026" className="bg-[#1A050E]">23 Dec, 2026</option>
               <option value="24 Dec, 2026" className="bg-[#1A050E]">24 Dec, 2026</option>
             </select>
           </label>
-          <label className="rounded-xl bg-[#13030A] border border-[#8A1A4C]/70 px-2.5 py-2 flex items-center gap-2">
-            <Clock size={14} className="text-[#FF8DC0] shrink-0" />
+          <label className="rounded-xl bg-[#13030A] border border-[#8A1A4C]/70 px-2 py-2 flex flex-col gap-0.5">
+            <span className="text-[9px] text-[#D9C9D0] flex items-center gap-1">
+              <Clock size={10} className="text-[#FF8DC0]" /> Select Time
+            </span>
             <select
               value={state.availability.timeWindow}
               onChange={(e) => updateAvailability({ timeWindow: e.target.value })}
-              className="w-full bg-transparent text-[11px] text-white font-semibold focus:outline-none"
+              className="w-full bg-transparent text-[10.5px] text-white font-semibold focus:outline-none truncate"
             >
               <option value="7:00 PM – 11:00 PM" className="bg-[#1A050E]">7:00 PM – 11:00 PM</option>
               <option value="5:00 PM – 9:00 PM" className="bg-[#1A050E]">5:00 PM – 9:00 PM</option>
               <option value="8:00 PM – 12:00 AM" className="bg-[#1A050E]">8:00 PM – 12:00 AM</option>
             </select>
           </label>
+          <button
+            type="button"
+            onClick={() => setLocationModalOpen(true)}
+            className="rounded-xl bg-[#13030A] border border-[#8A1A4C]/70 px-2 py-2 flex flex-col gap-0.5 text-left cursor-pointer hover:border-[#FF4D97]"
+          >
+            <span className="text-[9px] text-[#D9C9D0] flex items-center gap-1">
+              <MapPin size={10} className="text-[#FF4D97]" /> Meet Up Location
+            </span>
+            <span className="text-[10.5px] text-white font-semibold flex items-center justify-between w-full truncate">
+              <span className="truncate">{currentLocation}</span>
+              <ChevronRight size={11} className="text-[#D9C9D0] shrink-0" />
+            </span>
+          </button>
         </div>
       </div>
 
@@ -403,7 +454,7 @@ export const FemaleMyFansScreen: React.FC = () => {
       <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
         <FilterChip
           active={bookingTab === 'requested'}
-          label={`Requests (${stats.requested})`}
+          label={`Meet Up Requests (${stats.requested})`}
           onClick={() => setBookingTab('requested')}
         />
         <FilterChip
@@ -427,17 +478,20 @@ export const FemaleMyFansScreen: React.FC = () => {
       <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl overflow-hidden">
         {tabBookings.length === 0 ? (
           <div className="p-6 text-center text-xs text-[#D9C9D0]">
-            No {bookingTab} online sessions right now.
+            No {bookingTab} meet up requests right now.
           </div>
         ) : (
           tabBookings.map((bk, idx) => (
             <React.Fragment key={bk.id}>
               <div className="p-3 flex items-center gap-2.5 hover:bg-[#FF1469]/10 transition-colors">
-                <SafeImage
-                  src={bk.memberAvatar}
-                  alt={bk.memberName}
-                  className="w-12 h-12 rounded-full object-cover object-top border-2 border-[#FFC928] shrink-0 shadow-[0_0_10px_rgba(255,201,40,0.35)]"
-                />
+                <div className="relative shrink-0">
+                  <SafeImage
+                    src={bk.memberAvatar}
+                    alt={bk.memberName}
+                    className="w-12 h-12 rounded-full object-cover object-top border-2 border-[#FFC928] shadow-[0_0_10px_rgba(255,201,40,0.35)]"
+                  />
+                  <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-[#22C55E] border-2 border-[#16040C]" />
+                </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1.5">
                     <span className="text-sm font-bold text-white truncate">{bk.memberName}</span>
@@ -447,11 +501,14 @@ export const FemaleMyFansScreen: React.FC = () => {
                       </span>
                     )}
                   </div>
-                  <p className="text-[11px] text-[#FFE36B] font-medium">
-                    {bk.sessionType} • {bk.timeLabel}
-                  </p>
-                  <p className="text-[10px] text-[#D9C9D0] flex items-center gap-1 mt-0.5">
-                    <Calendar size={10} className="text-[#FF8DC0]" /> {bk.dateLabel} • Online Only
+                  <p className="text-[11px] text-[#FFE36B] font-medium">Meet Up Request</p>
+                  <p className="text-[10px] text-[#D9C9D0] flex items-center gap-1.5 mt-0.5 truncate">
+                    <span className="inline-flex items-center gap-0.5">
+                      <Calendar size={10} className="text-[#FF8DC0]" /> {bk.dateLabel}
+                    </span>
+                    <span className="inline-flex items-center gap-0.5 truncate">
+                      <MapPin size={10} className="text-[#FF4D97]" /> {bk.locationLabel ?? `${currentLocation} (10 km)`}
+                    </span>
                   </p>
                 </div>
 
@@ -485,13 +542,13 @@ export const FemaleMyFansScreen: React.FC = () => {
                             bk.memberId,
                             bk.memberName,
                             bk.memberAvatar,
-                            bk.sessionType === 'Voice Call' ? 'voice' : 'video',
-                            bk.sessionType === 'Voice Call' ? 25 : 60
+                            'video',
+                            60
                           )
                         }
                         className="px-2.5 py-1 rounded-full mingle-btn-pink text-[10px] font-bold text-white flex items-center gap-1 cursor-pointer active:scale-95"
                       >
-                        <Video size={10} /> Start
+                        <Video size={10} /> Call
                       </button>
                       <button
                         type="button"
@@ -519,6 +576,39 @@ export const FemaleMyFansScreen: React.FC = () => {
           ))
         )}
       </div>
+
+      {/* Meet Up Location Picker Modal */}
+      {locationModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-3">
+          <div className="w-full max-w-[400px] mingle-panel-pink light-streak-top rounded-3xl p-5 space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-white flex items-center gap-1.5">
+                <MapPin size={16} className="text-[#FF4D97]" /> Select Meet Up Location
+              </h3>
+              <button
+                type="button"
+                onClick={() => setLocationModalOpen(false)}
+                className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white cursor-pointer"
+              >
+                <X size={15} />
+              </button>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {MEETUP_LOCATIONS.map((loc) => (
+                <FilterChip
+                  key={loc}
+                  active={currentLocation === loc}
+                  label={loc}
+                  onClick={() => {
+                    updateAvailability({ location: loc });
+                    setLocationModalOpen(false);
+                  }}
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

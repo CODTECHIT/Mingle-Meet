@@ -273,6 +273,7 @@ export interface Booking {
   timeLabel: string;
   durationMins: number;
   priceInr: number;
+  locationLabel?: string;
   status: BookingStatus;
   createdAt: string;
 }
@@ -282,6 +283,7 @@ export interface Availability {
   isAvailable: boolean;
   selectedDate: string;
   timeWindow: string;
+  location?: string;
   pricePerSessionInr: number;
   pricePresets: number[];
 }

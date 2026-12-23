@@ -892,8 +892,9 @@ export function buildInitialState(): PersistedAppState {
       isAvailable: true,
       selectedDate: '22 Dec, 2026',
       timeWindow: '7:00 PM – 11:00 PM',
-      pricePerSessionInr: 1000,
-      pricePresets: [500, 1000, 1500],
+      location: 'Hyderabad',
+      pricePerSessionInr: 10000,
+      pricePresets: [10000, 15000, 20000],
     },
     creatorOnline: true,
     fanRoomActivated: false,
@@ -922,6 +923,11 @@ export const MingleRepository = {
         commissionRates: {
           ...DEFAULT_COMMISSION_RATES,
           ...(parsed.commissionRates ?? {}),
+        },
+        availability: {
+          ...fallback.availability,
+          ...(parsed.availability ?? {}),
+          location: parsed.availability?.location ?? 'Hyderabad',
         },
       };
     } catch {
