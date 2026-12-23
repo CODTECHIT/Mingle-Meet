@@ -87,13 +87,39 @@ export const SideDrawer: React.FC = () => {
         />
 
         {/* Drawer Panel */}
-        <aside className="relative z-10 w-[82%] max-w-[325px] h-full bg-gradient-to-b from-[#17030D] via-[#0F0208] to-[#1A0410] border-r-[1.5px] border-[#FF2D7A]/60 shadow-[8px_0_32px_rgba(255,20,105,0.35)] flex flex-col overflow-hidden">
+        <aside
+          className="relative z-10 w-[83%] max-w-[330px] h-full bg-[#0C0207] border-r-[1.5px] border-[#FF2D7A]/70 shadow-[10px_0_36px_rgba(255,20,105,0.42)] flex flex-col overflow-hidden"
+          style={{
+            backgroundImage:
+              'radial-gradient(ellipse 90% 28% at 30% 0%, rgba(255, 20, 105, 0.34) 0%, transparent 70%), radial-gradient(ellipse 80% 24% at 50% 100%, rgba(255, 20, 105, 0.26) 0%, transparent 70%)',
+          }}
+        >
+          {/* Sweeping Top Silk Wave */}
+          <svg
+            viewBox="0 0 330 84"
+            fill="none"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+            className="absolute top-0 inset-x-0 w-full h-20 pointer-events-none opacity-60"
+          >
+            <path
+              d="M-10 56 C70 22, 165 82, 340 34"
+              stroke="rgba(255, 95, 170, 0.55)"
+              strokeWidth="2.5"
+            />
+            <path
+              d="M-10 72 C95 44, 210 92, 340 54"
+              stroke="rgba(255, 201, 40, 0.35)"
+              strokeWidth="1.8"
+            />
+          </svg>
+
           {/* Header with Official Logo & Close */}
-          <div className="flex items-center justify-between px-4 pt-4 pb-2">
+          <div className="relative z-10 flex items-center justify-between px-4 pt-4 pb-2">
             <img
               src={MINGLE_ASSETS.wordmark}
               alt="Mingle"
-              className="h-10 w-auto object-contain"
+              className="h-10 w-auto object-contain drop-shadow-[0_2px_10px_rgba(255,20,105,0.45)]"
             />
             <button
               type="button"
@@ -145,22 +171,22 @@ export const SideDrawer: React.FC = () => {
             </button>
 
             {/* Wallet & Rewards Card */}
-            <div className="mingle-panel-pink light-streak-top rounded-2xl p-3 mt-3 grid grid-cols-2 divide-x divide-[#8A1A4C]/60">
+            <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-3 mt-3 grid grid-cols-2 divide-x divide-[#FF2D7A]/45">
               <button
                 type="button"
                 onClick={() => navigate(isFemale ? 'withdraw' : 'wallet')}
                 className="flex items-center gap-2 pr-2 text-left cursor-pointer"
               >
-                <Wallet size={22} className="text-[#FFC928] shrink-0" />
+                <Wallet size={22} className="text-[#FFC928] shrink-0 drop-shadow-[0_0_8px_rgba(255,201,40,0.6)]" />
                 <div className="min-w-0">
-                  <p className="text-[11px] text-[#D9C9D0]">My Wallet</p>
+                  <p className="text-[11px] text-[#E6D6DD]">My Wallet</p>
                   <div className="flex items-center gap-1 mt-0.5">
                     <span className="text-xs font-bold text-white tabular-nums">
                       {isFemale
                         ? `₹${formatInr(currentWallet.earningsInrBalance)}`
                         : formatInr(currentWallet.coinsBalance)}
                     </span>
-                    <span className="w-4 h-4 rounded-full bg-[#FF1469] text-white inline-flex items-center justify-center">
+                    <span className="w-4 h-4 rounded-full bg-[#FF1469] text-white inline-flex items-center justify-center shadow-[0_0_8px_rgba(255,20,105,0.8)]">
                       <Plus size={10} strokeWidth={3} />
                     </span>
                   </div>
@@ -172,8 +198,8 @@ export const SideDrawer: React.FC = () => {
                 className="flex flex-col items-center justify-center pl-2 cursor-pointer"
               >
                 <div className="relative">
-                  <Gift size={20} className="text-[#FFC928]" />
-                  <span className="absolute -top-1 -right-1.5 w-2 h-2 rounded-full bg-[#FF1469]" />
+                  <Gift size={20} className="text-[#FFC928] drop-shadow-[0_0_8px_rgba(255,201,40,0.55)]" />
+                  <span className="absolute -top-1 -right-1.5 w-2 h-2 rounded-full bg-[#FF1469] shadow-[0_0_6px_#FF1469]" />
                 </div>
                 <span className="text-[11px] font-medium text-white mt-0.5">
                   My Rewards ({currentWallet.rewardsPoints})
@@ -181,8 +207,8 @@ export const SideDrawer: React.FC = () => {
               </button>
             </div>
 
-            {/* Menu List */}
-            <div className="mt-3 divide-y divide-[#8A1A4C]/35">
+            {/* Menu List with Specular Laser Dividers */}
+            <div className="mt-3">
               {menuItems.map((item) => {
                 const countVal =
                   item.id === 'followers'
@@ -192,45 +218,47 @@ export const SideDrawer: React.FC = () => {
                       : undefined;
 
                 return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => {
-                      if (item.route === 'legal_doc') {
-                        openLegalDoc('about');
-                      } else {
-                        navigate(item.route as AppScreen);
-                      }
-                    }}
-                    className="w-full flex items-center gap-3 py-2.5 px-1 text-left hover:bg-white/5 rounded-lg transition-colors cursor-pointer"
-                  >
-                    {renderMenuIcon(item.icon)}
-                    <span className="text-[13px] font-medium text-white flex-1 truncate">
-                      {item.label}
-                    </span>
-                    {item.badgeType === 'pill-pink' && item.badgeText && (
-                      <span className="px-2 py-0.5 rounded-full bg-[#FF1469] text-[10px] font-semibold text-white whitespace-nowrap shadow-[0_0_8px_rgba(255,20,105,0.6)]">
-                        {item.badgeText}
+                  <React.Fragment key={item.id}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (item.route === 'legal_doc') {
+                          openLegalDoc('about');
+                        } else {
+                          navigate(item.route as AppScreen);
+                        }
+                      }}
+                      className="w-full flex items-center gap-3 py-2.5 px-1 text-left hover:bg-[#FF1469]/10 rounded-lg transition-colors cursor-pointer"
+                    >
+                      {renderMenuIcon(item.icon)}
+                      <span className="text-[13px] font-medium text-white flex-1 truncate">
+                        {item.label}
                       </span>
-                    )}
-                    {item.badgeType === 'count' && countVal && (
-                      <span className="px-2 py-0.5 rounded-full bg-[#3A0B20] border border-[#FF2D7A]/60 text-[11px] font-semibold text-white tabular-nums">
-                        {countVal}
-                      </span>
-                    )}
-                    {item.badgeType === 'crown' && (
-                      <Crown size={15} className="text-[#FFC928]" fill="#FFC928" />
-                    )}
-                    <ChevronRight size={16} className="text-[#D9C9D0]/70 shrink-0" />
-                  </button>
+                      {item.badgeType === 'pill-pink' && item.badgeText && (
+                        <span className="px-2 py-0.5 rounded-full bg-[#FF1469] text-[10px] font-semibold text-white whitespace-nowrap shadow-[0_0_10px_rgba(255,20,105,0.75)]">
+                          {item.badgeText}
+                        </span>
+                      )}
+                      {item.badgeType === 'count' && countVal && (
+                        <span className="px-2 py-0.5 rounded-full bg-[#3A0B20] border border-[#FF2D7A]/60 text-[11px] font-semibold text-white tabular-nums">
+                          {countVal}
+                        </span>
+                      )}
+                      {item.badgeType === 'crown' && (
+                        <Crown size={15} className="text-[#FFC928]" fill="#FFC928" />
+                      )}
+                      <ChevronRight size={16} className="text-[#D9C9D0]/70 shrink-0" />
+                    </button>
+                    <div className="mingle-laser-divider" />
+                  </React.Fragment>
                 );
               })}
 
-              {/* Quick Switch Side for seamless dual-side demo */}
+              {/* Quick Switch Side */}
               <button
                 type="button"
                 onClick={() => switchRole(isFemale ? 'male' : 'female')}
-                className="w-full flex items-center gap-3 py-2.5 px-1 text-left hover:bg-white/5 rounded-lg transition-colors cursor-pointer"
+                className="w-full flex items-center gap-3 py-2.5 px-1 text-left hover:bg-[#FF1469]/10 rounded-lg transition-colors cursor-pointer"
               >
                 <RefreshCw size={18} className="text-[#FF3D8B] shrink-0" />
                 <span className="text-[13px] font-semibold text-[#FFE36B] flex-1">
@@ -238,12 +266,13 @@ export const SideDrawer: React.FC = () => {
                 </span>
                 <ChevronRight size={16} className="text-[#FFE36B]/70 shrink-0" />
               </button>
+              <div className="mingle-laser-divider" />
 
               {/* Admin Panel Entry Point */}
               <button
                 type="button"
                 onClick={() => navigate('admin_panel')}
-                className="w-full flex items-center gap-3 py-2.5 px-1 text-left hover:bg-white/5 rounded-lg transition-colors cursor-pointer"
+                className="w-full flex items-center gap-3 py-2.5 px-1 text-left hover:bg-[#FF1469]/10 rounded-lg transition-colors cursor-pointer"
               >
                 <LayoutDashboard size={18} className="text-[#FFC928] shrink-0" />
                 <span className="text-[13px] font-semibold text-white flex-1">

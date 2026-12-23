@@ -38,17 +38,21 @@
   font-family: 'Great Vibes', 'Dancing Script', cursive;
 }
 
-/* Neon Glow Panels & Borders */
+/* Specular Rim-Light Panels, Silk Ribbons & Laser Dividers */
 .mingle-panel-pink {
-  background: linear-gradient(180deg, rgba(46, 8, 26, 0.92) 0%, rgba(22, 4, 12, 0.96) 100%);
-  border: 1.5px solid rgba(255, 45, 122, 0.65);
-  box-shadow: 0 0 18px rgba(255, 20, 105, 0.32), inset 0 1px 0 rgba(255, 160, 200, 0.28);
+  background:
+    radial-gradient(ellipse 80% 45% at 50% 0%, rgba(255, 20, 105, 0.16) 0%, transparent 70%),
+    linear-gradient(180deg, rgba(44, 7, 25, 0.94) 0%, rgba(16, 3, 10, 0.97) 100%);
+  border: 1.5px solid rgba(255, 45, 122, 0.72);
+  box-shadow: 0 0 22px rgba(255, 20, 105, 0.34), inset 0 1px 0 rgba(255, 205, 230, 0.38);
 }
 
 .mingle-panel-gold {
-  background: linear-gradient(180deg, rgba(40, 22, 8, 0.92) 0%, rgba(22, 6, 12, 0.96) 100%);
-  border: 1.5px solid rgba(255, 201, 40, 0.78);
-  box-shadow: 0 0 18px rgba(255, 201, 40, 0.3), inset 0 1px 0 rgba(255, 227, 107, 0.3);
+  background:
+    radial-gradient(ellipse 70% 55% at 15% 0%, rgba(255, 201, 40, 0.18) 0%, transparent 65%),
+    linear-gradient(180deg, rgba(42, 22, 7, 0.94) 0%, rgba(20, 5, 11, 0.97) 100%);
+  border: 1.5px solid rgba(255, 201, 40, 0.85);
+  box-shadow: 0 0 22px rgba(255, 201, 40, 0.32), inset 0 1px 0 rgba(255, 240, 175, 0.45);
 }
 
 .mingle-banner-silk {
@@ -105,12 +109,34 @@
   content: '';
   position: absolute;
   top: -1px;
-  left: 16%;
-  right: 16%;
+  left: 10%;
+  right: 10%;
   height: 2px;
-  background: linear-gradient(90deg, transparent, rgba(255, 180, 215, 0.9), #FFFFFF, rgba(255, 180, 215, 0.9), transparent);
-  filter: blur(0.6px);
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 45, 122, 0.75) 28%, #FFFFFF 50%, rgba(255, 45, 122, 0.75) 72%, transparent 100%);
+  box-shadow: 0 0 12px rgba(255, 45, 122, 0.9), 0 2px 14px rgba(255, 20, 105, 0.55);
   pointer-events: none;
+}
+
+.light-streak-bottom {
+  position: relative;
+}
+.light-streak-bottom::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 12%;
+  right: 12%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 45, 122, 0.7) 28%, #FFE6F2 50%, rgba(255, 45, 122, 0.7) 72%, transparent 100%);
+  box-shadow: 0 0 10px rgba(255, 45, 122, 0.8);
+  pointer-events: none;
+}
+
+.mingle-laser-divider {
+  height: 1px;
+  width: 100%;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 20, 105, 0.45) 24%, rgba(255, 220, 238, 0.95) 50%, rgba(255, 20, 105, 0.45) 76%, transparent 100%);
+  box-shadow: 0 0 8px rgba(255, 20, 105, 0.5);
 }
 
 .gold-text-gradient {
