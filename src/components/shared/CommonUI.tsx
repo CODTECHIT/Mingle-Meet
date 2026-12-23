@@ -20,11 +20,11 @@ export const StatusBadge: React.FC<{ status: PresenceStatus; compact?: boolean }
   status,
   compact = false,
 }) => {
-  const pad = compact ? 'px-1.5 py-0.5 text-[9px]' : 'px-2.5 py-0.5 text-[11px]';
+  const pad = compact ? 'px-2 py-0.5 text-[10px]' : 'px-2.5 py-0.5 text-[11px]';
   if (status === 'live') {
     return (
       <span
-        className={`inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-[#FF3D8B] to-[#E00054] text-white font-semibold ${pad} animate-live-pulse shadow-[0_0_10px_rgba(255,20,105,0.7)]`}
+        className={`inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-[#FF3D8B] to-[#E00054] border border-[#FF99C8]/75 text-white font-bold ${pad} animate-live-pulse shadow-[0_0_12px_rgba(255,20,105,0.85)]`}
       >
         <Play size={compact ? 8 : 9} fill="currentColor" />
         Live
@@ -34,9 +34,9 @@ export const StatusBadge: React.FC<{ status: PresenceStatus; compact?: boolean }
   if (status === 'busy') {
     return (
       <span
-        className={`inline-flex items-center gap-1 rounded-full bg-[#5A1118]/90 border border-[#E5383B]/70 text-white font-medium ${pad}`}
+        className={`inline-flex items-center gap-1 rounded-full bg-[#7F1D1D]/95 border border-[#F87171]/75 text-white font-semibold ${pad}`}
       >
-        <span className="w-1.5 h-1.5 rounded-full bg-[#E5383B]" />
+        <span className="w-1.5 h-1.5 rounded-full bg-[#FCA5A5]" />
         Busy
       </span>
     );
@@ -44,7 +44,7 @@ export const StatusBadge: React.FC<{ status: PresenceStatus; compact?: boolean }
   if (status === 'new') {
     return (
       <span
-        className={`inline-flex items-center gap-1 rounded-full bg-[#3A2806]/90 border border-[#FFC928]/70 text-[#FFE36B] font-semibold ${pad}`}
+        className={`inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-[#92400E] to-[#78350F] border border-[#FFC928]/85 text-[#FFE36B] font-bold ${pad}`}
       >
         <Sparkles size={9} />
         New
@@ -53,9 +53,9 @@ export const StatusBadge: React.FC<{ status: PresenceStatus; compact?: boolean }
   }
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full bg-[#0F331C]/90 border border-[#22C55E]/70 text-white font-medium ${pad}`}
+      className={`inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-[#16A34A] to-[#15803D] border border-[#4ADE80]/80 text-white font-bold ${pad} shadow-[0_0_10px_rgba(34,197,94,0.65)]`}
     >
-      <span className="w-1.5 h-1.5 rounded-full bg-[#22C55E] shadow-[0_0_6px_#22C55E]" />
+      <span className="w-1.5 h-1.5 rounded-full bg-[#86EFAC] shadow-[0_0_6px_#86EFAC]" />
       Online
     </span>
   );

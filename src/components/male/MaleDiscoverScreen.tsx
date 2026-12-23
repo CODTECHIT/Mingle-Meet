@@ -155,7 +155,7 @@ export const MaleDiscoverScreen: React.FC = () => {
                 alt={creator.name}
                 className="w-full h-full object-cover object-top group-hover:scale-[1.03] transition-transform duration-300"
               />
-              <div className="absolute top-1.5 left-1.5 right-1.5 flex items-center justify-between">
+              <div className="absolute top-2 left-2 right-2 flex items-center justify-between">
                 <StatusBadge status={creator.status} compact />
                 <button
                   type="button"
@@ -164,10 +164,11 @@ export const MaleDiscoverScreen: React.FC = () => {
                     e.stopPropagation();
                     toggleLikeCreator(creator.id);
                   }}
-                  className="w-6 h-6 rounded-full bg-black/45 flex items-center justify-center cursor-pointer"
+                  className="w-7 h-7 rounded-full flex items-center justify-center cursor-pointer drop-shadow-[0_2px_4px_rgba(0,0,0,0.85)]"
                 >
                   <Heart
-                    size={12}
+                    size={16}
+                    strokeWidth={2.2}
                     className={liked ? 'text-[#FF1469]' : 'text-white'}
                     fill={liked ? '#FF1469' : 'none'}
                   />

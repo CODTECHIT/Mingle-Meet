@@ -51,9 +51,17 @@
   box-shadow: 0 0 18px rgba(255, 201, 40, 0.3), inset 0 1px 0 rgba(255, 227, 107, 0.3);
 }
 
+.mingle-banner-silk {
+  background:
+    radial-gradient(circle at 78% 52%, rgba(255, 20, 120, 0.58) 0%, rgba(180, 0, 82, 0.25) 45%, transparent 72%),
+    linear-gradient(118deg, #1E0310 0%, #4E0428 40%, #9E0049 75%, #E60067 100%);
+  border: 1.5px solid rgba(255, 77, 151, 0.8);
+  box-shadow: 0 0 26px rgba(255, 20, 105, 0.42), inset 0 1px 0 rgba(255, 200, 225, 0.45);
+}
+
 .mingle-card-gold {
-  border: 1.5px solid #F7B724;
-  box-shadow: 0 0 12px rgba(255, 196, 36, 0.35);
+  border: 1.5px solid #FFC928;
+  box-shadow: 0 0 14px rgba(255, 201, 40, 0.4), inset 0 0 0 1px rgba(255, 227, 107, 0.15);
 }
 
 .mingle-card-pink {

@@ -67,45 +67,56 @@ export const MaleHomeScreen: React.FC = () => {
   return (
     <div className="px-2.5 pt-2 pb-4 space-y-3">
       {/* 3-Slide Private Space Promo Banner */}
-      <div className="relative rounded-[18px] overflow-hidden mingle-panel-pink light-streak-top">
-        <div className="relative h-[168px] flex items-center justify-between px-3.5 py-3 overflow-hidden">
-          {/* Ambient glow & neon heart behind portrait */}
-          <div
-            className="absolute inset-0 pointer-events-none"
-            style={{
-              background:
-                'radial-gradient(circle at 80% 50%, rgba(255,20,105,0.45) 0%, rgba(26,5,14,0.2) 65%)',
-            }}
-          />
-          <NeonHeartBackdrop className="absolute -right-2 top-1/2 -translate-y-1/2 w-44 h-40 opacity-85" />
+      <div className="relative rounded-[22px] overflow-hidden mingle-banner-silk light-streak-top">
+        <div className="relative h-[176px] flex items-center justify-between pl-4 pr-0 py-3 overflow-hidden">
+          {/* Silk wave highlight & neon heart behind portrait */}
+          <svg
+            viewBox="0 0 400 176"
+            fill="none"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+            className="absolute inset-0 w-full h-full pointer-events-none opacity-45"
+          >
+            <path
+              d="M-20 140 C80 90, 170 160, 290 80 C340 48, 385 35, 420 50"
+              stroke="rgba(255,140,200,0.45)"
+              strokeWidth="2.5"
+            />
+            <path
+              d="M-10 165 C100 120, 195 170, 320 105 C360 85, 390 78, 420 88"
+              stroke="rgba(255,61,139,0.5)"
+              strokeWidth="2"
+            />
+          </svg>
+          <NeonHeartBackdrop className="absolute -right-3 top-1/2 -translate-y-1/2 w-[188px] h-[168px] opacity-95" />
 
           {/* Left Copy */}
-          <div className="relative z-10 w-[60%] flex flex-col items-start">
-            <div className="flex items-center gap-1 ml-7 -mb-1">
-              <Crown size={18} className="text-[#FFC928]" fill="#FFC928" />
+          <div className="relative z-10 w-[61%] flex flex-col items-start">
+            <div className="flex items-center gap-1 ml-9 -mb-1.5">
+              <Crown size={19} className="text-[#FFE36B] drop-shadow-[0_0_6px_rgba(255,201,40,0.85)]" fill="#FFC928" />
             </div>
             <div className="flex items-baseline gap-1.5 leading-none">
-              <span className="font-script text-[29px] font-bold gold-text-gradient drop-shadow">
+              <span className="font-script text-[31px] font-bold gold-text-gradient drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]">
                 {activeBanner.titleScript}
               </span>
-              <span className="font-script text-[29px] font-bold pink-text-gradient drop-shadow">
+              <span className="font-script text-[31px] font-bold pink-text-gradient drop-shadow-[0_2px_10px_rgba(255,20,105,0.8)]">
                 {activeBanner.titleAccent}
               </span>
             </div>
 
-            <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 text-[10px] font-semibold text-white/95 mt-1">
+            <div className="flex items-center flex-wrap gap-x-2.5 gap-y-0.5 text-[10px] font-semibold text-white mt-1.5 drop-shadow">
               {activeBanner.features.map((feat, idx) => (
                 <span key={feat} className="inline-flex items-center gap-1">
-                  {idx === 0 && <MessageCircle size={10} className="text-[#FF8DC0]" />}
-                  {idx === 1 && <Phone size={10} className="text-[#FFC928]" />}
-                  {idx === 2 && <Video size={10} className="text-[#FF8DC0]" />}
+                  {idx === 0 && <MessageCircle size={10} className="text-[#FF99C8]" fill="currentColor" />}
+                  {idx === 1 && <Phone size={10} className="text-[#FFE36B]" fill="currentColor" />}
+                  {idx === 2 && <Video size={10} className="text-[#FF99C8]" fill="currentColor" />}
                   {idx === 3 && <Radio size={10} className="text-[#FF4D97]" />}
                   {feat}
                 </span>
               ))}
             </div>
 
-            <p className="text-[10.5px] text-[#F1DDE6] leading-snug mt-1 max-w-[190px]">
+            <p className="text-[10.5px] text-white/95 leading-snug mt-1.5 max-w-[198px] drop-shadow">
               {activeBanner.subtitle}
             </p>
 
@@ -114,22 +125,29 @@ export const MaleHomeScreen: React.FC = () => {
               onClick={() =>
                 navigate(slideIdx === 1 ? 'male_live_streams' : 'male_private_space')
               }
-              className="mt-2 inline-flex items-center gap-1.5 rounded-full mingle-btn-gold px-4 py-1.5 text-xs font-bold text-[#1A050E] active:scale-95 transition-transform cursor-pointer"
+              className="mt-2.5 inline-flex items-center gap-1.5 rounded-full mingle-btn-gold px-4 py-1.5 text-xs font-extrabold text-[#1A050E] active:scale-95 transition-transform cursor-pointer"
             >
               <span>{activeBanner.ctaLabel}</span>
-              <ArrowRight size={13} strokeWidth={2.6} />
+              <ArrowRight size={13} strokeWidth={2.8} />
             </button>
           </div>
 
-          {/* Right Portrait + Gold Lock */}
-          <div className="relative z-10 w-[40%] h-full flex items-end justify-end">
-            <span className="absolute left-0 top-7 w-7 h-7 rounded-xl bg-gradient-to-b from-[#FFE36B] to-[#F5A300] text-[#1A050E] flex items-center justify-center shadow-[0_0_12px_rgba(255,201,40,0.75)] z-20">
-              <Lock size={14} strokeWidth={2.6} />
+          {/* Right Blended Portrait + Gold Lock */}
+          <div className="relative z-10 w-[41%] h-full flex items-end justify-end">
+            <span className="absolute left-1 top-[44%] -translate-y-1/2 w-8 h-8 rounded-xl bg-gradient-to-b from-[#FFF099] via-[#FFC928] to-[#D98200] text-[#1A050E] flex items-center justify-center shadow-[0_0_16px_rgba(255,201,40,0.85)] border border-[#FFF5C3]/70 z-20">
+              <Lock size={15} strokeWidth={2.6} />
             </span>
             <SafeImage
               src={resolvePortrait(activeBanner.portraitKey)}
               alt="Private Space Creator"
-              className="w-[116px] h-[146px] object-cover object-top rounded-2xl border border-[#FF4D97]/70 shadow-[0_0_18px_rgba(255,20,105,0.5)]"
+              className="w-[138px] h-[174px] object-cover object-top"
+            />
+            <div
+              className="absolute inset-0 pointer-events-none"
+              style={{
+                background:
+                  'linear-gradient(90deg, rgba(158,0,73,0.45) 0%, transparent 28%), linear-gradient(0deg, rgba(40,4,22,0.55) 0%, transparent 26%)',
+              }}
             />
           </div>
         </div>
@@ -222,7 +240,7 @@ export const MaleHomeScreen: React.FC = () => {
                     className="w-full h-full object-cover object-top group-hover:scale-[1.03] transition-transform duration-300"
                   />
                   {/* Top Badges */}
-                  <div className="absolute top-1.5 left-1.5 right-1.5 flex items-center justify-between">
+                  <div className="absolute top-2 left-2 right-2 flex items-center justify-between">
                     <StatusBadge status={creator.status} compact />
                     <button
                       type="button"
@@ -231,10 +249,11 @@ export const MaleHomeScreen: React.FC = () => {
                         e.stopPropagation();
                         toggleLikeCreator(creator.id);
                       }}
-                      className="w-6 h-6 rounded-full bg-black/45 flex items-center justify-center cursor-pointer active:scale-90 transition-transform"
+                      className="w-7 h-7 rounded-full flex items-center justify-center cursor-pointer active:scale-90 transition-transform drop-shadow-[0_2px_4px_rgba(0,0,0,0.85)]"
                     >
                       <Heart
-                        size={13}
+                        size={17}
+                        strokeWidth={2.2}
                         className={liked ? 'text-[#FF1469]' : 'text-white'}
                         fill={liked ? '#FF1469' : 'none'}
                       />
