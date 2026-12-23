@@ -1,7 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "cleanUrls": true,
-  "trailingSlash": false,
   "redirects": [
     {
       "source": "/home",
@@ -19,7 +17,7 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!assets/|src/assets/|favicon\\.png|og-image\\.png).*)",
+      "source": "/(.*)",
       "destination": "/index.html"
     }
   ]
