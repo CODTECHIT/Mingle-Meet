@@ -23,12 +23,34 @@ export const BottomNav: React.FC = () => {
     return (
       <nav
         aria-label="Creator navigation"
-        className="relative shrink-0 z-30 mt-auto light-streak-top bg-gradient-to-t from-[#070104] via-[#13030B] to-[#260516]/95 border-t-[1.5px] border-[#FF2D7A]/80 shadow-[0_-10px_32px_rgba(255,20,105,0.42)] px-2 pb-2 pt-1.5"
+        className="relative shrink-0 z-30 mt-auto bg-gradient-to-t from-[#060103] via-[#12030A] to-[#260516]/95 shadow-[0_-12px_36px_rgba(255,20,105,0.45)] px-2 pb-2 pt-2"
         style={{
           backgroundImage:
-            'radial-gradient(ellipse at 50% 0%, rgba(255, 20, 105, 0.32) 0%, transparent 65%)',
+            'radial-gradient(ellipse 65% 55% at 50% 0%, rgba(255, 20, 105, 0.38) 0%, transparent 72%)',
         }}
       >
+        <svg
+          viewBox="0 0 430 16"
+          fill="none"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+          className="absolute -top-[1px] inset-x-0 w-full h-4 pointer-events-none"
+        >
+          <path
+            d="M0 12 Q215 -4 430 12"
+            stroke="url(#footerArcPinkF)"
+            strokeWidth="2"
+          />
+          <defs>
+            <linearGradient id="footerArcPinkF" x1="0" y1="0" x2="430" y2="0" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#FF1469" stopOpacity="0.35" />
+              <stop offset="32%" stopColor="#FF4D97" stopOpacity="0.9" />
+              <stop offset="50%" stopColor="#FFFFFF" stopOpacity="1" />
+              <stop offset="68%" stopColor="#FF4D97" stopOpacity="0.9" />
+              <stop offset="100%" stopColor="#FF1469" stopOpacity="0.35" />
+            </linearGradient>
+          </defs>
+        </svg>
         <div className="grid grid-cols-5 items-end relative">
           <NavTab
             active={screen === 'female_home'}
@@ -76,12 +98,34 @@ export const BottomNav: React.FC = () => {
   return (
     <nav
       aria-label="Member navigation"
-      className="relative shrink-0 z-30 mt-auto light-streak-top bg-gradient-to-t from-[#070104] via-[#13030B] to-[#260516]/95 border-t-[1.5px] border-[#FF2D7A]/80 shadow-[0_-10px_32px_rgba(255,20,105,0.42)] px-2 pb-2 pt-1.5"
+      className="relative shrink-0 z-30 mt-auto bg-gradient-to-t from-[#060103] via-[#12030A] to-[#260516]/95 shadow-[0_-12px_36px_rgba(255,20,105,0.45)] px-2 pb-2 pt-2"
       style={{
         backgroundImage:
-          'radial-gradient(ellipse at 50% 0%, rgba(255, 20, 105, 0.32) 0%, transparent 65%)',
+          'radial-gradient(ellipse 65% 55% at 50% 0%, rgba(255, 20, 105, 0.38) 0%, transparent 72%)',
       }}
     >
+      <svg
+        viewBox="0 0 430 16"
+        fill="none"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        className="absolute -top-[1px] inset-x-0 w-full h-4 pointer-events-none"
+      >
+        <path
+          d="M0 12 Q215 -4 430 12"
+          stroke="url(#footerArcPinkM)"
+          strokeWidth="2"
+        />
+        <defs>
+          <linearGradient id="footerArcPinkM" x1="0" y1="0" x2="430" y2="0" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#FF1469" stopOpacity="0.35" />
+            <stop offset="32%" stopColor="#FF4D97" stopOpacity="0.9" />
+            <stop offset="50%" stopColor="#FFFFFF" stopOpacity="1" />
+            <stop offset="68%" stopColor="#FF4D97" stopOpacity="0.9" />
+            <stop offset="100%" stopColor="#FF1469" stopOpacity="0.35" />
+          </linearGradient>
+        </defs>
+      </svg>
       <div className="grid grid-cols-5 items-end relative">
         <NavTab
           active={screen === 'male_home'}
@@ -139,22 +183,12 @@ const NavTab: React.FC<{
   <button
     type="button"
     onClick={onClick}
-    className={`relative flex flex-col items-center justify-center py-1 rounded-2xl transition-all active:scale-95 cursor-pointer ${
-      active
-        ? 'text-white'
-        : 'text-[#D9C9D0] hover:text-white'
-    }`}
+    className="relative flex flex-col items-center justify-center py-0.5 rounded-2xl transition-all active:scale-95 cursor-pointer text-white"
   >
-    {active && (
-      <span
-        aria-hidden="true"
-        className="absolute inset-x-2 top-0.5 bottom-0.5 rounded-xl bg-[#FF1469]/20 blur-[4px] pointer-events-none"
-      />
-    )}
     <div
-      className={`relative ${
+      className={`relative w-10 h-8 rounded-full flex items-center justify-center transition-all ${
         active
-          ? 'text-[#FF3D8B] drop-shadow-[0_0_8px_rgba(255,20,105,0.85)]'
+          ? 'bg-gradient-to-b from-[#FF3D8B]/35 to-[#C8004F]/20 border border-[#FF4D97]/75 text-[#FFE36B] shadow-[0_0_16px_rgba(255,20,105,0.65)]'
           : accentPink
             ? 'text-[#FF2D7A]'
             : 'text-[#FFC928]'
@@ -162,12 +196,12 @@ const NavTab: React.FC<{
     >
       {icon}
       {dot && (
-        <span className="absolute -top-1 -right-1.5 w-2.5 h-2.5 rounded-full bg-[#FF1469] border border-[#13030B] shadow-[0_0_6px_#FF1469]" />
+        <span className="absolute top-0.5 right-1 w-2.5 h-2.5 rounded-full bg-[#FF1469] border border-[#13030B] shadow-[0_0_6px_#FF1469]" />
       )}
     </div>
     <span
       className={`relative text-[10px] mt-0.5 leading-tight whitespace-nowrap ${
-        active ? 'font-bold text-[#FF4D97]' : 'font-medium text-white/90'
+        active ? 'font-bold text-white drop-shadow-[0_0_6px_rgba(255,20,105,0.8)]' : 'font-medium text-white/90'
       }`}
     >
       {label}
