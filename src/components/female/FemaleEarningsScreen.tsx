@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   BarChart3,
   Calendar,
+  ChevronRight,
   Coins,
   CreditCard,
   Crown,
@@ -63,46 +64,53 @@ export const FemaleEarningsScreen: React.FC = () => {
   return (
     <div className="px-2.5 pt-2 pb-4 space-y-2.5">
       {/* Top Title + Period Selector */}
-      <div className="flex items-center justify-between gap-2 px-0.5">
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => navigate('female_home')}
-            className="text-white p-1 cursor-pointer"
-            aria-label="Back to Home"
-          >
-            <ArrowLeft size={20} />
-          </button>
-          <h1 className="text-lg font-bold text-white">Earnings</h1>
+      <div className="space-y-2">
+        <div className="flex items-center justify-between gap-2 px-0.5">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => navigate('female_home')}
+              className="text-white p-1 cursor-pointer"
+              aria-label="Back to Home"
+            >
+              <ArrowLeft size={20} />
+            </button>
+            <h1 className="text-lg font-bold text-white">Earnings</h1>
+          </div>
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-[#1C0611] border border-[#FFC928]/65 px-3 py-1 shadow-[0_0_10px_rgba(255,201,40,0.2)]">
+            <Calendar size={12} className="text-[#FFC928]" />
+            <select
+              aria-label="Filter earnings period"
+              value={period}
+              onChange={(e) => setPeriod(e.target.value as EarningsPeriod)}
+              className="bg-transparent text-xs font-semibold text-white focus:outline-none cursor-pointer"
+            >
+              <option value="today" className="bg-[#1A050E]">Today</option>
+              <option value="week" className="bg-[#1A050E]">This Week</option>
+              <option value="month" className="bg-[#1A050E]">This Month</option>
+              <option value="all" className="bg-[#1A050E]">All Time</option>
+            </select>
+          </div>
         </div>
-        <select
-          aria-label="Filter earnings period"
-          value={period}
-          onChange={(e) => setPeriod(e.target.value as EarningsPeriod)}
-          className="rounded-full bg-[#1C0611] border border-[#FF3D8B]/70 px-3 py-1 text-xs font-semibold text-white focus:outline-none"
-        >
-          <option value="today">Today</option>
-          <option value="week">This Week</option>
-          <option value="month">This Month</option>
-          <option value="all">All Time</option>
-        </select>
+        <div className="mingle-laser-divider" />
       </div>
 
       {/* Total Earnings + Withdraw */}
-      <div className="mingle-panel-pink light-streak-top rounded-2xl p-3 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5">
-          <Wallet size={28} className="text-[#FFC928]" />
-          <div>
+      <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-[20px] p-3.5 flex items-center justify-between gap-2.5">
+        <div className="flex items-center gap-3 min-w-0">
+          <Wallet size={30} className="text-[#FFC928] shrink-0 drop-shadow-[0_0_10px_rgba(255,201,40,0.6)]" />
+          <div className="min-w-0">
             <p className="text-xs text-[#E6D6DD]">Total Earnings</p>
-            <p className="text-2xl font-extrabold text-[#FFE36B] tabular-nums leading-tight">
+            <p className="text-2xl font-extrabold text-[#FFE36B] tabular-nums leading-tight drop-shadow-[0_0_8px_rgba(255,201,40,0.35)]">
               ₹ {formatInr(summary.allTimeInr)}
             </p>
           </div>
         </div>
+        <div className="h-9 w-px bg-[#FFC928]/45 shrink-0" />
         <button
           type="button"
           onClick={() => navigate('withdraw')}
-          className="inline-flex items-center gap-1.5 rounded-full mingle-btn-pink px-4 py-2 text-xs font-bold text-white cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-full mingle-btn-pink px-4 py-2 text-xs font-bold text-white shrink-0 active:scale-95 transition-transform cursor-pointer"
         >
           <CreditCard size={14} /> Withdraw
         </button>
@@ -111,10 +119,10 @@ export const FemaleEarningsScreen: React.FC = () => {
       {/* 4 Period Stat Tiles */}
       <div className="grid grid-cols-4 gap-1.5">
         {[
-          { id: 'today' as EarningsPeriod, label: 'Today', val: summary.todayInr, icon: Calendar },
-          { id: 'week' as EarningsPeriod, label: 'This Week', val: summary.weekInr, icon: BarChart3 },
-          { id: 'month' as EarningsPeriod, label: 'This Month', val: summary.monthInr, icon: Crown },
-          { id: 'all' as EarningsPeriod, label: 'All Time', val: summary.allTimeInr, icon: Coins },
+          { id: 'today' as EarningsPeriod, label: 'Today', val: summary.todayInr, icon: Calendar, iconCls: 'text-[#FF4D97]' },
+          { id: 'week' as EarningsPeriod, label: 'This Week', val: summary.weekInr, icon: BarChart3, iconCls: 'text-[#FFC928]' },
+          { id: 'month' as EarningsPeriod, label: 'This Month', val: summary.monthInr, icon: Crown, iconCls: 'text-[#FF4D97]' },
+          { id: 'all' as EarningsPeriod, label: 'All Time', val: summary.allTimeInr, icon: Coins, iconCls: 'text-[#FFC928]' },
         ].map((t) => {
           const Icon = t.icon;
           return (
@@ -122,13 +130,13 @@ export const FemaleEarningsScreen: React.FC = () => {
               key={t.id}
               type="button"
               onClick={() => setPeriod(t.id)}
-              className={`rounded-xl p-2 text-center border cursor-pointer ${
+              className={`rounded-xl p-2 text-center border light-streak-top cursor-pointer transition-all ${
                 period === t.id
-                  ? 'mingle-panel-pink'
-                  : 'bg-[#17040D] border-[#8A1A4C]/65'
+                  ? 'mingle-panel-pink shadow-[0_0_16px_rgba(255,20,105,0.45)]'
+                  : 'bg-[#17040D] border-[#FF2D7A]/45 hover:border-[#FF4D97]/75'
               }`}
             >
-              <Icon size={14} className="text-[#FFC928] mx-auto mb-1" />
+              <Icon size={15} className={`${t.iconCls} mx-auto mb-1`} />
               <p className="text-[9.5px] text-[#D9C9D0] leading-none">{t.label}</p>
               <p className="text-[11px] font-bold text-[#FFE36B] tabular-nums mt-1 truncate">
                 ₹ {formatInr(t.val)}
@@ -140,41 +148,51 @@ export const FemaleEarningsScreen: React.FC = () => {
 
       {/* Breakdown & Chart */}
       <div className="grid grid-cols-12 gap-2">
-        <div className="col-span-7 mingle-panel-pink rounded-2xl p-2.5">
+        <div className="col-span-7 mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-2.5">
           <h2 className="text-xs font-bold text-white mb-1.5 flex items-center gap-1">
             <BarChart3 size={13} className="text-[#FFC928]" /> Earnings Breakdown
           </h2>
-          <div className="divide-y divide-[#8A1A4C]/35">
-            {summary.breakdown.map((b) => {
+          <div>
+            {summary.breakdown.map((b, idx) => {
               const isSelected = selectedEarningsCategory === b.category;
               return (
-                <button
-                  key={b.category}
-                  type="button"
-                  onClick={() => {
-                    setSelectedEarningsCategory(isSelected ? null : b.category);
-                    setTab('detailed');
-                  }}
-                  className={`w-full py-1.5 px-1 rounded flex items-center justify-between gap-1 text-left transition-colors cursor-pointer ${
-                    isSelected ? 'bg-[#36091F] border border-[#FF4D97]/70' : 'hover:bg-white/5'
-                  }`}
-                >
-                  <div className="min-w-0">
-                    <p className="text-[10.5px] font-semibold text-white truncate">{b.label}</p>
-                    <p className="text-[8.5px] text-[#D9C9D0] truncate">{b.subtitle}</p>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <p className="text-[10.5px] font-bold text-[#FFE36B] tabular-nums">
-                      ₹ {formatInr(b.amountInr)}
-                    </p>
-                    <p className="text-[8.5px] text-[#D9C9D0] tabular-nums">({b.percentage}%)</p>
-                  </div>
-                </button>
+                <React.Fragment key={b.category}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedEarningsCategory(isSelected ? null : b.category);
+                      setTab('detailed');
+                    }}
+                    className={`w-full py-1.5 px-1 rounded flex items-center gap-1.5 text-left transition-colors cursor-pointer ${
+                      isSelected ? 'bg-[#36091F] border border-[#FF4D97]/70' : 'hover:bg-white/5'
+                    }`}
+                  >
+                    <span className="shrink-0">
+                      {b.category === 'video_call' && <Video size={14} className="text-[#FF3D8B]" />}
+                      {b.category === 'voice_call' && <Phone size={14} className="text-[#FFC928]" />}
+                      {b.category === 'paid_chat' && <MessageCircle size={14} className="text-[#FF4D97]" />}
+                      {b.category === 'live_stream' && <Radio size={14} className="text-[#FF3D8B]" />}
+                      {b.category === 'fan_gifts' && <Users size={14} className="text-[#FFC928]" />}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[10.5px] font-semibold text-white truncate">{b.label}</p>
+                      <p className="text-[8.5px] text-[#D9C9D0] truncate">{b.subtitle}</p>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <p className="text-[10.5px] font-bold text-[#FFE36B] tabular-nums">
+                        ₹ {formatInr(b.amountInr)}
+                      </p>
+                      <p className="text-[8.5px] text-[#D9C9D0] tabular-nums">({b.percentage}%)</p>
+                    </div>
+                    <ChevronRight size={11} className="text-[#D9C9D0]/70 shrink-0" />
+                  </button>
+                  {idx < summary.breakdown.length - 1 && <div className="mingle-laser-divider" />}
+                </React.Fragment>
               );
             })}
           </div>
         </div>
-        <div className="col-span-5 mingle-panel-pink rounded-2xl p-2.5 flex flex-col justify-between">
+        <div className="col-span-5 mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-2.5 flex flex-col justify-between">
           <h2 className="text-xs font-bold text-white mb-1 flex items-center gap-1">
             <TrendingUp size={13} className="text-[#FFC928]" /> Earnings Chart
           </h2>
@@ -230,7 +248,7 @@ export const FemaleEarningsScreen: React.FC = () => {
       </div>
 
       {/* Tab Content Panel */}
-      <div className="mingle-panel-pink rounded-2xl p-3">
+      <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-3">
         {tab === 'detailed' && (
           <div className="space-y-2">
             {selectedEarningsCategory && (
