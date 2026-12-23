@@ -5,6 +5,7 @@ import {
   Block,
   Booking,
   Call,
+  CommissionRates,
   Conversation,
   FemaleProfile,
   Gift,
@@ -163,6 +164,11 @@ interface AppContextValue {
   adminDeleteReport: (reportId: string) => void;
   adminUpsertBlock: (block: Block, isNew?: boolean) => void;
   adminDeleteBlock: (blockId: string) => void;
+  adminUpdateCommissionRates: (rates: CommissionRates) => void;
+  adminRefundPayout: (payoutId: string) => void;
+  adminAdjustUserCoins: (userId: string, deltaCoins: number) => void;
+  adminToggleMediaLock: (creatorId: string, mediaId: string) => void;
+  adminDeleteMedia: (creatorId: string, mediaId: string) => void;
   resetDemoData: () => void;
 }
 
@@ -1599,6 +1605,100 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     showToast('Payout deleted.', 'red');
   };
 
+  const adminUpdateCommissionRates = (rates: CommissionRates) => {
+    setState((prev) => ({
+      ...prev,
+      commissionRates: rates,
+    }));
+    showToast('Platform commission rates saved!', 'green');
+  };
+
+  const adminRefundPayout = (payoutId: string) => {
+    setState((prev) => {
+      const target = prev.payouts.find((p) => p.id === payoutId);
+      if (!target || target.status === 'failed') return prev;
+      const walletKey =
+        prev.wallets[target.creatorId]
+          ? target.creatorId
+          : prev.creators.find((c) => c.id === target.creatorId)?.userId ?? target.creatorId;
+      const existingWallet = prev.wallets[walletKey] ?? {
+        userId: walletKey,
+        coinsBalance: 0,
+        earningsInrBalance: 0,
+        rewardsPoints: 0,
+        updatedAt: new Date().toISOString(),
+      };
+      return {
+        ...prev,
+        payouts: prev.payouts.map((p) =>
+          p.id === payoutId ? { ...p, status: 'failed' as const } : p
+        ),
+        wallets: {
+          ...prev.wallets,
+          [walletKey]: {
+            ...existingWallet,
+            earningsInrBalance: existingWallet.earningsInrBalance + target.amountInr,
+            updatedAt: new Date().toISOString(),
+          },
+        },
+      };
+    });
+    showToast('Withdrawal rejected and refunded to creator wallet.', 'gold');
+  };
+
+  const adminAdjustUserCoins = (userId: string, deltaCoins: number) => {
+    setState((prev) => {
+      const w = prev.wallets[userId] ?? {
+        userId,
+        coinsBalance: 0,
+        earningsInrBalance: 0,
+        rewardsPoints: 0,
+        updatedAt: new Date().toISOString(),
+      };
+      return {
+        ...prev,
+        wallets: {
+          ...prev.wallets,
+          [userId]: {
+            ...w,
+            coinsBalance: Math.max(0, w.coinsBalance + deltaCoins),
+            updatedAt: new Date().toISOString(),
+          },
+        },
+      };
+    });
+    showToast(`Adjusted wallet by ${deltaCoins > 0 ? `+${deltaCoins}` : deltaCoins} coins.`, 'green');
+  };
+
+  const adminToggleMediaLock = (creatorId: string, mediaId: string) => {
+    setState((prev) => ({
+      ...prev,
+      creators: prev.creators.map((c) =>
+        c.id !== creatorId
+          ? c
+          : {
+              ...c,
+              photos: c.photos.map((m) =>
+                m.id === mediaId
+                  ? { ...m, locked: !m.locked, requiredTier: !m.locked ? (m.requiredTier ?? 'premium') : undefined }
+                  : m
+              ),
+            }
+      ),
+    }));
+    showToast('Photo visibility updated.', 'pink');
+  };
+
+  const adminDeleteMedia = (creatorId: string, mediaId: string) => {
+    setState((prev) => ({
+      ...prev,
+      creators: prev.creators.map((c) =>
+        c.id !== creatorId ? c : { ...c, photos: c.photos.filter((m) => m.id !== mediaId) }
+      ),
+    }));
+    showToast('Media removed.', 'red');
+  };
+
   const adminUpsertPlan = (plan: Plan, isNew = false) => {
     setState((prev) => {
       const exists = prev.plans.some((p) => p.id === plan.id);
@@ -1781,6 +1881,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         adminDeleteReport,
         adminUpsertBlock,
         adminDeleteBlock,
+        adminUpdateCommissionRates,
+        adminRefundPayout,
+        adminAdjustUserCoins,
+        adminToggleMediaLock,
+        adminDeleteMedia,
         resetDemoData,
       }}
     >

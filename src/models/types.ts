@@ -350,6 +350,14 @@ export interface MenuItemConfig {
   route: string;
 }
 
+export interface CommissionRates {
+  video_call: number;
+  voice_call: number;
+  paid_chat: number;
+  live_stream: number;
+  fan_gifts: number;
+}
+
 export type AppScreen =
   | 'join'
   | 'login'

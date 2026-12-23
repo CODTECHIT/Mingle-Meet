@@ -1,0 +1,421 @@
+import React, { useMemo, useState } from 'react';
+import {
+  Check,
+  Coins,
+  Image as ImageIcon,
+  Lock,
+  Percent,
+  Search,
+  Trash2,
+  TrendingUp,
+  Unlock,
+  Wallet,
+} from 'lucide-react';
+import { useApp } from '../context/AppContext';
+import { CommissionRates } from '../models/types';
+import { Avatar, Badge, ConfirmDialog, fmtInr } from './ui';
+
+const RATE_LABELS: { key: keyof CommissionRates; label: string; color: string }[] = [
+  { key: 'video_call', label: 'Video Calls', color: '#FF1469' },
+  { key: 'voice_call', label: 'Voice Calls', color: '#FFC928' },
+  { key: 'paid_chat', label: 'Paid Chats', color: '#B45CFF' },
+  { key: 'live_stream', label: 'Live Streams', color: '#22C55E' },
+  { key: 'fan_gifts', label: 'Fan Gifts', color: '#1EA7FF' },
+];
+
+export const FinancesPage: React.FC = () => {
+  const { state, adminUpdateCommissionRates } = useApp();
+  const [draft, setDraft] = useState<CommissionRates>(() => ({ ...state.commissionRates }));
+
+  const summary = useMemo(() => {
+    const memberSpend = state.memberTransactions
+      .filter((t) => t.category === 'coin_recharge' || t.category === 'subscription')
+      .reduce((s, t) => s + t.amountInr, 0);
+
+    const creditTxs = state.creatorTransactions.filter((t) => t.direction === 'credit');
+    let grossCreatorEarnings = 0;
+    let totalCommission = 0;
+
+    const byCategory: Record<keyof CommissionRates, { gross: number; commission: number }> = {
+      video_call: { gross: 0, commission: 0 },
+      voice_call: { gross: 0, commission: 0 },
+      paid_chat: { gross: 0, commission: 0 },
+      live_stream: { gross: 0, commission: 0 },
+      fan_gifts: { gross: 0, commission: 0 },
+    };
+
+    creditTxs.forEach((t) => {
+      grossCreatorEarnings += t.amountInr;
+      const key = t.category as keyof CommissionRates;
+      if (key in byCategory) {
+        const pct = draft[key] ?? 25;
+        const comm = Math.round((t.amountInr * pct) / 100);
+        byCategory[key].gross += t.amountInr;
+        byCategory[key].commission += comm;
+        totalCommission += comm;
+      }
+    });
+
+    const completedPayouts = state.payouts
+      .filter((p) => p.status === 'completed')
+      .reduce((s, p) => s + p.amountInr, 0);
+    const pendingPayouts = state.payouts
+      .filter((p) => p.status === 'processing')
+      .reduce((s, p) => s + p.amountInr, 0);
+
+    const netCreatorEarnings = Math.max(0, grossCreatorEarnings - totalCommission);
+    const netPayable = Math.max(0, netCreatorEarnings - completedPayouts);
+
+    const creatorRows = state.creators.map((c) => {
+      const myTxs = creditTxs.filter(
+        (t) => t.userId === c.userId || t.userId === c.id
+      );
+      const gross = myTxs.reduce((s, t) => s + t.amountInr, 0);
+      const comm = myTxs.reduce((s, t) => {
+        const key = t.category as keyof CommissionRates;
+        const pct = key in draft ? draft[key] : 25;
+        return s + Math.round((t.amountInr * pct) / 100);
+      }, 0);
+      const net = Math.max(0, gross - comm);
+      const withdrawn = state.payouts
+        .filter(
+          (p) =>
+            p.status === 'completed' &&
+            (p.creatorId === c.userId || p.creatorId === c.id)
+        )
+        .reduce((s, p) => s + p.amountInr, 0);
+      const walletBal = state.wallets[c.userId]?.earningsInrBalance ?? Math.max(0, net - withdrawn);
+      return {
+        creator: c,
+        gross,
+        comm,
+        net,
+        withdrawn,
+        walletBal,
+      };
+    });
+
+    return {
+      memberSpend,
+      grossCreatorEarnings,
+      totalCommission,
+      netPayable,
+      completedPayouts,
+      pendingPayouts,
+      byCategory,
+      creatorRows,
+    };
+  }, [state.memberTransactions, state.creatorTransactions, state.payouts, state.creators, state.wallets, draft]);
+
+  const saveRates = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned: CommissionRates = {
+      video_call: Math.min(80, Math.max(0, Number(draft.video_call) || 0)),
+      voice_call: Math.min(80, Math.max(0, Number(draft.voice_call) || 0)),
+      paid_chat: Math.min(80, Math.max(0, Number(draft.paid_chat) || 0)),
+      live_stream: Math.min(80, Math.max(0, Number(draft.live_stream) || 0)),
+      fan_gifts: Math.min(80, Math.max(0, Number(draft.fan_gifts) || 0)),
+    };
+    setDraft(cleaned);
+    adminUpdateCommissionRates(cleaned);
+  };
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-extrabold text-white">Finances &amp; Female Commissions</h2>
+        <p className="text-sm text-slate-400 mt-1">
+          Set the commission % charged to female creators and track platform profit vs. creator payouts.
+        </p>
+      </div>
+
+      {/* Top 4 Financial KPIs */}
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
+        <div className="rounded-2xl border border-white/10 bg-[#120818] p-5">
+          <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-white mb-3">
+            <Wallet size={20} />
+          </div>
+          <div className="text-2xl font-extrabold text-white">{fmtInr(summary.memberSpend)}</div>
+          <div className="text-sm text-slate-300 font-medium">Gross Member Spend</div>
+          <div className="text-xs text-slate-500 mt-0.5">Coin packs &amp; subscriptions</div>
+        </div>
+
+        <div className="rounded-2xl border border-white/10 bg-[#120818] p-5">
+          <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-pink-500 to-rose-600 flex items-center justify-center text-white mb-3">
+            <Coins size={20} />
+          </div>
+          <div className="text-2xl font-extrabold text-white">{fmtInr(summary.grossCreatorEarnings)}</div>
+          <div className="text-sm text-slate-300 font-medium">Gross Female Earnings</div>
+          <div className="text-xs text-slate-500 mt-0.5">Before platform commission</div>
+        </div>
+
+        <div className="rounded-2xl border border-emerald-500/30 bg-[#0D1A14] p-5">
+          <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white mb-3">
+            <TrendingUp size={20} />
+          </div>
+          <div className="text-2xl font-extrabold text-emerald-300">{fmtInr(summary.totalCommission)}</div>
+          <div className="text-sm text-white font-medium">Platform Commission Earned</div>
+          <div className="text-xs text-emerald-400/80 mt-0.5">Charged to female creators</div>
+        </div>
+
+        <div className="rounded-2xl border border-white/10 bg-[#120818] p-5">
+          <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center text-white mb-3">
+            <Percent size={20} />
+          </div>
+          <div className="text-2xl font-extrabold text-white">{fmtInr(summary.netPayable)}</div>
+          <div className="text-sm text-slate-300 font-medium">Net Payable to Females</div>
+          <div className="text-xs text-slate-500 mt-0.5">
+            {fmtInr(summary.pendingPayouts)} pending withdrawal
+          </div>
+        </div>
+      </div>
+
+      {/* Commission Settings + Category Breakdown */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+        <form onSubmit={saveRates} className="rounded-2xl border border-white/10 bg-[#120818] p-5 space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-base font-bold text-white">Commission Rates (% Charged to Females)</h3>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Adjust the percentage deducted from each earning category.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {RATE_LABELS.map((item) => (
+              <div
+                key={item.key}
+                className="flex items-center justify-between gap-3 rounded-xl bg-[#0B0610] border border-white/10 px-3.5 py-2.5"
+              >
+                <div className="flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-full" style={{ background: item.color }} />
+                  <span className="text-sm text-slate-200 font-medium">{item.label}</span>
+                </div>
+                <div className="flex items-center gap-1">
+                  <input
+                    type="number"
+                    min={0}
+                    max={80}
+                    value={draft[item.key]}
+                    onChange={(e) =>
+                      setDraft((prev) => ({
+                        ...prev,
+                        [item.key]: Math.min(80, Math.max(0, Number(e.target.value) || 0)),
+                      }))
+                    }
+                    className="w-16 rounded-lg bg-[#1A0D24] border border-white/15 px-2 py-1 text-right text-sm font-bold text-amber-300 focus:outline-none focus:border-pink-400"
+                  />
+                  <span className="text-xs text-slate-400 font-semibold">%</span>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <button
+            type="submit"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-pink-500 to-rose-600 hover:opacity-90 cursor-pointer"
+          >
+            <Check size={16} /> Save Commission Rates
+          </button>
+        </form>
+
+        <div className="rounded-2xl border border-white/10 bg-[#120818] p-5">
+          <h3 className="text-base font-bold text-white mb-4">Commission Earned by Category</h3>
+          <div className="space-y-3">
+            {RATE_LABELS.map((item) => {
+              const row = summary.byCategory[item.key];
+              const pct = draft[item.key];
+              return (
+                <div key={item.key} className="rounded-xl bg-white/[0.03] px-3.5 py-2.5 flex items-center justify-between">
+                  <div>
+                    <div className="text-sm font-semibold text-white">{item.label}</div>
+                    <div className="text-xs text-slate-400">
+                      Gross: {fmtInr(row.gross)} · Rate: {pct}%
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-sm font-extrabold text-emerald-300">
+                      +{fmtInr(row.commission)}
+                    </div>
+                    <div className="text-[11px] text-slate-500">Platform fee</div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* Per-Creator Commission Breakdown */}
+      <div className="rounded-2xl border border-white/10 bg-[#120818] overflow-hidden">
+        <div className="px-5 py-4 border-b border-white/10">
+          <h3 className="text-base font-bold text-white">Female Creator Commission &amp; Payout Breakdown</h3>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left">
+            <thead>
+              <tr className="bg-white/[0.03] border-b border-white/10">
+                <th className="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">Creator</th>
+                <th className="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">Gross Earned</th>
+                <th className="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">Commission</th>
+                <th className="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">Net Earned</th>
+                <th className="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">Withdrawn</th>
+                <th className="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">Wallet Balance</th>
+              </tr>
+            </thead>
+            <tbody>
+              {summary.creatorRows.map((r) => (
+                <tr key={r.creator.id} className="border-b border-white/5 last:border-0 hover:bg-white/[0.03]">
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-3">
+                      <Avatar src={r.creator.avatar} name={r.creator.name} />
+                      <div>
+                        <div className="text-sm font-semibold text-white">{r.creator.name}</div>
+                        <div className="text-xs text-slate-400">@{r.creator.handle}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="px-4 py-3 text-sm text-slate-200 font-semibold">{fmtInr(r.gross)}</td>
+                  <td className="px-4 py-3 text-sm text-emerald-300 font-bold">-{fmtInr(r.comm)}</td>
+                  <td className="px-4 py-3 text-sm text-white font-semibold">{fmtInr(r.net)}</td>
+                  <td className="px-4 py-3 text-sm text-slate-300">{fmtInr(r.withdrawn)}</td>
+                  <td className="px-4 py-3 text-sm text-amber-300 font-bold">{fmtInr(r.walletBal)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export const MediaModerationPage: React.FC = () => {
+  const { state, adminToggleMediaLock, adminDeleteMedia } = useApp();
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<'all' | 'locked' | 'public'>('all');
+  const [deleting, setDeleting] = useState<{ creatorId: string; mediaId: string } | null>(null);
+
+  const items = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return state.creators
+      .flatMap((c) => c.photos.map((m) => ({ creator: c, media: m })))
+      .filter(({ creator, media }) => {
+        if (filter === 'locked' && !media.locked) return false;
+        if (filter === 'public' && media.locked) return false;
+        if (!q) return true;
+        return (
+          creator.name.toLowerCase().includes(q) ||
+          (media.caption ?? '').toLowerCase().includes(q)
+        );
+      });
+  }, [state.creators, query, filter]);
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <h2 className="text-2xl font-extrabold text-white flex items-center gap-2">
+          <ImageIcon size={22} className="text-pink-400" /> Media &amp; Member Posts
+        </h2>
+        <p className="text-sm text-slate-400 mt-1">
+          Review uploaded creator photos, manage VIP locks, or remove inappropriate posts.
+        </p>
+      </div>
+
+      <div className="flex flex-col sm:flex-row gap-3">
+        <div className="relative flex-1">
+          <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search by creator name or caption…"
+            className="w-full rounded-xl bg-[#0B0610] border border-white/10 pl-10 pr-3 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-pink-400/70"
+          />
+        </div>
+        <div className="flex items-center gap-2">
+          {(['all', 'locked', 'public'] as const).map((f) => (
+            <button
+              key={f}
+              type="button"
+              onClick={() => setFilter(f)}
+              className={`px-3.5 py-2 rounded-full text-xs font-semibold capitalize border cursor-pointer ${
+                filter === f
+                  ? 'bg-pink-500 text-white border-pink-400'
+                  : 'bg-white/5 text-slate-300 border-white/10 hover:bg-white/10'
+              }`}
+            >
+              {f === 'locked' ? 'VIP Locked' : f}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {items.length === 0 ? (
+        <div className="rounded-2xl border border-white/10 bg-[#120818] py-14 text-center text-sm text-slate-400">
+          No media items match this filter.
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          {items.map(({ creator, media }) => (
+            <div
+              key={media.id}
+              className="rounded-2xl border border-white/10 bg-[#120818] overflow-hidden flex flex-col"
+            >
+              <div className="relative h-56 bg-[#0B0610]">
+                <img
+                  src={media.url}
+                  alt={media.caption || creator.name}
+                  className="w-full h-full object-cover object-top"
+                />
+                <div className="absolute top-2.5 left-2.5">
+                  <Badge
+                    value={media.locked ? `VIP (${media.requiredTier ?? 'premium'})` : 'Public'}
+                    tone={media.locked ? 'pink' : 'green'}
+                  />
+                </div>
+              </div>
+              <div className="p-3.5 flex-1 flex flex-col justify-between gap-3">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <Avatar src={creator.avatar} name={creator.name} size={26} />
+                    <span className="text-sm font-bold text-white truncate">{creator.name}</span>
+                  </div>
+                  {media.caption ? (
+                    <p className="text-xs text-slate-400 mt-1.5 line-clamp-2">{media.caption}</p>
+                  ) : null}
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => adminToggleMediaLock(creator.id, media.id)}
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/10 text-amber-300 border border-white/10 cursor-pointer"
+                  >
+                    {media.locked ? <Unlock size={13} /> : <Lock size={13} />}
+                    {media.locked ? 'Make Public' : 'Lock VIP'}
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Delete photo"
+                    onClick={() => setDeleting({ creatorId: creator.id, mediaId: media.id })}
+                    className="p-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 cursor-pointer"
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {deleting ? (
+        <ConfirmDialog
+          message="This removes the photo from the creator's gallery and Member Posts."
+          onConfirm={() => adminDeleteMedia(deleting.creatorId, deleting.mediaId)}
+          onClose={() => setDeleting(null)}
+        />
+      ) : null}
+    </div>
+  );
+};

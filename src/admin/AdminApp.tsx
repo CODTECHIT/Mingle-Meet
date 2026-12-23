@@ -8,10 +8,12 @@ import {
   EyeOff,
   Flag,
   Gift as GiftIcon,
+  Image as ImageIcon,
   LayoutDashboard,
   Lock,
   LogOut,
   Menu,
+  Percent,
   Radio,
   Receipt,
   RefreshCw,
@@ -24,6 +26,7 @@ import {
 } from 'lucide-react';
 import { AppProvider, useApp } from '../context/AppContext';
 import { MINGLE_ASSETS } from '../theme/theme';
+import { FinancesPage, MediaModerationPage } from './FinancesAndMedia';
 import {
   Avatar,
   Badge,
@@ -148,15 +151,17 @@ const LoginScreen: React.FC<{ onLogin: () => void }> = ({ onLogin }) => {
 
 type SectionId =
   | 'dashboard'
-  | 'users'
+  | 'males'
   | 'creators'
   | 'verifications'
-  | 'live'
-  | 'bookings'
-  | 'transactions'
+  | 'finances'
   | 'payouts'
+  | 'transactions'
   | 'plans'
   | 'gifts'
+  | 'live'
+  | 'bookings'
+  | 'media'
   | 'reports'
   | 'blocks'
   | 'settings';
@@ -167,27 +172,29 @@ const NAV: { group: string; items: { id: SectionId; label: string; icon: React.R
     items: [{ id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard size={18} /> }],
   },
   {
-    group: 'People',
+    group: 'Customers & Creators',
     items: [
-      { id: 'users', label: 'Members & Users', icon: <UsersIcon size={18} /> },
-      { id: 'creators', label: 'Creators', icon: <Sparkles size={18} /> },
+      { id: 'males', label: 'Male Customers', icon: <UsersIcon size={18} /> },
+      { id: 'creators', label: 'Female Creators', icon: <Sparkles size={18} /> },
       { id: 'verifications', label: '18+ Verification', icon: <ShieldCheck size={18} /> },
     ],
   },
   {
-    group: 'Activity',
+    group: 'Money & Commissions',
     items: [
-      { id: 'live', label: 'Live Streams', icon: <Radio size={18} /> },
-      { id: 'bookings', label: 'Bookings', icon: <CalendarCheck size={18} /> },
+      { id: 'finances', label: 'Finances & Commissions', icon: <Percent size={18} /> },
+      { id: 'payouts', label: 'Withdrawals', icon: <Wallet size={18} /> },
+      { id: 'transactions', label: 'Transactions', icon: <Receipt size={18} /> },
+      { id: 'plans', label: 'Plans', icon: <Crown size={18} /> },
+      { id: 'gifts', label: 'Gifts', icon: <GiftIcon size={18} /> },
     ],
   },
   {
-    group: 'Money',
+    group: 'Activity & Content',
     items: [
-      { id: 'transactions', label: 'Transactions', icon: <Receipt size={18} /> },
-      { id: 'payouts', label: 'Payouts', icon: <Wallet size={18} /> },
-      { id: 'plans', label: 'Plans', icon: <Crown size={18} /> },
-      { id: 'gifts', label: 'Gifts', icon: <GiftIcon size={18} /> },
+      { id: 'live', label: 'Live Streams', icon: <Radio size={18} /> },
+      { id: 'bookings', label: 'Bookings', icon: <CalendarCheck size={18} /> },
+      { id: 'media', label: 'Media & Posts', icon: <ImageIcon size={18} /> },
     ],
   },
   {
@@ -272,10 +279,13 @@ const Dashboard: React.FC<{ go: (s: SectionId) => void }> = ({ go }) => {
       .reduce((sum, t) => sum + t.amountInr, 0);
 
     const byCategory: Record<string, number> = {};
+    let commissionEarned = 0;
     state.creatorTransactions
       .filter((t) => t.direction === 'credit' && CATEGORY_LABEL[t.category])
       .forEach((t) => {
         byCategory[t.category] = (byCategory[t.category] ?? 0) + t.amountInr;
+        const pct = (state.commissionRates as unknown as Record<string, number>)[t.category] ?? 25;
+        commissionEarned += Math.round((t.amountInr * pct) / 100);
       });
 
     const byPlan: Record<string, number> = {};
@@ -296,6 +306,7 @@ const Dashboard: React.FC<{ go: (s: SectionId) => void }> = ({ go }) => {
       liveNow,
       revenue,
       creatorEarnings,
+      commissionEarned,
       byCategory,
       byPlan,
       recent,
@@ -323,10 +334,10 @@ const Dashboard: React.FC<{ go: (s: SectionId) => void }> = ({ go }) => {
         <StatCard
           label="Total users"
           value={data.users.length}
-          hint={`${state.creators.length} creator profiles`}
+          hint={`${state.creators.length} female creators`}
           accent="linear-gradient(135deg,#FF3D8B,#C8004F)"
           icon={<UsersIcon size={20} />}
-          onClick={() => go('users')}
+          onClick={() => go('males')}
         />
         <StatCard
           label="Live right now"
@@ -345,12 +356,12 @@ const Dashboard: React.FC<{ go: (s: SectionId) => void }> = ({ go }) => {
           onClick={() => go('transactions')}
         />
         <StatCard
-          label="Creator earnings"
-          value={fmtInr(data.creatorEarnings)}
-          hint="Total credited to creators"
-          accent="linear-gradient(135deg,#B45CFF,#6D28D9)"
-          icon={<Sparkles size={20} />}
-          onClick={() => go('transactions')}
+          label="Commission earned"
+          value={fmtInr(data.commissionEarned)}
+          hint={`From ${fmtInr(data.creatorEarnings)} female earnings`}
+          accent="linear-gradient(135deg,#10B981,#047857)"
+          icon={<Percent size={20} />}
+          onClick={() => go('finances')}
         />
       </div>
 
@@ -537,18 +548,33 @@ const useSections = (): Partial<Record<SectionId, SectionConfig>> => {
   const stamp = () => Date.now().toString(36);
 
   return {
-    users: {
-      title: 'Members & Users',
-      subtitle: 'Everyone registered on Mingle. Edit profiles, change plans or remove accounts.',
-      rows: state.registeredUsers,
+    males: {
+      title: 'Male Customers',
+      subtitle: 'Manage male members, coin wallets, subscription plans, and total spend.',
+      rows: state.registeredUsers.filter((u) => u.role === 'male'),
       getId: (r) => r.id,
       search: (r) => `${r.fullName} ${r.handle} ${r.email} ${r.city}`,
-      filterBy: (r) => r.role,
+      filterBy: (r) => r.planTier,
       cols: [
-        { label: 'User', render: (r) => <PersonCell avatar={r.avatar} name={r.fullName} sub={`@${r.handle}`} /> },
+        { label: 'Customer', render: (r) => <PersonCell avatar={r.avatar} name={r.fullName} sub={`@${r.handle}`} /> },
         { label: 'Email', render: (r) => <span className="text-slate-300">{r.email}</span> },
-        { label: 'Role', render: (r) => <Badge value={r.role} tone={r.role === 'female' ? 'pink' : 'blue'} /> },
-        { label: 'City', render: (r) => r.city || '—' },
+        {
+          label: 'Coins',
+          render: (r) => (
+            <span className="font-bold text-amber-300">
+              {(state.wallets[r.id]?.coinsBalance ?? 0).toLocaleString('en-IN')}
+            </span>
+          ),
+        },
+        {
+          label: 'Total Spent',
+          render: (r) => {
+            const spent = state.memberTransactions
+              .filter((t) => t.userId === r.id && (t.category === 'coin_recharge' || t.category === 'subscription'))
+              .reduce((s, t) => s + t.amountInr, 0);
+            return <span className="font-semibold text-white">{fmtInr(spent)}</span>;
+          },
+        },
         { label: 'Plan', render: (r) => <Badge value={r.planTier} tone={r.planTier === 'free' ? 'gray' : 'gold'} /> },
         { label: 'KYC', render: (r) => <Badge value={r.verificationStatus} /> },
         { label: 'Joined', render: (r) => fmtDate(r.createdAt) },
@@ -558,6 +584,13 @@ const useSections = (): Partial<Record<SectionId, SectionConfig>> => {
         verificationStatus: ['pending', 'verified', 'rejected'],
         planTier: ['free', 'basic', 'premium', 'diamond'],
       },
+      quick: [
+        {
+          label: '+500 Coins',
+          tone: 'gold',
+          run: (r) => app.adminAdjustUserCoins(r.id, 500),
+        },
+      ],
       template: () => ({
         id: `u_${stamp()}`,
         role: 'male',
@@ -578,14 +611,14 @@ const useSections = (): Partial<Record<SectionId, SectionConfig>> => {
         likesCount: 0,
         createdAt: new Date().toISOString(),
       }),
-      addLabel: 'Add user',
+      addLabel: 'Add male customer',
       onSave: (r, isNew) => app.adminUpsertUser(clean(r) as never, isNew),
       onDelete: (r) => app.adminDeleteUser(r.id),
     },
 
     creators: {
-      title: 'Creators',
-      subtitle: 'Creator discovery profiles, call rates and online presence.',
+      title: 'Female Creators',
+      subtitle: 'Creator profiles, call rates, gross earnings, and platform commission.',
       rows: state.creators,
       getId: (r) => r.id,
       search: (r) => `${r.name} ${r.handle} ${r.city}`,
@@ -593,10 +626,24 @@ const useSections = (): Partial<Record<SectionId, SectionConfig>> => {
       cols: [
         { label: 'Creator', render: (r) => <PersonCell avatar={r.avatar} name={r.name} sub={`@${r.handle}`} /> },
         { label: 'Status', render: (r) => <Badge value={r.status} /> },
-        { label: 'City', render: (r) => r.city || '—' },
-        { label: 'Rating', render: (r) => `⭐ ${r.rating} (${r.ratingsCount})` },
-        { label: 'Video / min', render: (r) => `${r.videoCallCoinsPerMin} coins` },
-        { label: 'Voice / min', render: (r) => `${r.voiceCallCoinsPerMin} coins` },
+        { label: 'Video / Voice', render: (r) => `${r.videoCallCoinsPerMin} / ${r.voiceCallCoinsPerMin} coins` },
+        {
+          label: 'Gross Earned',
+          render: (r) => {
+            const gross = state.creatorTransactions
+              .filter((t) => t.direction === 'credit' && (t.userId === r.userId || t.userId === r.id))
+              .reduce((s, t) => s + t.amountInr, 0);
+            return <span className="font-semibold text-white">{fmtInr(gross)}</span>;
+          },
+        },
+        {
+          label: 'Wallet',
+          render: (r) => (
+            <span className="font-bold text-amber-300">
+              {fmtInr(state.wallets[r.userId]?.earningsInrBalance ?? 0)}
+            </span>
+          ),
+        },
         { label: 'Verified', render: (r) => <Badge value={r.verified ? 'verified' : 'pending'} /> },
       ],
       selects: { status: ['online', 'live', 'busy', 'offline', 'new'] },
@@ -757,24 +804,47 @@ const useSections = (): Partial<Record<SectionId, SectionConfig>> => {
     },
 
     payouts: {
-      title: 'Payouts',
-      subtitle: 'Creator withdrawal requests. Mark each one as paid or failed.',
+      title: 'Withdrawals & Payouts',
+      subtitle: 'Review creator withdrawal requests, verify wallet balance, and approve or refund.',
       rows: state.payouts,
       getId: (r) => r.id,
       search: (r) => `${r.creatorId} ${r.destination} ${r.method}`,
       filterBy: (r) => r.status,
       cols: [
         { label: 'Date', render: (r) => r.dateLabel || fmtDate(r.createdAt) },
-        { label: 'Creator', render: (r) => state.creators.find((c) => c.id === r.creatorId || c.userId === r.creatorId)?.name ?? r.creatorId },
-        { label: 'Amount', render: (r) => <span className="font-bold">{fmtInr(r.amountInr)}</span> },
-        { label: 'Method', render: (r) => r.method },
+        {
+          label: 'Creator',
+          render: (r) => {
+            const creator = state.creators.find((c) => c.id === r.creatorId || c.userId === r.creatorId);
+            return <PersonCell avatar={creator?.avatar} name={creator?.name ?? r.creatorId} sub={r.method} />;
+          },
+        },
+        { label: 'Requested', render: (r) => <span className="font-bold text-white">{fmtInr(r.amountInr)}</span> },
+        {
+          label: 'Wallet Bal',
+          render: (r) => {
+            const creator = state.creators.find((c) => c.id === r.creatorId || c.userId === r.creatorId);
+            const bal = state.wallets[r.creatorId]?.earningsInrBalance ?? state.wallets[creator?.userId ?? '']?.earningsInrBalance ?? 0;
+            return <span className="text-amber-300 font-semibold">{fmtInr(bal)}</span>;
+          },
+        },
         { label: 'Destination', render: (r) => <span className="text-slate-300">{r.destination}</span> },
         { label: 'Status', render: (r) => <Badge value={r.status} /> },
       ],
       selects: { status: ['processing', 'completed', 'failed'], method: ['UPI', 'Bank Transfer'] },
       quick: [
-        { label: 'Mark paid', tone: 'green', show: (r) => r.status === 'processing', run: (r) => app.adminUpsertPayout({ ...clean(r), status: 'completed' } as never) },
-        { label: 'Fail', tone: 'red', show: (r) => r.status === 'processing', run: (r) => app.adminUpsertPayout({ ...clean(r), status: 'failed' } as never) },
+        {
+          label: 'Approve & Pay',
+          tone: 'green',
+          show: (r) => r.status === 'processing',
+          run: (r) => app.adminUpsertPayout({ ...clean(r), status: 'completed' } as never),
+        },
+        {
+          label: 'Reject & Refund',
+          tone: 'red',
+          show: (r) => r.status === 'processing',
+          run: (r) => app.adminRefundPayout(r.id),
+        },
       ],
       onSave: (r, isNew) => app.adminUpsertPayout(clean(r) as never, isNew),
       onDelete: (r) => app.adminDeletePayout(r.id),
@@ -987,6 +1057,8 @@ const Console: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
 
         <main className="px-4 sm:px-8 py-6 pb-16 max-w-[1400px]">
           {section === 'dashboard' ? <Dashboard go={go} /> : null}
+          {section === 'finances' ? <FinancesPage /> : null}
+          {section === 'media' ? <MediaModerationPage /> : null}
           {section === 'settings' ? <SettingsPage /> : null}
           {config ? <DataSection key={section} config={config} /> : null}
         </main>

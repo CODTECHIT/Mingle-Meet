@@ -16,6 +16,7 @@ import {
   Block,
   Booking,
   CoinPack,
+  CommissionRates,
   Conversation,
   FemaleProfile,
   Gift,
@@ -76,7 +77,16 @@ export interface PersistedAppState {
   blocks: Block[];
   plans: Plan[];
   gifts: Gift[];
+  commissionRates: CommissionRates;
 }
+
+export const DEFAULT_COMMISSION_RATES: CommissionRates = {
+  video_call: 25,
+  voice_call: 20,
+  paid_chat: 20,
+  live_stream: 25,
+  fan_gifts: 30,
+};
 
 const STORAGE_KEY = 'mingle_app_state_v2';
 
@@ -808,6 +818,7 @@ export function buildInitialState(): PersistedAppState {
     },
     likedCreatorIds: ['c_ananya', 'c_priya'],
     followedCreatorIds: ['c_ananya', 'c_divya', 'c_ishita'],
+    commissionRates: { ...DEFAULT_COMMISSION_RATES },
     maleConversations: mapConversations(activitySeed.maleConversations),
     femaleConversations: mapConversations(activitySeed.femaleConversations),
     creatorTransactions: activitySeed.creatorTransactions as Transaction[],
@@ -908,6 +919,10 @@ export const MingleRepository = {
         topFans: parsed.topFans?.length ? parsed.topFans : fallback.topFans,
         plans: parsed.plans?.length ? parsed.plans : fallback.plans,
         gifts: parsed.gifts?.length ? parsed.gifts : fallback.gifts,
+        commissionRates: {
+          ...DEFAULT_COMMISSION_RATES,
+          ...(parsed.commissionRates ?? {}),
+        },
       };
     } catch {
       return buildInitialState();
