@@ -58,11 +58,11 @@ export const FemaleHomeScreen: React.FC = () => {
 
   return (
     <div className="px-2.5 pt-2 pb-4 space-y-2.5">
-      {/* Creator Profile Header Card (Screenshot 9) */}
-      <div className="mingle-panel-pink light-streak-top rounded-[18px] p-3">
+      {/* Creator Profile Header Card */}
+      <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-[20px] p-3">
         <div className="flex items-start gap-3">
           <div className="relative shrink-0">
-            <div className="w-20 h-20 rounded-full p-[2px] bg-gradient-to-tr from-[#FFC928] via-[#FF3D8B] to-[#FF1469] shadow-[0_0_16px_rgba(255,20,105,0.55)]">
+            <div className="w-[88px] h-[88px] rounded-full p-[2.5px] bg-gradient-to-tr from-[#FFC928] via-[#FF6B35] to-[#FF1469] shadow-[0_0_24px_rgba(255,20,105,0.65)]">
               <SafeImage
                 src={user.avatar}
                 alt={user.fullName}
@@ -75,73 +75,73 @@ export const FemaleHomeScreen: React.FC = () => {
             <div className="flex items-start justify-between gap-1">
               <div className="min-w-0">
                 <div className="flex items-center gap-1">
-                  <h1 className="text-base font-bold text-white truncate">{user.fullName}</h1>
+                  <h1 className="text-[17px] font-bold text-white truncate">{user.fullName}</h1>
                   {user.verified && <VerifiedTick size="xs" />}
                 </div>
                 <p className="text-[11px] text-[#D9C9D0]">{user.handle}</p>
               </div>
-              <div className="flex items-center gap-1 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => navigate('creator_studio')}
-                  className="inline-flex items-center gap-1 rounded-full bg-[#2B1906] border border-[#FFC928]/80 px-2.5 py-1 text-[10px] font-semibold text-[#FFE36B] cursor-pointer"
-                >
-                  <Coins size={10} /> Rates &amp; Gallery
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigate('edit_profile')}
-                  className="inline-flex items-center gap-1 rounded-full bg-[#240614] border border-[#FF3D8B]/70 px-2.5 py-1 text-[10px] font-semibold text-white cursor-pointer"
-                >
-                  <Edit2 size={10} /> Edit
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => navigate('edit_profile')}
+                className="inline-flex items-center gap-1 rounded-full bg-[#240614] border border-[#FF3D8B]/75 px-2.5 py-1 text-[10px] font-semibold text-white shrink-0 cursor-pointer shadow-[0_0_10px_rgba(255,20,105,0.25)]"
+              >
+                <Edit2 size={10} /> Edit Profile
+              </button>
             </div>
 
             {/* Live Host, Verified, Online Toggle */}
             <div className="flex items-center flex-wrap gap-1.5 mt-1.5">
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#3A0A20] border border-[#FF3D8B]/75 px-2 py-0.5 text-[9.5px] font-semibold text-white">
+              <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-[#4A0828] to-[#290516] border border-[#FF3D8B]/80 px-2 py-0.5 text-[9.5px] font-semibold text-white shadow-[0_0_8px_rgba(255,20,105,0.35)]">
                 <Video size={10} className="text-[#FF4D97]" /> Live Host
               </span>
               <button
                 type="button"
                 onClick={() => navigate('verification_status')}
-                className="inline-flex items-center gap-1 rounded-full bg-[#2B1906] border border-[#FFC928]/80 px-2 py-0.5 text-[9.5px] font-semibold text-[#FFE36B] cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-full bg-[#2B1906] border border-[#FFC928]/85 px-2 py-0.5 text-[9.5px] font-semibold text-[#FFE36B] cursor-pointer"
               >
                 <ShieldCheck size={10} /> {user.verified ? 'Verified' : 'Pending KYC'}
               </button>
               <button
                 type="button"
                 onClick={toggleCreatorOnline}
-                className={`ml-auto inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-semibold border cursor-pointer transition-colors ${
+                className={`ml-auto inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold border cursor-pointer transition-colors ${
                   state.creatorOnline
-                    ? 'bg-[#0F331C] border-[#22C55E] text-white'
+                    ? 'bg-gradient-to-r from-[#16A34A] to-[#15803D] border-[#4ADE80]/80 text-white shadow-[0_0_10px_rgba(34,197,94,0.6)]'
                     : 'bg-[#260D14] border-[#8A1A4C] text-[#D9C9D0]'
                 }`}
               >
                 <span
                   className={`w-2 h-2 rounded-full ${
-                    state.creatorOnline ? 'bg-[#22C55E]' : 'bg-[#8A1A4C]'
+                    state.creatorOnline ? 'bg-[#86EFAC]' : 'bg-[#8A1A4C]'
                   }`}
                 />
                 {state.creatorOnline ? 'Online' : 'Offline'}
               </button>
             </div>
 
-            {/* Stars Rating */}
-            <div className="flex items-center gap-1 mt-1.5">
-              {[1, 2, 3, 4, 5].map((n) => (
-                <Star key={n} size={12} className="text-[#FFC928]" fill="#FFC928" />
-              ))}
-              <span className="text-[11px] font-semibold text-white ml-1 tabular-nums">
-                4.9 (12.8K)
-              </span>
+            {/* Stars Rating + Rates & Gallery quick pill */}
+            <div className="flex items-center justify-between gap-1 mt-1.5">
+              <div className="flex items-center gap-0.5">
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <Star key={n} size={11} className="text-[#FFC928]" fill="#FFC928" />
+                ))}
+                <span className="text-[11px] font-semibold text-white ml-1 tabular-nums">
+                  4.9 (12.8K)
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => navigate('creator_studio')}
+                className="inline-flex items-center gap-1 rounded-full bg-[#2B1906] border border-[#FFC928]/80 px-2 py-0.5 text-[9.5px] font-semibold text-[#FFE36B] cursor-pointer shrink-0"
+              >
+                <Coins size={9} /> Rates &amp; Gallery
+              </button>
             </div>
           </div>
         </div>
 
         {/* Followers / Following / Likes Bar */}
-        <div className="grid grid-cols-3 divide-x divide-[#8A1A4C]/55 rounded-xl bg-[#14030B] border border-[#8A1A4C]/50 py-2 mt-2.5 text-center">
+        <div className="grid grid-cols-3 divide-x divide-[#FF2D7A]/40 rounded-xl bg-[#14030B]/90 border border-[#FF2D7A]/45 light-streak-top py-2 mt-2.5 text-center">
           <div>
             <p className="text-sm font-bold text-white tabular-nums">
               {formatCompact(user.followersCount)}
@@ -164,15 +164,15 @@ export const FemaleHomeScreen: React.FC = () => {
       </div>
 
       {/* Total Earnings + Withdraw + 4 Period Tiles */}
-      <div className="mingle-panel-pink light-streak-top rounded-[18px] p-3 space-y-2.5">
+      <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-[20px] p-3 space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <Wallet size={24} className="text-[#FFC928] shrink-0" />
-            <div className="min-w-0">
+            <Wallet size={26} className="text-[#FFC928] shrink-0 drop-shadow-[0_0_8px_rgba(255,201,40,0.55)]" />
+            <div className="min-w-0 flex items-baseline gap-2 flex-wrap">
               <span className="text-xs font-semibold text-white">Total Earnings</span>
-              <p className="text-xl font-extrabold text-[#FFE36B] tabular-nums leading-tight">
+              <span className="text-xl font-extrabold text-[#FFE36B] tabular-nums leading-tight drop-shadow-[0_0_8px_rgba(255,201,40,0.35)]">
                 ₹ {formatInr(summary.allTimeInr)}
-              </p>
+              </span>
             </div>
           </div>
           <button
@@ -186,10 +186,10 @@ export const FemaleHomeScreen: React.FC = () => {
 
         <div className="grid grid-cols-4 gap-1.5">
           {[
-            { id: 'today' as EarningsPeriod, label: 'Today', val: summary.todayInr, icon: Calendar },
-            { id: 'week' as EarningsPeriod, label: 'This Week', val: summary.weekInr, icon: BarChart3 },
-            { id: 'month' as EarningsPeriod, label: 'This Month', val: summary.monthInr, icon: Crown },
-            { id: 'all' as EarningsPeriod, label: 'All Time', val: summary.allTimeInr, icon: Coins },
+            { id: 'today' as EarningsPeriod, label: 'Today', val: summary.todayInr, icon: Calendar, iconCls: 'text-[#FF4D97]' },
+            { id: 'week' as EarningsPeriod, label: 'This Week', val: summary.weekInr, icon: BarChart3, iconCls: 'text-[#FFC928]' },
+            { id: 'month' as EarningsPeriod, label: 'This Month', val: summary.monthInr, icon: Crown, iconCls: 'text-[#FF4D97]' },
+            { id: 'all' as EarningsPeriod, label: 'All Time', val: summary.allTimeInr, icon: Coins, iconCls: 'text-[#FFC928]' },
           ].map((tile) => {
             const Icon = tile.icon;
             const active = period === tile.id;
@@ -198,13 +198,13 @@ export const FemaleHomeScreen: React.FC = () => {
                 key={tile.id}
                 type="button"
                 onClick={() => setPeriod(tile.id)}
-                className={`rounded-xl p-2 text-center border transition-all cursor-pointer ${
+                className={`rounded-xl p-2 text-center border transition-all cursor-pointer light-streak-top ${
                   active
-                    ? 'bg-[#36091F] border-[#FF4D97] shadow-[0_0_12px_rgba(255,20,105,0.45)]'
-                    : 'bg-[#17040D] border-[#8A1A4C]/65'
+                    ? 'bg-[#36091F] border-[#FF4D97] shadow-[0_0_16px_rgba(255,20,105,0.5)]'
+                    : 'bg-[#17040D] border-[#FF2D7A]/45 hover:border-[#FF4D97]/75'
                 }`}
               >
-                <Icon size={15} className="text-[#FFC928] mx-auto mb-1" />
+                <Icon size={16} className={`${tile.iconCls} mx-auto mb-1`} />
                 <p className="text-[9.5px] text-[#D9C9D0] leading-none">{tile.label}</p>
                 <p className="text-[11px] font-bold text-[#FFE36B] tabular-nums mt-1 truncate">
                   ₹ {formatInr(tile.val)}
@@ -218,7 +218,7 @@ export const FemaleHomeScreen: React.FC = () => {
       {/* Earnings Breakdown + Donut Chart Split */}
       <div className="grid grid-cols-12 gap-2">
         {/* Breakdown */}
-        <div className="col-span-7 mingle-panel-pink rounded-2xl p-2.5">
+        <div className="col-span-7 mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-2.5">
           <div className="flex items-center justify-between gap-1 mb-2">
             <h2 className="text-xs font-bold text-white flex items-center gap-1">
               <BarChart3 size={14} className="text-[#FFC928]" /> Earnings Breakdown
@@ -227,7 +227,7 @@ export const FemaleHomeScreen: React.FC = () => {
               aria-label="Select earnings period"
               value={period}
               onChange={(e) => setPeriod(e.target.value as EarningsPeriod)}
-              className="bg-[#240614] border border-[#8A1A4C] rounded-full px-2 py-0.5 text-[9.5px] text-white focus:outline-none"
+              className="bg-[#240614] border border-[#FF2D7A]/60 rounded-full px-2 py-0.5 text-[9.5px] text-white focus:outline-none"
             >
               <option value="today">Today</option>
               <option value="week">This Week</option>
@@ -236,38 +236,40 @@ export const FemaleHomeScreen: React.FC = () => {
             </select>
           </div>
 
-          <div className="divide-y divide-[#8A1A4C]/35">
-            {summary.breakdown.map((item) => (
-              <button
-                key={item.category}
-                type="button"
-                onClick={() => {
-                  setSelectedEarningsCategory(item.category);
-                  navigate('female_earnings');
-                }}
-                className="w-full py-1.5 flex items-center gap-1.5 text-left hover:bg-white/5 rounded cursor-pointer"
-              >
-                {renderCategoryIcon(item.category)}
-                <div className="min-w-0 flex-1">
-                  <p className="text-[10.5px] font-semibold text-white truncate leading-tight">
-                    {item.label}
-                  </p>
-                  <p className="text-[8.5px] text-[#D9C9D0] truncate">{item.subtitle}</p>
-                </div>
-                <div className="text-right shrink-0">
-                  <p className="text-[10.5px] font-bold text-[#FFE36B] tabular-nums leading-tight">
-                    ₹ {formatInr(item.amountInr)}
-                  </p>
-                  <p className="text-[8.5px] text-[#D9C9D0] tabular-nums">({item.percentage}%)</p>
-                </div>
-                <ChevronRight size={12} className="text-[#D9C9D0]/70 shrink-0" />
-              </button>
+          <div>
+            {summary.breakdown.map((item, idx) => (
+              <React.Fragment key={item.category}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedEarningsCategory(item.category);
+                    navigate('female_earnings');
+                  }}
+                  className="w-full py-1.5 flex items-center gap-1.5 text-left hover:bg-white/5 rounded cursor-pointer"
+                >
+                  {renderCategoryIcon(item.category)}
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[10.5px] font-semibold text-white truncate leading-tight">
+                      {item.label}
+                    </p>
+                    <p className="text-[8.5px] text-[#D9C9D0] truncate">{item.subtitle}</p>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <p className="text-[10.5px] font-bold text-[#FFE36B] tabular-nums leading-tight">
+                      ₹ {formatInr(item.amountInr)}
+                    </p>
+                    <p className="text-[8.5px] text-[#D9C9D0] tabular-nums">({item.percentage}%)</p>
+                  </div>
+                  <ChevronRight size={12} className="text-[#D9C9D0]/70 shrink-0" />
+                </button>
+                {idx < summary.breakdown.length - 1 && <div className="mingle-laser-divider" />}
+              </React.Fragment>
             ))}
           </div>
         </div>
 
         {/* Donut Chart */}
-        <div className="col-span-5 mingle-panel-pink rounded-2xl p-2.5 flex flex-col justify-between">
+        <div className="col-span-5 mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-2.5 flex flex-col justify-between">
           <h2 className="text-xs font-bold text-white flex items-center gap-1 mb-1">
             <TrendingUp size={13} className="text-[#FFC928]" /> Earnings Chart
           </h2>
@@ -302,7 +304,7 @@ export const FemaleHomeScreen: React.FC = () => {
       {/* Top Fans + Recent Earnings Split */}
       <div className="grid grid-cols-2 gap-2">
         {/* Top Fans */}
-        <div className="mingle-panel-pink rounded-2xl p-2.5">
+        <div className="mingle-panel-pink light-streak-top rounded-2xl p-2.5">
           <div className="flex items-center justify-between mb-2">
             <h2 className="text-xs font-bold text-white flex items-center gap-1">
               <Crown size={13} className="text-[#FFC928]" fill="#FFC928" /> Top Fans
@@ -316,16 +318,28 @@ export const FemaleHomeScreen: React.FC = () => {
             </button>
           </div>
           <div className="grid grid-cols-3 gap-1.5 text-center">
-            {state.topFans.slice(0, 3).map((fan) => (
+            {state.topFans.slice(0, 3).map((fan, idx) => (
               <div key={fan.id} className="flex flex-col items-center">
-                <span className="text-[9px] font-bold text-[#FFC928] mb-0.5">
-                  👑 {fan.rank}
-                </span>
-                <SafeImage
-                  src={fan.avatar}
-                  alt={fan.name}
-                  className="w-11 h-11 rounded-full object-cover object-top border-[1.5px] border-[#FFC928]"
-                />
+                <div className="relative">
+                  <SafeImage
+                    src={fan.avatar}
+                    alt={fan.name}
+                    className={`w-11 h-11 rounded-full object-cover object-top border-2 ${
+                      idx === 0
+                        ? 'border-[#FFC928] shadow-[0_0_10px_rgba(255,201,40,0.6)]'
+                        : idx === 1
+                          ? 'border-[#CBD5E1]'
+                          : 'border-[#F59E0B]'
+                    }`}
+                  />
+                  <span
+                    className={`absolute -top-2 left-1/2 -translate-x-1/2 px-1.5 rounded-full text-[8px] font-extrabold text-[#1A050E] shadow ${
+                      idx === 0 ? 'bg-[#FFC928]' : idx === 1 ? 'bg-[#E2E8F0]' : 'bg-[#F59E0B]'
+                    }`}
+                  >
+                    {fan.rank}
+                  </span>
+                </div>
                 <span className="text-[9.5px] font-semibold text-white mt-1 truncate w-full">
                   {fan.name}
                 </span>
@@ -338,7 +352,7 @@ export const FemaleHomeScreen: React.FC = () => {
         </div>
 
         {/* Recent Earnings */}
-        <div className="mingle-panel-pink rounded-2xl p-2.5">
+        <div className="mingle-panel-pink light-streak-top rounded-2xl p-2.5">
           <div className="flex items-center justify-between mb-1.5">
             <h2 className="text-xs font-bold text-white flex items-center gap-1">
               <Clock size={13} className="text-[#FFC928]" /> Recent Earnings
@@ -351,46 +365,49 @@ export const FemaleHomeScreen: React.FC = () => {
               View All &gt;
             </button>
           </div>
-          <div className="space-y-1.5">
+          <div>
             {userCreatorTransactions.length === 0 ? (
               <p className="text-[10.5px] text-[#D9C9D0] py-4 text-center">
                 No earnings yet. Go live or accept video calls to start earning!
               </p>
             ) : (
-              userCreatorTransactions.slice(0, 4).map((tx) => (
-                <div key={tx.id} className="flex items-center justify-between gap-1 text-[9.5px]">
-                  <div className="flex items-center gap-1 min-w-0">
-                    {renderCategoryIcon(tx.category)}
-                    <span className="text-[#F1DDE6] truncate">{tx.title}</span>
+              userCreatorTransactions.slice(0, 4).map((tx, idx) => (
+                <React.Fragment key={tx.id}>
+                  <div className="flex items-center justify-between gap-1 py-1 text-[9.5px]">
+                    <div className="flex items-center gap-1 min-w-0">
+                      {renderCategoryIcon(tx.category)}
+                      <span className="text-[#F1DDE6] truncate">{tx.title}</span>
+                    </div>
+                    <span className="text-[#FFE36B] font-bold tabular-nums shrink-0">
+                      + ₹{formatInr(tx.amountInr)}
+                    </span>
                   </div>
-                  <span className="text-[#FFE36B] font-bold tabular-nums shrink-0">
-                    + ₹{formatInr(tx.amountInr)}
-                  </span>
-                </div>
+                  {idx < 3 && <div className="mingle-laser-divider" />}
+                </React.Fragment>
               ))
             )}
           </div>
         </div>
       </div>
 
-      {/* Grow Your Fans Banner */}
+      {/* Grow Your Fans Silk Banner */}
       <button
         type="button"
         onClick={() => navigate('female_go_live')}
-        className="w-full mingle-panel-pink light-streak-top rounded-2xl px-3.5 py-3 flex items-center justify-between gap-2 text-left active:scale-[0.99] transition-transform cursor-pointer"
+        className="w-full mingle-banner-silk light-streak-top light-streak-bottom rounded-2xl px-3.5 py-3 flex items-center justify-between gap-2 text-left active:scale-[0.99] transition-transform cursor-pointer"
       >
-        <div className="w-10 h-10 rounded-xl bg-[#FF1469]/25 border border-[#FF4D97] flex items-center justify-center text-[#FFC928] shrink-0">
+        <div className="w-10 h-10 rounded-xl bg-[#FF1469]/35 border border-[#FFC928]/70 flex items-center justify-center text-[#FFC928] shrink-0 shadow-[0_0_14px_rgba(255,20,105,0.5)]">
           <Gift size={22} />
         </div>
         <div className="flex-1 min-w-0 text-center">
-          <p className="text-sm font-bold italic gold-text-gradient">
+          <p className="text-sm font-bold italic gold-text-gradient drop-shadow">
             Grow Your Fans &amp; Earn More!
           </p>
-          <p className="text-[10.5px] text-[#F1DDE6]">
+          <p className="text-[10.5px] text-white/95">
             Go Live, Take Calls, Chat &amp; Get Gifts
           </p>
         </div>
-        <TrendingUp size={24} className="text-[#FF4D97] shrink-0" />
+        <TrendingUp size={24} className="text-[#FF8DC0] shrink-0 drop-shadow-[0_0_8px_rgba(255,20,105,0.8)]" />
       </button>
     </div>
   );
