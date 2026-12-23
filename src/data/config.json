@@ -84,6 +84,8 @@
     { "id": "followers", "label": "My Followers", "icon": "users", "badgeType": "count", "route": "followers" },
     { "id": "following", "label": "Following", "icon": "user-check", "badgeType": "count", "route": "following" },
     { "id": "subscriptions", "label": "Subscriptions", "icon": "wallet", "badgeType": "crown", "route": "male_private_space" },
+    { "id": "member_posts", "label": "Member Posts", "icon": "image", "route": "private_feed" },
+    { "id": "transactions", "label": "Transaction History", "icon": "receipt", "route": "transaction_history" },
     { "id": "bookings", "label": "My Bookings", "icon": "calendar", "route": "bookings" },
     { "id": "nearby", "label": "Near Me", "icon": "map-pin", "route": "male_discover" },
     { "id": "liked", "label": "Liked Profiles", "icon": "heart", "route": "liked_profiles" },
@@ -94,6 +96,7 @@
   ],
   "femaleDrawerItems": [
     { "id": "profile", "label": "My Profile", "icon": "user", "route": "edit_profile" },
+    { "id": "creator_studio", "label": "Rates & Gallery", "icon": "sparkles", "route": "creator_studio" },
     { "id": "wallet", "label": "Wallet & Withdrawals", "icon": "wallet", "route": "withdraw" },
     { "id": "verification", "label": "Verification Status", "icon": "shield-check", "route": "verification_status" },
     { "id": "my_fans", "label": "My Fans", "icon": "heart-handshake", "route": "female_my_fans" },

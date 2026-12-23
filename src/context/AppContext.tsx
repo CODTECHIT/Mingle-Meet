@@ -9,6 +9,7 @@ import {
   FemaleProfile,
   Gift,
   LiveSession,
+  Media,
   Payout,
   Plan,
   PlanTier,
@@ -115,6 +116,10 @@ interface AppContextValue {
   respondToBooking: (bookingId: string, status: 'confirmed' | 'cancelled' | 'completed') => void;
   submitWithdrawal: (amountInr: number, method: 'UPI' | 'Bank Transfer', destination: string) => { ok: boolean; error?: string };
   completeBroadcastSession: (title: string, durationSec: number, viewers: number, giftsCount: number, earningsInr: number) => void;
+  updateCreatorStudio: (patch: Partial<FemaleProfile>) => void;
+  addCreatorMedia: (payload: { url: string; caption?: string; locked: boolean; requiredTier?: PlanTier }) => void;
+  toggleCreatorMediaLock: (mediaId: string) => void;
+  deleteCreatorMedia: (mediaId: string) => void;
 
   // User settings & notifications
   updateUserProfile: (patch: Partial<User>) => void;
@@ -1266,6 +1271,93 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
   };
 
+  const updateCreatorStudio = (patch: Partial<FemaleProfile>) => {
+    if (!state.currentUser) return;
+    const uid = state.currentUser.id;
+    setState((prev) => {
+      const target = prev.creators.find((c) => c.userId === uid) ?? prev.creators[0];
+      if (!target) return prev;
+      return {
+        ...prev,
+        creators: prev.creators.map((c) => (c.id === target.id ? { ...c, ...patch } : c)),
+        availability:
+          patch.videoSessionPriceInr !== undefined
+            ? { ...prev.availability, pricePerSessionInr: patch.videoSessionPriceInr }
+            : prev.availability,
+      };
+    });
+    showToast('Rates & creator settings saved!', 'green');
+  };
+
+  const addCreatorMedia: AppContextValue['addCreatorMedia'] = (payload) => {
+    if (!state.currentUser) return;
+    const uid = state.currentUser.id;
+    setState((prev) => {
+      const target = prev.creators.find((c) => c.userId === uid) ?? prev.creators[0];
+      if (!target) return prev;
+      const newMedia: Media = {
+        id: `m_${Date.now()}`,
+        ownerId: target.id,
+        type: 'photo',
+        url: payload.url,
+        locked: payload.locked,
+        requiredTier: payload.locked ? (payload.requiredTier ?? 'premium') : undefined,
+        caption: payload.caption?.trim() || undefined,
+        createdAt: new Date().toISOString(),
+      };
+      return {
+        ...prev,
+        creators: prev.creators.map((c) =>
+          c.id === target.id ? { ...c, photos: [newMedia, ...c.photos] } : c
+        ),
+      };
+    });
+    showToast('Photo added to your gallery!', 'green');
+  };
+
+  const toggleCreatorMediaLock = (mediaId: string) => {
+    if (!state.currentUser) return;
+    const uid = state.currentUser.id;
+    setState((prev) => {
+      const target = prev.creators.find((c) => c.userId === uid) ?? prev.creators[0];
+      if (!target) return prev;
+      return {
+        ...prev,
+        creators: prev.creators.map((c) =>
+          c.id !== target.id
+            ? c
+            : {
+                ...c,
+                photos: c.photos.map((p) =>
+                  p.id === mediaId
+                    ? { ...p, locked: !p.locked, requiredTier: !p.locked ? (p.requiredTier ?? 'premium') : undefined }
+                    : p
+                ),
+              }
+        ),
+      };
+    });
+    showToast('Photo visibility updated.', 'pink');
+  };
+
+  const deleteCreatorMedia = (mediaId: string) => {
+    if (!state.currentUser) return;
+    const uid = state.currentUser.id;
+    setState((prev) => {
+      const target = prev.creators.find((c) => c.userId === uid) ?? prev.creators[0];
+      if (!target) return prev;
+      return {
+        ...prev,
+        creators: prev.creators.map((c) =>
+          c.id === target.id
+            ? { ...c, photos: c.photos.filter((p) => p.id !== mediaId) }
+            : c
+        ),
+      };
+    });
+    showToast('Photo removed from gallery.', 'red');
+  };
+
   const updateUserProfile = (patch: Partial<User>) => {
     if (!state.currentUser) return;
     const uid = state.currentUser.id;
@@ -1648,6 +1740,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         respondToBooking,
         submitWithdrawal,
         completeBroadcastSession,
+        updateCreatorStudio,
+        addCreatorMedia,
+        toggleCreatorMediaLock,
+        deleteCreatorMedia,
         updateUserProfile,
         markAllNotificationsRead,
         deleteAccount,

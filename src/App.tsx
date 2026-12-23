@@ -23,6 +23,7 @@ import { MaleHomeScreen } from './components/male/MaleHomeScreen';
 import { MaleDiscoverScreen } from './components/male/MaleDiscoverScreen';
 import { CreatorProfileScreen } from './components/male/CreatorProfileScreen';
 import { PrivateSpaceScreen } from './components/male/PrivateSpaceScreen';
+import { PrivateFeedScreen } from './components/male/PrivateFeedScreen';
 import { MaleLiveStreamsScreen } from './components/male/MaleLiveStreamsScreen';
 import { MaleChatsScreen } from './components/male/MaleChatsScreen';
 
@@ -32,12 +33,14 @@ import { FemaleEarningsScreen } from './components/female/FemaleEarningsScreen';
 import { FemaleGoLiveScreen } from './components/female/FemaleGoLiveScreen';
 import { FemaleChatsScreen } from './components/female/FemaleChatsScreen';
 import { FemaleMyFansScreen } from './components/female/FemaleMyFansScreen';
+import { CreatorStudioScreen } from './components/female/CreatorStudioScreen';
 
 // Sub-Pages
 import { ChatDetailScreen } from './components/subpages/ChatDetailScreen';
 import { CallOverlay } from './components/subpages/CallOverlay';
 import { LiveViewerScreen } from './components/subpages/LiveViewerScreen';
 import { LiveBroadcasterScreen } from './components/subpages/LiveBroadcasterScreen';
+import { TransactionHistoryScreen } from './components/subpages/TransactionHistoryScreen';
 import {
   SubscriptionCheckoutScreen,
   WalletScreen,
@@ -184,6 +187,12 @@ const MingleShell: React.FC = () => {
         return <HelpSupportScreen />;
       case 'legal_doc':
         return <LegalDocScreen />;
+      case 'private_feed':
+        return <PrivateFeedScreen />;
+      case 'creator_studio':
+        return <CreatorStudioScreen />;
+      case 'transaction_history':
+        return <TransactionHistoryScreen />;
       default:
         return <JoinScreen />;
     }

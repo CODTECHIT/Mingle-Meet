@@ -12,6 +12,7 @@ import {
   Phone,
   Radio,
   ShieldCheck,
+  Sparkles,
   Star,
   Users,
   Video,
@@ -131,6 +132,12 @@ export const PrivateSpaceScreen: React.FC = () => {
             label="My Bookings"
             icon={<Calendar size={12} className="text-[#FFE36B]" />}
             onClick={() => navigate('bookings')}
+          />
+          <FilterChip
+            active={false}
+            label="Member Posts"
+            icon={<Sparkles size={12} className="text-[#FF3D8B]" />}
+            onClick={() => navigate('private_feed')}
           />
         </div>
 
@@ -447,14 +454,25 @@ export const PrivateSpaceScreen: React.FC = () => {
         {/* 6 Icon Perks Row */}
         <div className="grid grid-cols-6 gap-1 mt-3 text-center">
           {config.privateSpacePerks.map((perk) => (
-            <div key={perk.id} className="flex flex-col items-center gap-1">
+            <button
+              key={perk.id}
+              type="button"
+              onClick={() =>
+                perk.id === 'posts'
+                  ? navigate('private_feed')
+                  : perk.id === 'lives'
+                    ? navigate('male_live_streams')
+                    : openSubscriptionCheckout('premium')
+              }
+              className="flex flex-col items-center gap-1 cursor-pointer active:scale-95 transition-transform"
+            >
               <div className="w-9 h-9 rounded-full bg-[#220713] border border-[#8A1A4C]/70 flex items-center justify-center">
                 {renderPerkIcon(perk.icon)}
               </div>
               <span className="text-[8.5px] text-[#F1DDE6] leading-tight font-medium">
                 {perk.label}
               </span>
-            </div>
+            </button>
           ))}
         </div>
       </div>

@@ -80,13 +80,22 @@ export const FemaleHomeScreen: React.FC = () => {
                 </div>
                 <p className="text-[11px] text-[#D9C9D0]">{user.handle}</p>
               </div>
-              <button
-                type="button"
-                onClick={() => navigate('edit_profile')}
-                className="inline-flex items-center gap-1 rounded-full bg-[#240614] border border-[#FF3D8B]/70 px-2.5 py-1 text-[10px] font-semibold text-white shrink-0 cursor-pointer"
-              >
-                <Edit2 size={10} /> Edit Profile
-              </button>
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => navigate('creator_studio')}
+                  className="inline-flex items-center gap-1 rounded-full bg-[#2B1906] border border-[#FFC928]/80 px-2.5 py-1 text-[10px] font-semibold text-[#FFE36B] cursor-pointer"
+                >
+                  <Coins size={10} /> Rates &amp; Gallery
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('edit_profile')}
+                  className="inline-flex items-center gap-1 rounded-full bg-[#240614] border border-[#FF3D8B]/70 px-2.5 py-1 text-[10px] font-semibold text-white cursor-pointer"
+                >
+                  <Edit2 size={10} /> Edit
+                </button>
+              </div>
             </div>
 
             {/* Live Host, Verified, Online Toggle */}

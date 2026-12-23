@@ -387,5 +387,8 @@ export type AppScreen =
   | 'legal_doc'
   | 'live_viewer'
   | 'live_broadcaster'
+  | 'private_feed'
+  | 'creator_studio'
+  | 'transaction_history'
   // Full-width Admin Panel
   | 'admin_panel';

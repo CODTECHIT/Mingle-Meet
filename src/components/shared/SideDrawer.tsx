@@ -8,14 +8,17 @@ import {
   Headphones,
   Heart,
   HeartHandshake,
+  Image as ImageIcon,
   Info,
   LayoutDashboard,
   LogOut,
   MapPin,
   Plus,
+  Receipt,
   RefreshCw,
   Settings,
   ShieldCheck,
+  Sparkles,
   User,
   UserCheck,
   Users,
@@ -45,6 +48,9 @@ function renderMenuIcon(name: string) {
     case 'headphones': return <Headphones size={19} className={cls} />;
     case 'shield-check': return <ShieldCheck size={19} className={cls} />;
     case 'heart-handshake': return <HeartHandshake size={19} className={cls} />;
+    case 'image': return <ImageIcon size={19} className={cls} />;
+    case 'receipt': return <Receipt size={19} className={cls} />;
+    case 'sparkles': return <Sparkles size={19} className={cls} />;
     default: return <Info size={19} className={cls} />;
   }
 }

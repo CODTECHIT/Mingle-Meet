@@ -15,7 +15,7 @@ import { formatInr } from '../../utils/earningsMath';
 import { GlowButton } from '../shared/CommonUI';
 
 export const WalletScreen: React.FC = () => {
-  const { userMemberTransactions, currentWallet, rechargeCoins } = useApp();
+  const { userMemberTransactions, currentWallet, rechargeCoins, navigate } = useApp();
   const packs = MingleRepository.getCoinPacks();
 
   return (
@@ -72,7 +72,16 @@ export const WalletScreen: React.FC = () => {
 
       {/* Transaction History */}
       <div className="mingle-panel-pink rounded-2xl p-3.5">
-        <h2 className="text-sm font-bold text-white mb-2">Transaction History</h2>
+        <div className="flex items-center justify-between mb-2">
+          <h2 className="text-sm font-bold text-white">Transaction History</h2>
+          <button
+            type="button"
+            onClick={() => navigate('transaction_history')}
+            className="text-[11px] font-semibold text-[#FFE36B] underline cursor-pointer"
+          >
+            Full History &amp; Receipts →
+          </button>
+        </div>
         <div className="divide-y divide-[#8A1A4C]/40">
           {userMemberTransactions.length === 0 ? (
             <p className="py-5 text-center text-xs text-[#D9C9D0]">
