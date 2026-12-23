@@ -170,6 +170,8 @@ interface AppContextValue {
   adminToggleMediaLock: (creatorId: string, mediaId: string) => void;
   adminDeleteMedia: (creatorId: string, mediaId: string) => void;
   adminReviewFemaleProfile: (creatorId: string, status: 'verified' | 'rejected') => void;
+  adminSendAnnouncement: (payload: { title: string; body: string; targetRole: 'all' | 'male' | 'female'; type: 'system' | 'live' | 'booking' }) => void;
+  adminDeleteNotification: (id: string) => void;
   resetDemoData: () => void;
 }
 
@@ -1747,6 +1749,41 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
   };
 
+  const adminSendAnnouncement: AppContextValue['adminSendAnnouncement'] = ({
+    title,
+    body,
+    targetRole,
+    type,
+  }) => {
+    const roles: UserRole[] = targetRole === 'all' ? ['male', 'female'] : [targetRole];
+    const now = nowTimeLabel();
+    setState((prev) => {
+      const created = roles.map((role, idx) => ({
+        id: `notif_${Date.now()}_${idx}`,
+        userId: role === 'male' ? 'u_rahul' : 'u_priya',
+        role,
+        title: title.trim(),
+        body: body.trim(),
+        timeLabel: `Today, ${now}`,
+        type,
+        read: false,
+      }));
+      return {
+        ...prev,
+        notifications: [...created, ...prev.notifications],
+      };
+    });
+    showToast('Announcement sent to users!', 'green');
+  };
+
+  const adminDeleteNotification = (id: string) => {
+    setState((prev) => ({
+      ...prev,
+      notifications: prev.notifications.filter((n) => n.id !== id),
+    }));
+    showToast('Notification removed.', 'red');
+  };
+
   const adminUpsertPlan = (plan: Plan, isNew = false) => {
     setState((prev) => {
       const exists = prev.plans.some((p) => p.id === plan.id);
@@ -1935,6 +1972,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         adminToggleMediaLock,
         adminDeleteMedia,
         adminReviewFemaleProfile,
+        adminSendAnnouncement,
+        adminDeleteNotification,
         resetDemoData,
       }}
     >

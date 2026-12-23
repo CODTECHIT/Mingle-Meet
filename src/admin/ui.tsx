@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { Pencil, Plus, Search, Trash2, X } from 'lucide-react';
+import { Download, Eye, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 
 /* -------------------------------------------------------------------------- */
-/*  Small shared UI building blocks for the /admin console                    */
+/*  Shared UI building blocks for the /admin console                          */
 /* -------------------------------------------------------------------------- */
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -40,30 +40,38 @@ const BADGE_TONES: Record<string, string> = {
   online: 'green',
   resolved: 'green',
   credit: 'green',
+  yes: 'green',
   live: 'pink',
+  popular: 'pink',
   pending: 'gold',
   processing: 'gold',
   requested: 'gold',
   investigating: 'gold',
   open: 'gold',
   busy: 'gold',
+  diamond: 'gold',
+  premium: 'gold',
   new: 'blue',
+  male: 'blue',
   rejected: 'red',
   failed: 'red',
   cancelled: 'red',
   expired: 'red',
   debit: 'red',
+  no: 'red',
   dismissed: 'gray',
   offline: 'gray',
+  ended: 'gray',
+  free: 'gray',
 };
 
 const TONE_CLASS: Record<string, string> = {
-  green: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
-  gold: 'bg-amber-400/15 text-amber-300 border-amber-400/30',
-  red: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
-  pink: 'bg-pink-500/15 text-pink-300 border-pink-500/30',
-  blue: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
-  gray: 'bg-white/5 text-slate-300 border-white/10',
+  green: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35 shadow-[0_0_10px_rgba(16,185,129,0.12)]',
+  gold: 'bg-amber-400/15 text-amber-300 border-amber-400/35 shadow-[0_0_10px_rgba(255,201,40,0.12)]',
+  red: 'bg-rose-500/15 text-rose-300 border-rose-500/35',
+  pink: 'bg-pink-500/15 text-pink-300 border-pink-500/35 shadow-[0_0_10px_rgba(255,20,105,0.15)]',
+  blue: 'bg-sky-500/15 text-sky-300 border-sky-500/35',
+  gray: 'bg-white/5 text-slate-300 border-white/15',
 };
 
 export const Badge: React.FC<{ value: string; tone?: string }> = ({ value, tone }) => {
@@ -80,24 +88,26 @@ export const Badge: React.FC<{ value: string; tone?: string }> = ({ value, tone 
 export const Avatar: React.FC<{ src?: string; name: string; size?: number }> = ({
   src,
   name,
-  size = 36,
+  size = 38,
 }) => {
   const [broken, setBroken] = useState(false);
   return (
     <div
-      className="shrink-0 rounded-full overflow-hidden bg-gradient-to-br from-pink-500 to-amber-400 flex items-center justify-center text-xs font-bold text-white"
+      className="shrink-0 rounded-full overflow-hidden bg-gradient-to-br from-[#FF3D8B] to-[#FFC928] p-[1.5px] flex items-center justify-center text-xs font-bold text-white shadow-[0_0_12px_rgba(255,20,105,0.28)]"
       style={{ width: size, height: size }}
     >
-      {src && !broken ? (
-        <img
-          src={src}
-          alt={name}
-          className="w-full h-full object-cover"
-          onError={() => setBroken(true)}
-        />
-      ) : (
-        (name || '?').charAt(0).toUpperCase()
-      )}
+      <div className="w-full h-full rounded-full overflow-hidden bg-[#1A050E] flex items-center justify-center">
+        {src && !broken ? (
+          <img
+            src={src}
+            alt={name}
+            className="w-full h-full object-cover object-top"
+            onError={() => setBroken(true)}
+          />
+        ) : (
+          (name || '?').charAt(0).toUpperCase()
+        )}
+      </div>
     </div>
   );
 };
@@ -107,7 +117,7 @@ export const PersonCell: React.FC<{ avatar?: string; name: string; sub?: string 
   name,
   sub,
 }) => (
-  <div className="flex items-center gap-3 min-w-[170px]">
+  <div className="flex items-center gap-3 min-w-[175px]">
     <Avatar src={avatar} name={name} />
     <div className="min-w-0">
       <div className="text-sm font-semibold text-white truncate">{name}</div>
@@ -119,10 +129,10 @@ export const PersonCell: React.FC<{ avatar?: string; name: string; sub?: string 
 export type Tone = 'green' | 'red' | 'gold' | 'pink';
 
 const BTN_TONE: Record<Tone, string> = {
-  green: 'bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 border-emerald-500/30',
-  red: 'bg-rose-500/15 text-rose-300 hover:bg-rose-500/25 border-rose-500/30',
-  gold: 'bg-amber-400/15 text-amber-300 hover:bg-amber-400/25 border-amber-400/30',
-  pink: 'bg-pink-500/15 text-pink-300 hover:bg-pink-500/25 border-pink-500/30',
+  green: 'bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25 border-emerald-500/35',
+  red: 'bg-rose-500/15 text-rose-300 hover:bg-rose-500/25 border-rose-500/35',
+  gold: 'bg-amber-400/15 text-amber-300 hover:bg-amber-400/25 border-amber-400/35',
+  pink: 'bg-pink-500/15 text-pink-300 hover:bg-pink-500/25 border-pink-500/35',
 };
 
 export interface QuickAction {
@@ -137,6 +147,12 @@ export interface Col {
   render: (r: Row) => React.ReactNode;
 }
 
+export interface SummaryPill {
+  label: string;
+  value: string | number;
+  tone?: 'pink' | 'gold' | 'green' | 'red';
+}
+
 export interface SectionConfig {
   title: string;
   subtitle: string;
@@ -145,7 +161,7 @@ export interface SectionConfig {
   cols: Col[];
   search: (r: Row) => string;
   filterBy?: (r: Row) => string;
-  filterLabel?: string;
+  summary?: SummaryPill[];
   quick?: QuickAction[];
   onSave: (r: Row, isNew: boolean) => void;
   onDelete?: (r: Row) => void;
@@ -164,7 +180,7 @@ const isEditable = (v: unknown): boolean =>
   (Array.isArray(v) && v.every((x) => typeof x === 'string'));
 
 const inputCls =
-  'w-full rounded-xl bg-[#0B0610] border border-white/10 px-3 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-pink-400/70 focus:ring-2 focus:ring-pink-500/20';
+  'w-full rounded-xl bg-[#0B040E] border border-[#8A1A4C]/55 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#FF3D8B] focus:ring-2 focus:ring-pink-500/20';
 
 const EditModal: React.FC<{
   title: string;
@@ -196,8 +212,8 @@ const EditModal: React.FC<{
   };
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm p-0 sm:p-6">
-      <div className="w-full sm:max-w-2xl max-h-[92vh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-[#14081C] border border-white/10 shadow-2xl">
+    <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-0 sm:p-6">
+      <div className="w-full sm:max-w-2xl max-h-[92vh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-[#16061A] border border-[#FF3D8B]/40 shadow-[0_0_50px_rgba(255,20,105,0.22)]">
         <div className="flex items-center justify-between px-6 py-4 border-b border-white/10">
           <h3 className="text-lg font-bold text-white">{title}</h3>
           <button
@@ -213,19 +229,19 @@ const EditModal: React.FC<{
           {fields.map(([k, v]) => {
             const label = humanize(k);
             const val = draft[k];
-            const readOnly = k === 'id' && !isNew;
+            const readOnly = (k === 'id' || k === 'userId') && !isNew;
             if (typeof v === 'boolean') {
               return (
                 <label
                   key={k}
-                  className="flex items-center justify-between gap-3 rounded-xl bg-[#0B0610] border border-white/10 px-3 py-2.5 cursor-pointer"
+                  className="flex items-center justify-between gap-3 rounded-xl bg-[#0B040E] border border-[#8A1A4C]/55 px-3.5 py-2.5 cursor-pointer"
                 >
                   <span className="text-sm text-slate-200">{label}</span>
                   <input
                     type="checkbox"
                     checked={Boolean(val)}
                     onChange={(e) => set(k, e.target.checked)}
-                    className="h-4 w-4 accent-pink-500"
+                    className="h-4 w-4 accent-[#FF1469]"
                   />
                 </label>
               );
@@ -233,7 +249,7 @@ const EditModal: React.FC<{
             const wide = Array.isArray(v) || (typeof v === 'string' && v.length > 50);
             return (
               <div key={k} className={wide ? 'sm:col-span-2' : ''}>
-                <div className="text-xs font-semibold text-slate-400 mb-1.5">{label}</div>
+                <div className="text-xs font-semibold text-amber-200/80 mb-1.5">{label}</div>
                 {selects[k] ? (
                   <select
                     value={String(val ?? '')}
@@ -248,7 +264,7 @@ const EditModal: React.FC<{
                   </select>
                 ) : Array.isArray(v) ? (
                   <textarea
-                    rows={4}
+                    rows={3}
                     value={(val as string[]).join('\n')}
                     onChange={(e) => set(k, e.target.value.split('\n'))}
                     className={inputCls}
@@ -293,9 +309,72 @@ const EditModal: React.FC<{
           <button
             type="button"
             onClick={submit}
-            className="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-pink-500 to-rose-600 hover:opacity-90 cursor-pointer"
+            className="px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-[#FF3D8B] to-[#C8004F] hover:opacity-90 cursor-pointer shadow-[0_0_20px_rgba(255,20,105,0.35)]"
           >
             {isNew ? 'Create' : 'Save changes'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* ---------------------------- Detail modal -------------------------------- */
+
+const DetailModal: React.FC<{ title: string; row: Row; onClose: () => void; onEdit: () => void }> = ({
+  title,
+  row,
+  onClose,
+  onEdit,
+}) => {
+  const entries = Object.entries(row).filter(([k]) => !k.startsWith('_'));
+  return (
+    <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-0 sm:p-6">
+      <div className="w-full sm:max-w-xl max-h-[88vh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-[#16061A] border border-[#FFC928]/40 shadow-[0_0_45px_rgba(255,201,40,0.16)]">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-white/10">
+          <h3 className="text-lg font-bold text-white">{title} Details</h3>
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 cursor-pointer"
+          >
+            <X size={18} />
+          </button>
+        </div>
+        <div className="overflow-y-auto px-6 py-4 divide-y divide-white/5">
+          {entries.map(([k, v]) => (
+            <div key={k} className="py-2.5 flex items-start justify-between gap-4 text-sm">
+              <span className="text-slate-400 font-medium shrink-0">{humanize(k)}</span>
+              <span className="text-white text-right break-all">
+                {Array.isArray(v)
+                  ? v.length === 0
+                    ? '—'
+                    : typeof v[0] === 'object'
+                      ? `${v.length} items`
+                      : v.join(', ')
+                  : typeof v === 'boolean'
+                    ? v
+                      ? 'Yes'
+                      : 'No'
+                    : String(v ?? '—')}
+              </span>
+            </div>
+          ))}
+        </div>
+        <div className="flex justify-end gap-3 px-6 py-4 border-t border-white/10">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-300 bg-white/5 hover:bg-white/10 cursor-pointer"
+          >
+            Close
+          </button>
+          <button
+            type="button"
+            onClick={onEdit}
+            className="px-4 py-2 rounded-xl text-sm font-bold text-[#1A050E] bg-gradient-to-r from-[#FFE36B] to-[#F5A300] cursor-pointer"
+          >
+            Edit Record
           </button>
         </div>
       </div>
@@ -310,8 +389,8 @@ export const ConfirmDialog: React.FC<{
   onConfirm: () => void;
   onClose: () => void;
 }> = ({ message, onConfirm, onClose }) => (
-  <div className="fixed inset-0 z-[75] flex items-center justify-center bg-black/70 backdrop-blur-sm p-6">
-    <div className="w-full max-w-sm rounded-3xl bg-[#14081C] border border-white/10 p-6 text-center shadow-2xl">
+  <div className="fixed inset-0 z-[75] flex items-center justify-center bg-black/75 backdrop-blur-sm p-6">
+    <div className="w-full max-w-sm rounded-3xl bg-[#16061A] border border-rose-500/40 p-6 text-center shadow-2xl">
       <div className="mx-auto mb-4 h-12 w-12 rounded-full bg-rose-500/15 flex items-center justify-center text-rose-300">
         <Trash2 size={22} />
       </div>
@@ -342,10 +421,18 @@ export const ConfirmDialog: React.FC<{
 
 /* ----------------------------- Data section ------------------------------- */
 
+const PILL_TONE: Record<string, string> = {
+  pink: 'border-[#FF3D8B]/40 bg-[#250819]/80 text-pink-200',
+  gold: 'border-[#FFC928]/40 bg-[#211508]/80 text-amber-200',
+  green: 'border-emerald-500/40 bg-[#0A2217]/80 text-emerald-200',
+  red: 'border-rose-500/40 bg-[#2A0B12]/80 text-rose-200',
+};
+
 export const DataSection: React.FC<{ config: SectionConfig }> = ({ config }) => {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all');
   const [editing, setEditing] = useState<{ row: Row; isNew: boolean } | null>(null);
+  const [viewing, setViewing] = useState<Row | null>(null);
   const [deleting, setDeleting] = useState<Row | null>(null);
 
   const filterValues = useMemo(() => {
@@ -361,30 +448,73 @@ export const DataSection: React.FC<{ config: SectionConfig }> = ({ config }) => 
     });
   }, [config, query, filter]);
 
-  const hasActions = Boolean((config.quick && config.quick.length) || config.onSave || config.onDelete);
+  const exportCsv = () => {
+    if (visible.length === 0) return;
+    const cleaned = visible.map((r) => clean(r));
+    const keys = Object.keys(cleaned[0]).filter((k) => typeof cleaned[0][k] !== 'object');
+    const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const csv = [
+      keys.join(','),
+      ...cleaned.map((row) => keys.map((k) => esc(row[k])).join(',')),
+    ].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${config.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   return (
-    <div>
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-5">
+    <div className="space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-extrabold text-white">{config.title}</h2>
-          <p className="text-sm text-slate-400 mt-1 max-w-xl">{config.subtitle}</p>
+          <h2 className="text-2xl font-extrabold text-white tracking-tight">{config.title}</h2>
+          <p className="text-sm text-slate-400 mt-1 max-w-2xl">{config.subtitle}</p>
         </div>
-        {config.template ? (
-          <button
-            type="button"
-            onClick={() => setEditing({ row: config.template!(), isNew: true })}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-pink-500 to-rose-600 hover:opacity-90 cursor-pointer shadow-lg shadow-pink-900/30"
-          >
-            <Plus size={16} />
-            {config.addLabel ?? 'Add new'}
-          </button>
-        ) : null}
+        <div className="flex items-center gap-2.5 flex-wrap">
+          {visible.length > 0 ? (
+            <button
+              type="button"
+              onClick={exportCsv}
+              className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-200 bg-white/5 hover:bg-white/10 border border-white/10 cursor-pointer"
+            >
+              <Download size={15} /> Export CSV
+            </button>
+          ) : null}
+          {config.template ? (
+            <button
+              type="button"
+              onClick={() => setEditing({ row: config.template!(), isNew: true })}
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-[#FF3D8B] to-[#C8004F] hover:opacity-90 cursor-pointer shadow-[0_0_24px_rgba(255,20,105,0.35)]"
+            >
+              <Plus size={16} />
+              {config.addLabel ?? 'Add new'}
+            </button>
+          ) : null}
+        </div>
       </div>
 
-      <div className="flex flex-col lg:flex-row gap-3 mb-4">
+      {config.summary && config.summary.length > 0 ? (
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+          {config.summary.map((s) => (
+            <div
+              key={s.label}
+              className={`rounded-2xl border px-4 py-3 ${PILL_TONE[s.tone ?? 'pink']}`}
+            >
+              <div className="text-[11px] font-semibold uppercase tracking-wider opacity-80">
+                {s.label}
+              </div>
+              <div className="text-xl font-extrabold text-white mt-0.5">{s.value}</div>
+            </div>
+          ))}
+        </div>
+      ) : null}
+
+      <div className="flex flex-col lg:flex-row gap-3">
         <div className="relative flex-1">
-          <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
+          <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-pink-300/70" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -399,9 +529,9 @@ export const DataSection: React.FC<{ config: SectionConfig }> = ({ config }) => 
                 key={f}
                 type="button"
                 onClick={() => setFilter(f)}
-                className={`px-3.5 py-2 rounded-full text-xs font-semibold capitalize border cursor-pointer transition-colors ${
+                className={`px-3.5 py-2 rounded-full text-xs font-semibold capitalize border cursor-pointer transition-all ${
                   filter === f
-                    ? 'bg-pink-500 text-white border-pink-400'
+                    ? 'bg-gradient-to-r from-[#FF3D8B] to-[#C8004F] text-white border-pink-400 shadow-[0_0_16px_rgba(255,20,105,0.35)]'
                     : 'bg-white/5 text-slate-300 border-white/10 hover:bg-white/10'
                 }`}
               >
@@ -412,73 +542,77 @@ export const DataSection: React.FC<{ config: SectionConfig }> = ({ config }) => 
         ) : null}
       </div>
 
-      <div className="rounded-2xl border border-white/10 bg-[#120818] overflow-hidden">
+      <div className="rounded-2xl border border-[#FF2D7A]/25 bg-[#15071B]/90 shadow-[0_12px_40px_rgba(0,0,0,0.45)] overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left">
             <thead>
-              <tr className="bg-white/[0.03] border-b border-white/10">
+              <tr className="bg-[#21092A]/80 border-b border-[#FF2D7A]/20">
                 {config.cols.map((c) => (
                   <th
                     key={c.label}
-                    className="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-400 whitespace-nowrap"
+                    className="px-4 py-3.5 text-[11px] font-bold uppercase tracking-wider text-amber-200/80 whitespace-nowrap"
                   >
                     {c.label}
                   </th>
                 ))}
-                {hasActions ? (
-                  <th className="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-400 text-right">
-                    Actions
-                  </th>
-                ) : null}
+                <th className="px-4 py-3.5 text-[11px] font-bold uppercase tracking-wider text-amber-200/80 text-right">
+                  Actions
+                </th>
               </tr>
             </thead>
             <tbody>
               {visible.map((r) => (
                 <tr
                   key={config.getId(r)}
-                  className="border-b border-white/5 last:border-0 hover:bg-white/[0.03] transition-colors"
+                  className="border-b border-white/5 last:border-0 hover:bg-[#FF1469]/[0.05] transition-colors"
                 >
                   {config.cols.map((c) => (
-                    <td key={c.label} className="px-4 py-3 text-sm text-slate-200 align-middle">
+                    <td key={c.label} className="px-4 py-3.5 text-sm text-slate-200 align-middle">
                       {c.render(r)}
                     </td>
                   ))}
-                  {hasActions ? (
-                    <td className="px-4 py-3 align-middle">
-                      <div className="flex items-center justify-end gap-2 flex-wrap">
-                        {(config.quick ?? [])
-                          .filter((a) => !a.show || a.show(r))
-                          .map((a) => (
-                            <button
-                              key={a.label}
-                              type="button"
-                              onClick={() => a.run(r)}
-                              className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer whitespace-nowrap ${BTN_TONE[a.tone]}`}
-                            >
-                              {a.label}
-                            </button>
-                          ))}
+                  <td className="px-4 py-3.5 align-middle">
+                    <div className="flex items-center justify-end gap-1.5 flex-wrap">
+                      {(config.quick ?? [])
+                        .filter((a) => !a.show || a.show(r))
+                        .map((a) => (
+                          <button
+                            key={a.label}
+                            type="button"
+                            onClick={() => a.run(r)}
+                            className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer whitespace-nowrap ${BTN_TONE[a.tone]}`}
+                          >
+                            {a.label}
+                          </button>
+                        ))}
+                      <button
+                        type="button"
+                        title="View details"
+                        onClick={() => setViewing(r)}
+                        className="p-2 rounded-lg text-slate-300 bg-white/5 hover:bg-white/10 hover:text-white cursor-pointer"
+                      >
+                        <Eye size={15} />
+                      </button>
+                      <button
+                        type="button"
+                        title="Edit"
+                        onClick={() => setEditing({ row: r, isNew: false })}
+                        className="p-2 rounded-lg text-amber-200 bg-amber-400/10 hover:bg-amber-400/20 cursor-pointer"
+                      >
+                        <Pencil size={15} />
+                      </button>
+                      {config.onDelete ? (
                         <button
                           type="button"
-                          title="Edit"
-                          onClick={() => setEditing({ row: r, isNew: false })}
-                          className="p-2 rounded-lg text-slate-300 bg-white/5 hover:bg-white/10 hover:text-white cursor-pointer"
+                          title="Delete"
+                          onClick={() => setDeleting(r)}
+                          className="p-2 rounded-lg text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 cursor-pointer"
                         >
-                          <Pencil size={15} />
+                          <Trash2 size={15} />
                         </button>
-                        {config.onDelete ? (
-                          <button
-                            type="button"
-                            title="Delete"
-                            onClick={() => setDeleting(r)}
-                            className="p-2 rounded-lg text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 cursor-pointer"
-                          >
-                            <Trash2 size={15} />
-                          </button>
-                        ) : null}
-                      </div>
-                    </td>
-                  ) : null}
+                      ) : null}
+                    </div>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -490,10 +624,23 @@ export const DataSection: React.FC<{ config: SectionConfig }> = ({ config }) => 
           </div>
         ) : null}
       </div>
-      <div className="mt-3 text-xs text-slate-500">
-        Showing {visible.length} of {config.rows.length}
+      <div className="text-xs text-slate-400">
+        Showing <span className="font-semibold text-white">{visible.length}</span> of{' '}
+        <span className="font-semibold text-white">{config.rows.length}</span> records
       </div>
 
+      {viewing ? (
+        <DetailModal
+          title={config.title}
+          row={viewing}
+          onClose={() => setViewing(null)}
+          onEdit={() => {
+            const target = viewing;
+            setViewing(null);
+            setEditing({ row: target, isNew: false });
+          }}
+        />
+      ) : null}
       {editing ? (
         <EditModal
           title={editing.isNew ? (config.addLabel ?? 'Add new') : `Edit ${config.title}`}

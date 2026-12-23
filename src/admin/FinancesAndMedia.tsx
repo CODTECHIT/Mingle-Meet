@@ -1,11 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import {
+  Bell,
   Check,
   Coins,
   Image as ImageIcon,
   Lock,
   Percent,
   Search,
+  Send,
   ShieldCheck,
   Trash2,
   TrendingUp,
@@ -134,8 +136,8 @@ export const FinancesPage: React.FC = () => {
 
       {/* Top 4 Financial KPIs */}
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
-        <div className="rounded-2xl border border-white/10 bg-[#120818] p-5">
-          <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-white mb-3">
+        <div className="rounded-2xl border border-[#FFC928]/35 bg-[#190B16]/90 p-5 shadow-[0_8px_30px_rgba(255,201,40,0.08)]">
+          <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-white mb-3 shadow-lg">
             <Wallet size={20} />
           </div>
           <div className="text-2xl font-extrabold text-white">{fmtInr(summary.memberSpend)}</div>
@@ -143,8 +145,8 @@ export const FinancesPage: React.FC = () => {
           <div className="text-xs text-slate-500 mt-0.5">Coin packs &amp; subscriptions</div>
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-[#120818] p-5">
-          <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-pink-500 to-rose-600 flex items-center justify-center text-white mb-3">
+        <div className="rounded-2xl border border-[#FF3D8B]/35 bg-[#19071A]/90 p-5 shadow-[0_8px_30px_rgba(255,20,105,0.1)]">
+          <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-pink-500 to-rose-600 flex items-center justify-center text-white mb-3 shadow-lg">
             <Coins size={20} />
           </div>
           <div className="text-2xl font-extrabold text-white">{fmtInr(summary.grossCreatorEarnings)}</div>
@@ -152,8 +154,8 @@ export const FinancesPage: React.FC = () => {
           <div className="text-xs text-slate-500 mt-0.5">Before platform commission</div>
         </div>
 
-        <div className="rounded-2xl border border-emerald-500/30 bg-[#0D1A14] p-5">
-          <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white mb-3">
+        <div className="rounded-2xl border border-emerald-500/40 bg-[#0B1E17]/90 p-5 shadow-[0_8px_30px_rgba(16,185,129,0.12)]">
+          <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white mb-3 shadow-lg">
             <TrendingUp size={20} />
           </div>
           <div className="text-2xl font-extrabold text-emerald-300">{fmtInr(summary.totalCommission)}</div>
@@ -161,8 +163,8 @@ export const FinancesPage: React.FC = () => {
           <div className="text-xs text-emerald-400/80 mt-0.5">Charged to female creators</div>
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-[#120818] p-5">
-          <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center text-white mb-3">
+        <div className="rounded-2xl border border-purple-500/35 bg-[#150821]/90 p-5 shadow-[0_8px_30px_rgba(168,85,247,0.1)]">
+          <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center text-white mb-3 shadow-lg">
             <Percent size={20} />
           </div>
           <div className="text-2xl font-extrabold text-white">{fmtInr(summary.netPayable)}</div>
@@ -175,7 +177,7 @@ export const FinancesPage: React.FC = () => {
 
       {/* Commission Settings + Category Breakdown */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-        <form onSubmit={saveRates} className="rounded-2xl border border-white/10 bg-[#120818] p-5 space-y-4">
+        <form onSubmit={saveRates} className="rounded-2xl border border-[#FF2D7A]/25 bg-[#15071B]/90 p-5 space-y-4 shadow-[0_8px_32px_rgba(0,0,0,0.4)]">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-base font-bold text-white">Commission Rates (% Charged to Females)</h3>
@@ -251,7 +253,7 @@ export const FinancesPage: React.FC = () => {
       </div>
 
       {/* Per-Creator Commission Breakdown */}
-      <div className="rounded-2xl border border-white/10 bg-[#120818] overflow-hidden">
+      <div className="rounded-2xl border border-[#FF2D7A]/25 bg-[#15071B]/90 shadow-[0_12px_40px_rgba(0,0,0,0.45)] overflow-hidden">
         <div className="px-5 py-4 border-b border-white/10">
           <h3 className="text-base font-bold text-white">Female Creator Commission &amp; Payout Breakdown</h3>
         </div>
@@ -591,6 +593,136 @@ export const FemaleApprovalsPage: React.FC = () => {
           ))}
         </div>
       )}
+    </div>
+  );
+};
+
+export const AnnouncementsPage: React.FC = () => {
+  const { state, adminSendAnnouncement, adminDeleteNotification } = useApp();
+  const [title, setTitle] = useState('');
+  const [body, setBody] = useState('');
+  const [targetRole, setTargetRole] = useState<'all' | 'male' | 'female'>('all');
+  const [type, setType] = useState<'system' | 'live' | 'booking'>('system');
+  const [roleFilter, setRoleFilter] = useState<'all' | 'male' | 'female'>('all');
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!title.trim() || !body.trim()) return;
+    adminSendAnnouncement({ title, body, targetRole, type });
+    setTitle('');
+    setBody('');
+  };
+
+  const visible = state.notifications.filter((n) =>
+    roleFilter === 'all' ? true : n.role === roleFilter
+  );
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-extrabold text-white flex items-center gap-2">
+          <Bell size={22} className="text-amber-300" /> Announcements &amp; Notifications
+        </h2>
+        <p className="text-sm text-slate-400 mt-1">
+          Broadcast live notifications to male customers, female creators, or everyone on Mingle.
+        </p>
+      </div>
+
+      <form
+        onSubmit={submit}
+        className="rounded-2xl border border-[#FF2D7A]/30 bg-[#15071B]/90 p-5 space-y-4 shadow-[0_8px_32px_rgba(0,0,0,0.4)]"
+      >
+        <div className="text-base font-bold text-white">Send New Announcement</div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <input
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="Announcement title (e.g. Weekend Bonus!)"
+            required
+            className="sm:col-span-2 rounded-xl bg-[#0B040E] border border-[#8A1A4C]/55 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#FF3D8B]"
+          />
+          <div className="grid grid-cols-2 gap-2">
+            <select
+              value={targetRole}
+              onChange={(e) => setTargetRole(e.target.value as 'all' | 'male' | 'female')}
+              className="rounded-xl bg-[#0B040E] border border-[#8A1A4C]/55 px-3 py-2.5 text-xs text-white focus:outline-none"
+            >
+              <option value="all">Everyone</option>
+              <option value="male">Male Only</option>
+              <option value="female">Female Only</option>
+            </select>
+            <select
+              value={type}
+              onChange={(e) => setType(e.target.value as 'system' | 'live' | 'booking')}
+              className="rounded-xl bg-[#0B040E] border border-[#8A1A4C]/55 px-3 py-2.5 text-xs text-white focus:outline-none"
+            >
+              <option value="system">System</option>
+              <option value="live">Live Event</option>
+              <option value="booking">Booking</option>
+            </select>
+          </div>
+        </div>
+        <textarea
+          rows={2}
+          value={body}
+          onChange={(e) => setBody(e.target.value)}
+          placeholder="Message body shown in users' Notifications bell…"
+          required
+          className="w-full rounded-xl bg-[#0B040E] border border-[#8A1A4C]/55 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#FF3D8B]"
+        />
+        <button
+          type="submit"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-[#FF3D8B] to-[#C8004F] hover:opacity-90 cursor-pointer shadow-[0_0_20px_rgba(255,20,105,0.35)]"
+        >
+          <Send size={15} /> Send Announcement
+        </button>
+      </form>
+
+      <div className="space-y-3">
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <div className="text-sm font-bold text-white">Sent Notifications ({visible.length})</div>
+          <div className="flex items-center gap-2">
+            {(['all', 'male', 'female'] as const).map((r) => (
+              <button
+                key={r}
+                type="button"
+                onClick={() => setRoleFilter(r)}
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold capitalize border cursor-pointer ${
+                  roleFilter === r
+                    ? 'bg-gradient-to-r from-[#FF3D8B] to-[#C8004F] text-white border-pink-400'
+                    : 'bg-white/5 text-slate-300 border-white/10'
+                }`}
+              >
+                {r}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-[#FF2D7A]/25 bg-[#15071B]/90 divide-y divide-white/5">
+          {visible.map((n) => (
+            <div key={n.id} className="p-4 flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-sm font-bold text-white">{n.title}</span>
+                  <Badge value={n.role} tone={n.role === 'female' ? 'pink' : 'blue'} />
+                  <Badge value={n.type} tone="gold" />
+                </div>
+                <p className="text-xs text-slate-300 mt-1">{n.body}</p>
+                <p className="text-[11px] text-slate-500 mt-1">{n.timeLabel}</p>
+              </div>
+              <button
+                type="button"
+                aria-label="Delete notification"
+                onClick={() => adminDeleteNotification(n.id)}
+                className="p-2 rounded-lg text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 cursor-pointer shrink-0"
+              >
+                <Trash2 size={14} />
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   );
 };

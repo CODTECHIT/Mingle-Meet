@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Ban,
+  Bell,
   CalendarCheck,
   Crown,
   Eye,
@@ -27,7 +28,12 @@ import {
 } from 'lucide-react';
 import { AppProvider, useApp } from '../context/AppContext';
 import { MINGLE_ASSETS } from '../theme/theme';
-import { FemaleApprovalsPage, FinancesPage, MediaModerationPage } from './FinancesAndMedia';
+import {
+  AnnouncementsPage,
+  FemaleApprovalsPage,
+  FinancesPage,
+  MediaModerationPage,
+} from './FinancesAndMedia';
 import {
   Avatar,
   Badge,
@@ -164,6 +170,7 @@ type SectionId =
   | 'live'
   | 'bookings'
   | 'media'
+  | 'announcements'
   | 'reports'
   | 'blocks'
   | 'settings';
@@ -201,8 +208,9 @@ const NAV: { group: string; items: { id: SectionId; label: string; icon: React.R
     ],
   },
   {
-    group: 'Safety',
+    group: 'Safety & Broadcast',
     items: [
+      { id: 'announcements', label: 'Announcements', icon: <Bell size={18} /> },
       { id: 'reports', label: 'Reports', icon: <Flag size={18} /> },
       { id: 'blocks', label: 'Blocked Users', icon: <Ban size={18} /> },
     ],
@@ -234,17 +242,17 @@ const StatCard: React.FC<{
   <button
     type="button"
     onClick={onClick}
-    className="text-left rounded-2xl border border-white/10 bg-[#120818] p-5 hover:border-white/25 transition-colors cursor-pointer"
+    className="text-left rounded-2xl border border-[#FF2D7A]/25 bg-[#15071B]/90 p-5 hover:border-[#FFC928]/50 hover:-translate-y-0.5 transition-all cursor-pointer shadow-[0_8px_32px_rgba(0,0,0,0.4)]"
   >
     <div
-      className="h-10 w-10 rounded-xl flex items-center justify-center text-white mb-4"
+      className="h-11 w-11 rounded-xl flex items-center justify-center text-white mb-4 shadow-lg"
       style={{ background: accent }}
     >
       {icon}
     </div>
-    <div className="text-2xl font-extrabold text-white">{value}</div>
-    <div className="text-sm text-slate-300 font-medium mt-0.5">{label}</div>
-    {hint ? <div className="text-xs text-slate-500 mt-1">{hint}</div> : null}
+    <div className="text-2xl font-extrabold text-white tracking-tight">{value}</div>
+    <div className="text-sm text-slate-200 font-semibold mt-0.5">{label}</div>
+    {hint ? <div className="text-xs text-slate-400 mt-1">{hint}</div> : null}
   </button>
 );
 
@@ -328,9 +336,40 @@ const Dashboard: React.FC<{ go: (s: SectionId) => void }> = ({ go }) => {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-extrabold text-white">Welcome back 👋</h2>
-        <p className="text-sm text-slate-400 mt-1">Here is what is happening on Mingle right now.</p>
+      <div className="rounded-3xl border border-[#FF2D7A]/35 bg-gradient-to-r from-[#24071B]/95 via-[#18071D]/95 to-[#221208]/95 p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-[0_12px_40px_rgba(255,20,105,0.16)]">
+        <div>
+          <div className="inline-flex items-center gap-2 rounded-full bg-emerald-500/15 border border-emerald-500/35 px-3 py-0.5 text-[11px] font-bold text-emerald-300 mb-2">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            Mingle Platform Live
+          </div>
+          <h2 className="text-2xl font-extrabold text-white tracking-tight">Welcome back, Admin</h2>
+          <p className="text-sm text-slate-300 mt-1">
+            Monitor female approvals, commissions, withdrawals, and live activity in one place.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => go('female_approvals')}
+            className="px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-[#FF3D8B] to-[#C8004F] hover:opacity-90 cursor-pointer shadow-[0_0_20px_rgba(255,20,105,0.35)]"
+          >
+            Female Approvals
+          </button>
+          <button
+            type="button"
+            onClick={() => go('payouts')}
+            className="px-4 py-2.5 rounded-xl text-xs font-bold text-[#1A050E] bg-gradient-to-r from-[#FFE36B] to-[#F5A300] hover:opacity-90 cursor-pointer"
+          >
+            Process Withdrawals
+          </button>
+          <button
+            type="button"
+            onClick={() => go('finances')}
+            className="px-4 py-2.5 rounded-xl text-xs font-semibold text-white bg-white/10 hover:bg-white/15 border border-white/15 cursor-pointer"
+          >
+            Commission Rates
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
@@ -558,6 +597,26 @@ const useSections = (): Partial<Record<SectionId, SectionConfig>> => {
       getId: (r) => r.id,
       search: (r) => `${r.fullName} ${r.handle} ${r.email} ${r.city}`,
       filterBy: (r) => r.planTier,
+      summary: [
+        {
+          label: 'Total Male Customers',
+          value: state.registeredUsers.filter((u) => u.role === 'male').length,
+          tone: 'pink',
+        },
+        {
+          label: 'Total Coins Held',
+          value: state.registeredUsers
+            .filter((u) => u.role === 'male')
+            .reduce((s, u) => s + (state.wallets[u.id]?.coinsBalance ?? 0), 0)
+            .toLocaleString('en-IN'),
+          tone: 'gold',
+        },
+        {
+          label: 'Paid Subscribers',
+          value: state.registeredUsers.filter((u) => u.role === 'male' && u.planTier !== 'free').length,
+          tone: 'green',
+        },
+      ],
       cols: [
         { label: 'Customer', render: (r) => <PersonCell avatar={r.avatar} name={r.fullName} sub={`@${r.handle}`} /> },
         { label: 'Email', render: (r) => <span className="text-slate-300">{r.email}</span> },
@@ -593,6 +652,11 @@ const useSections = (): Partial<Record<SectionId, SectionConfig>> => {
           tone: 'gold',
           run: (r) => app.adminAdjustUserCoins(r.id, 500),
         },
+        {
+          label: '-500 Coins',
+          tone: 'red',
+          run: (r) => app.adminAdjustUserCoins(r.id, -500),
+        },
       ],
       template: () => ({
         id: `u_${stamp()}`,
@@ -626,6 +690,15 @@ const useSections = (): Partial<Record<SectionId, SectionConfig>> => {
       getId: (r) => r.id,
       search: (r) => `${r.name} ${r.handle} ${r.city}`,
       filterBy: (r) => r.status,
+      summary: [
+        { label: 'Total Creators', value: state.creators.length, tone: 'pink' },
+        { label: 'Verified', value: state.creators.filter((c) => c.verified).length, tone: 'green' },
+        {
+          label: 'Live / Online',
+          value: state.creators.filter((c) => c.status === 'live' || c.status === 'online').length,
+          tone: 'gold',
+        },
+      ],
       cols: [
         { label: 'Creator', render: (r) => <PersonCell avatar={r.avatar} name={r.name} sub={`@${r.handle}`} /> },
         { label: 'Status', render: (r) => <Badge value={r.status} /> },
@@ -655,9 +728,38 @@ const useSections = (): Partial<Record<SectionId, SectionConfig>> => {
           label: 'Verify',
           tone: 'green',
           show: (r) => !r.verified,
-          run: (r) => app.adminUpsertCreator({ ...clean(r), verified: true } as never),
+          run: (r) => app.adminReviewFemaleProfile(r.id, 'verified'),
         },
       ],
+      template: () => ({
+        id: `c_${stamp()}`,
+        userId: `u_${stamp()}`,
+        name: '',
+        handle: '',
+        age: 23,
+        avatar: MINGLE_ASSETS.portraits.ananya,
+        status: 'online',
+        verified: true,
+        isLiveHost: true,
+        city: 'Mumbai',
+        locationOptIn: false,
+        rating: 4.8,
+        ratingsCount: 1,
+        followersCount: 0,
+        followingCount: 0,
+        likesCount: 0,
+        aboutMe: '',
+        languages: ['English', 'Hindi'],
+        interests: ['Music', 'Chat'],
+        photos: [],
+        privateRoomCoinsPerMin: 80,
+        videoCallCoinsPerMin: 60,
+        voiceCallCoinsPerMin: 25,
+        videoSessionPriceInr: 999,
+        fanRoomActivated: true,
+        topicTags: ['Chat', 'Live'],
+      }),
+      addLabel: 'Add female creator',
       onSave: (r, isNew) => app.adminUpsertCreator(clean(r) as never, isNew),
       onDelete: (r) => app.adminDeleteCreator(r.id),
     },
@@ -798,10 +900,38 @@ const useSections = (): Partial<Record<SectionId, SectionConfig>> => {
           ),
         },
       ],
-      selects: { direction: ['credit', 'debit'] },
-      onSave: (r) => {
-        const ledger = r._ledger === 'creator' ? 'creator' : 'member';
-        app.adminUpsertTransaction(clean(r) as never, ledger);
+      selects: {
+        direction: ['credit', 'debit'],
+        category: [
+          'video_call',
+          'voice_call',
+          'paid_chat',
+          'live_stream',
+          'fan_gifts',
+          'coin_recharge',
+          'subscription',
+          'payout',
+          'session_booking',
+        ],
+      },
+      template: () => ({
+        id: `tx_${stamp()}`,
+        userId: 'u_priya',
+        direction: 'credit',
+        category: 'video_call',
+        title: '',
+        details: '',
+        amountInr: 100,
+        coins: 0,
+        counterpartyName: '',
+        createdAt: new Date().toISOString(),
+        dateLabel: fmtDate(new Date().toISOString()),
+        _ledger: 'creator',
+      }),
+      addLabel: 'Record transaction',
+      onSave: (r, isNew) => {
+        const ledger = r._ledger === 'member' ? 'member' : 'creator';
+        app.adminUpsertTransaction(clean(r) as never, ledger, isNew);
       },
       onDelete: (r) => app.adminDeleteTransaction(r.id, r._ledger === 'creator' ? 'creator' : 'member'),
     },
@@ -813,6 +943,23 @@ const useSections = (): Partial<Record<SectionId, SectionConfig>> => {
       getId: (r) => r.id,
       search: (r) => `${r.creatorId} ${r.destination} ${r.method}`,
       filterBy: (r) => r.status,
+      summary: [
+        {
+          label: 'Pending Requests',
+          value: fmtInr(state.payouts.filter((p) => p.status === 'processing').reduce((s, p) => s + p.amountInr, 0)),
+          tone: 'gold',
+        },
+        {
+          label: 'Completed Paid',
+          value: fmtInr(state.payouts.filter((p) => p.status === 'completed').reduce((s, p) => s + p.amountInr, 0)),
+          tone: 'green',
+        },
+        {
+          label: 'Rejected / Refunded',
+          value: fmtInr(state.payouts.filter((p) => p.status === 'failed').reduce((s, p) => s + p.amountInr, 0)),
+          tone: 'red',
+        },
+      ],
       cols: [
         { label: 'Date', render: (r) => r.dateLabel || fmtDate(r.createdAt) },
         {
@@ -939,10 +1086,20 @@ const useSections = (): Partial<Record<SectionId, SectionConfig>> => {
 /* -------------------------------------------------------------------------- */
 
 const Console: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
-  const { toast } = useApp();
+  const { state, toast } = useApp();
   const [section, setSection] = useState<SectionId>(readHash);
   const [menuOpen, setMenuOpen] = useState(false);
   const sections = useSections();
+
+  const badges: Partial<Record<SectionId, number>> = {
+    female_approvals: state.creators.filter(
+      (c) => (state.verifications[c.userId]?.status ?? (c.verified ? 'verified' : 'pending')) === 'pending'
+    ).length,
+    verifications: Object.values(state.verifications).filter((v) => v.status === 'pending').length,
+    payouts: state.payouts.filter((p) => p.status === 'processing').length,
+    bookings: state.bookings.filter((b) => b.status === 'requested').length,
+    reports: state.reports.filter((r) => !r.status || r.status === 'open').length,
+  };
 
   useEffect(() => {
     const onHash = () => setSection(readHash());
@@ -958,46 +1115,56 @@ const Console: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
   };
 
   const sidebar = (
-    <div className="h-full flex flex-col bg-[#0F0516] border-r border-white/10">
-      <div className="px-5 py-5 flex items-center gap-3 border-b border-white/10">
+    <div className="h-full flex flex-col bg-[#110416] border-r border-[#FF2D7A]/20">
+      <div className="px-5 py-5 flex items-center gap-3 border-b border-[#FF2D7A]/20 bg-gradient-to-r from-[#24071B]/60 to-transparent">
         <img src={MINGLE_ASSETS.icon} alt="Mingle" className="h-10 w-12 object-contain" />
         <div>
           <div className="text-base font-extrabold text-white leading-tight">Mingle</div>
-          <div className="text-[11px] font-semibold text-amber-300 uppercase tracking-widest">Admin</div>
+          <div className="text-[11px] font-bold text-[#FFC928] uppercase tracking-widest">Admin Console</div>
         </div>
       </div>
       <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
         {NAV.map((g) => (
           <div key={g.group}>
-            <div className="px-3 mb-1.5 text-[10px] font-bold uppercase tracking-widest text-slate-500">
+            <div className="px-3 mb-1.5 text-[10px] font-bold uppercase tracking-widest text-pink-200/45">
               {g.group}
             </div>
-            {g.items.map((i) => (
-              <button
-                key={i.id}
-                type="button"
-                onClick={() => go(i.id)}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${
-                  section === i.id
-                    ? 'bg-gradient-to-r from-pink-500/25 to-pink-500/5 text-white border border-pink-500/30'
-                    : 'text-slate-300 hover:bg-white/5 hover:text-white border border-transparent'
-                }`}
-              >
-                <span className={section === i.id ? 'text-pink-300' : 'text-slate-400'}>{i.icon}</span>
-                {i.label}
-              </button>
-            ))}
+            {g.items.map((i) => {
+              const count = badges[i.id] ?? 0;
+              return (
+                <button
+                  key={i.id}
+                  type="button"
+                  onClick={() => go(i.id)}
+                  className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer ${
+                    section === i.id
+                      ? 'bg-gradient-to-r from-[#FF3D8B]/30 to-[#FF1469]/5 text-white border border-[#FF3D8B]/45 shadow-[0_0_18px_rgba(255,20,105,0.2)]'
+                      : 'text-slate-300 hover:bg-white/5 hover:text-white border border-transparent'
+                  }`}
+                >
+                  <span className="flex items-center gap-3 min-w-0">
+                    <span className={section === i.id ? 'text-[#FFC928]' : 'text-slate-400'}>{i.icon}</span>
+                    <span className="truncate">{i.label}</span>
+                  </span>
+                  {count > 0 ? (
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#FF1469] text-white shadow-[0_0_8px_rgba(255,20,105,0.6)]">
+                      {count}
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
           </div>
         ))}
       </nav>
-      <div className="p-3 border-t border-white/10 space-y-1">
+      <div className="p-3 border-t border-[#FF2D7A]/20 space-y-1">
         <a
           href="/"
           target="_blank"
           rel="noreferrer"
           className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-300 hover:bg-white/5 hover:text-white"
         >
-          <ExternalLink size={18} className="text-slate-400" /> Open Mingle app
+          <ExternalLink size={18} className="text-amber-300" /> Open Mingle app
         </a>
         <button
           type="button"
@@ -1013,7 +1180,13 @@ const Console: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
   const config = sections[section];
 
   return (
-    <div className="min-h-dvh bg-[#0A0206] text-white">
+    <div
+      className="min-h-dvh bg-[#0A0206] text-white"
+      style={{
+        backgroundImage:
+          'radial-gradient(circle at 22% 0%, rgba(255, 20, 105, 0.14), transparent 45%), radial-gradient(circle at 88% 12%, rgba(255, 201, 40, 0.08), transparent 40%)',
+      }}
+    >
       <aside className="hidden lg:block fixed inset-y-0 left-0 w-64 z-30">{sidebar}</aside>
 
       {menuOpen ? (
@@ -1029,7 +1202,7 @@ const Console: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
       ) : null}
 
       <div className="lg:pl-64">
-        <header className="sticky top-0 z-20 flex items-center justify-between gap-3 px-4 sm:px-8 py-3.5 bg-[#0A0206]/85 backdrop-blur border-b border-white/10">
+        <header className="sticky top-0 z-20 flex items-center justify-between gap-3 px-4 sm:px-8 py-3.5 bg-[#0A0206]/85 backdrop-blur-md border-b border-[#FF2D7A]/20">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -1063,6 +1236,7 @@ const Console: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
           {section === 'female_approvals' ? <FemaleApprovalsPage /> : null}
           {section === 'finances' ? <FinancesPage /> : null}
           {section === 'media' ? <MediaModerationPage /> : null}
+          {section === 'announcements' ? <AnnouncementsPage /> : null}
           {section === 'settings' ? <SettingsPage /> : null}
           {config ? <DataSection key={section} config={config} /> : null}
         </main>
