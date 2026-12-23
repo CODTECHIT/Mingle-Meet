@@ -44,7 +44,7 @@ interface AppContextValue {
   history: AppScreen[];
   drawerOpen: boolean;
   setDrawerOpen: (open: boolean) => void;
-  navigate: (next: AppScreen) => void;
+  navigate: (next: AppScreen, opts?: { replace?: boolean; backTo?: AppScreen }) => void;
   goBack: () => void;
 
   // Selected entities for detail views
@@ -190,6 +190,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [history, setHistory] = useState<AppScreen[]>([]);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
+  const screenRef = React.useRef<AppScreen>(screen);
+  const historyRef = React.useRef<AppScreen[]>(history);
+  const drawerOpenRef = React.useRef<boolean>(drawerOpen);
+  const currentUserRef = React.useRef(state.currentUser);
+  screenRef.current = screen;
+  historyRef.current = history;
+  drawerOpenRef.current = drawerOpen;
+  currentUserRef.current = state.currentUser;
+
   const [selectedCreatorId, setSelectedCreatorId] = useState<string | null>('c_ananya');
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
   const [selectedPlanTier, setSelectedPlanTier] = useState<PlanTier>('premium');
@@ -205,6 +214,38 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     MingleRepository.saveState(state);
   }, [state]);
 
+  useEffect(() => {
+    if (/^\/admin(\/|$)/i.test(window.location.pathname)) return;
+    window.history.replaceState({ screen: screenRef.current }, '');
+
+    const onPopState = () => {
+      if (drawerOpenRef.current) {
+        setDrawerOpen(false);
+        window.history.pushState({ screen: screenRef.current }, '');
+        return;
+      }
+      const prevHist = historyRef.current;
+      const user = currentUserRef.current;
+      const home: AppScreen = !user
+        ? 'join'
+        : user.role === 'male'
+          ? 'male_home'
+          : 'female_home';
+
+      if (prevHist.length > 0) {
+        const prevScreen = prevHist[prevHist.length - 1];
+        setHistory(prevHist.slice(0, -1));
+        setScreen(prevScreen);
+      } else if (screenRef.current !== home) {
+        setScreen(home);
+        window.history.pushState({ screen: home }, '');
+      }
+    };
+
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
   const showToast = (text: string, tone: ToastMessage['tone'] = 'pink') => {
     const id = `t_${Date.now()}`;
     setToast({ id, text, tone });
@@ -213,10 +254,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }, 3000);
   };
 
-  const navigate = (next: AppScreen) => {
+  const navigate = (next: AppScreen, opts?: { replace?: boolean; backTo?: AppScreen }) => {
     setDrawerOpen(false);
-    setHistory((prev) => [...prev.slice(-15), screen]);
+    if (opts?.replace) {
+      const nextHistory = opts.backTo ? [opts.backTo] : [];
+      setHistory(nextHistory);
+      setScreen(next);
+      if (!/^\/admin(\/|$)/i.test(window.location.pathname)) {
+        window.history.replaceState({ screen: next }, '');
+        if (opts.backTo) {
+          window.history.pushState({ screen: next }, '');
+        }
+      }
+      return;
+    }
+    if (next === screenRef.current) return;
+    setHistory((prev) => [...prev.slice(-15), screenRef.current]);
     setScreen(next);
+    if (!/^\/admin(\/|$)/i.test(window.location.pathname)) {
+      window.history.pushState({ screen: next }, '');
+    }
   };
 
   const goBack = () => {

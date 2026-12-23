@@ -268,12 +268,17 @@ export const MaleRegistrationScreen: React.FC = () => {
             <span className="text-[#FFE36B] font-semibold">Pending</span>. You can browse profiles now and unlock calls once verified.
           </p>
           <div className="w-full mt-7 space-y-2.5">
-            <GlowButton variant="pink" size="lg" fullWidth onClick={() => navigate('male_home')}>
+            <GlowButton
+              variant="pink"
+              size="lg"
+              fullWidth
+              onClick={() => navigate('male_home', { replace: true })}
+            >
               Go to Home <ArrowRight size={18} />
             </GlowButton>
             <button
               type="button"
-              onClick={() => navigate('verification_status')}
+              onClick={() => navigate('verification_status', { replace: true, backTo: 'male_home' })}
               className="text-xs text-[#FFE36B] underline cursor-pointer"
             >
               Check Verification Status

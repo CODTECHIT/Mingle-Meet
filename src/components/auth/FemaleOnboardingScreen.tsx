@@ -681,13 +681,13 @@ export const FemaleOnboardingScreen: React.FC = () => {
               variant="pink"
               size="lg"
               fullWidth
-              onClick={() => navigate('female_home')}
+              onClick={() => navigate('female_home', { replace: true })}
             >
               Go to Home <ArrowRight size={18} />
             </GlowButton>
             <button
               type="button"
-              onClick={() => navigate('verification_status')}
+              onClick={() => navigate('verification_status', { replace: true, backTo: 'female_home' })}
               className="text-xs text-[#FFE36B] underline underline-offset-2 cursor-pointer"
             >
               View Verification Status

@@ -108,13 +108,13 @@ export const MaleLiveStreamsScreen: React.FC = () => {
         ))}
       </div>
 
-      {/* 3x3 Live Streams Grid (Screenshot 6) */}
-      <div className="grid grid-cols-3 gap-2">
+      {/* 2-Column Live Streams Grid */}
+      <div className="grid grid-cols-2 gap-3">
         {sessions.map((session) => (
           <div
             key={session.id}
             onClick={() => openLiveViewer(session.id)}
-            className="relative rounded-[16px] overflow-hidden mingle-card-gold bg-[#1A050E] h-[176px] cursor-pointer group"
+            className="relative rounded-[18px] overflow-hidden mingle-card-gold bg-[#1A050E] h-[235px] cursor-pointer group"
           >
             <SafeImage
               src={session.hostAvatar}
@@ -133,22 +133,22 @@ export const MaleLiveStreamsScreen: React.FC = () => {
             </div>
 
             {/* Bottom Info + Join Live */}
-            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0A0206] via-[#0A0206]/85 to-transparent pt-7 pb-1.5 px-1.5">
+            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0A0206] via-[#0A0206]/85 to-transparent pt-9 pb-2.5 px-2.5">
               <div className="flex items-center gap-1">
-                <span className="text-[11px] font-bold text-white truncate">
+                <span className="text-[13px] font-bold text-white truncate">
                   {session.hostName}
                 </span>
                 {session.verified && <VerifiedTick size="xs" />}
               </div>
-              <div className="flex items-center gap-1 text-[8.5px] text-[#E6D6DD] mt-0.5 mb-1.5 truncate">
+              <div className="flex items-center gap-1 text-[10px] text-[#E6D6DD] mt-0.5 mb-2 truncate">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#22C55E] shrink-0" />
                 <span className="truncate">{session.topicTags.join(' • ')}</span>
               </div>
               <button
                 type="button"
-                className="w-full py-1 rounded-full mingle-btn-pink text-[9px] font-bold text-white flex items-center justify-center gap-1 cursor-pointer"
+                className="w-full py-1.5 rounded-full mingle-btn-pink text-[10.5px] font-bold text-white flex items-center justify-center gap-1 cursor-pointer"
               >
-                <Radio size={10} /> Join Live
+                <Radio size={11} /> Join Live
               </button>
             </div>
           </div>

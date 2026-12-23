@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  ArrowLeft,
   Camera,
   CheckCheck,
   Gift as GiftIcon,
@@ -149,16 +148,8 @@ export const ChatDetailScreen: React.FC = () => {
 
   return (
     <div className="h-full flex flex-col bg-[#0A0206]">
-      {/* Chat Header */}
-      <div className="sticky top-0 z-20 bg-[#14030B]/95 backdrop-blur-md border-b border-[#8A1A4C]/55 px-3 py-2.5 flex items-center gap-2">
-        <button
-          type="button"
-          onClick={goBack}
-          aria-label="Back to chats"
-          className="w-9 h-9 rounded-full flex items-center justify-center text-[#FFC928] cursor-pointer"
-        >
-          <ArrowLeft size={21} />
-        </button>
+      {/* Chat Partner Sub-Header */}
+      <div className="sticky top-0 z-20 bg-[#14030B]/95 backdrop-blur-md border-b border-[#8A1A4C]/55 px-3 py-2 flex items-center gap-2.5">
 
         <div className="relative shrink-0">
           <SafeImage

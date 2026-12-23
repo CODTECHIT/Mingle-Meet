@@ -134,19 +134,19 @@ export const PrivateSpaceScreen: React.FC = () => {
           />
         </div>
 
-        {/* 3x2 Private Room Cards */}
-        <div className="grid grid-cols-3 gap-2">
+        {/* 2-Column Private Room Cards */}
+        <div className="grid grid-cols-2 gap-3">
           {visibleCreators.slice(0, 6).map((creator) => {
             const liked = state.likedCreatorIds.includes(creator.id);
             const liveSession = state.liveSessions.find((ls) => ls.hostId === creator.id);
             return (
               <div
                 key={creator.id}
-                className="rounded-[16px] overflow-hidden mingle-card-gold bg-[#18040D] flex flex-col"
+                className="rounded-[18px] overflow-hidden mingle-card-gold bg-[#18040D] flex flex-col"
               >
                 <div
                   onClick={() => openCreatorProfile(creator.id)}
-                  className="relative h-[138px] cursor-pointer"
+                  className="relative h-[190px] cursor-pointer"
                 >
                   <SafeImage
                     src={creator.avatar}
@@ -575,28 +575,28 @@ export const PrivateSpaceScreen: React.FC = () => {
           <span className="text-[10px] text-[#FFE36B] font-semibold">Online Only</span>
         </div>
 
-        <div className="grid grid-cols-4 gap-1.5">
+        <div className="grid grid-cols-2 gap-3">
           {visibleCreators.slice(0, 4).map((c) => (
             <button
               key={c.id}
               type="button"
               onClick={() => openSubscriptionCheckout('premium')}
-              className="relative h-32 rounded-2xl overflow-hidden mingle-card-gold cursor-pointer"
+              className="relative h-48 rounded-2xl overflow-hidden mingle-card-gold cursor-pointer"
             >
               <SafeImage
                 src={c.avatar}
                 alt="Locked room"
                 className="w-full h-full object-cover object-top blur-[5px] scale-110"
               />
-              <div className="absolute inset-0 bg-black/50 flex flex-col items-center justify-center p-1.5 text-center">
-                <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded-full bg-[#FF1469] text-[8px] font-bold text-white">
+              <div className="absolute inset-0 bg-black/50 flex flex-col items-center justify-center p-2.5 text-center">
+                <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-[#FF1469] text-[9.5px] font-bold text-white">
                   Private
                 </span>
-                <Lock size={18} className="text-[#FFC928] mb-1" />
-                <span className="text-[9px] font-semibold text-white leading-tight">
+                <Lock size={22} className="text-[#FFC928] mb-1.5" />
+                <span className="text-xs font-semibold text-white leading-tight">
                   Subscribe to Unlock
                 </span>
-                <span className="mt-1 text-[8px] text-[#FFE36B]">{c.city}</span>
+                <span className="mt-1 text-[10px] text-[#FFE36B]">{c.city}</span>
               </div>
             </button>
           ))}

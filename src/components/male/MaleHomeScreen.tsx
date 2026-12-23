@@ -201,20 +201,20 @@ export const MaleHomeScreen: React.FC = () => {
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-2 gap-3">
           {filteredCreators.slice(0, 6).map((creator) => {
             const liked = state.likedCreatorIds.includes(creator.id);
             return (
               <div
                 key={creator.id}
-                className="relative rounded-[16px] overflow-hidden mingle-card-gold bg-[#1A050E] flex flex-col"
+                className="relative rounded-[18px] overflow-hidden mingle-card-gold bg-[#1A050E] flex flex-col"
               >
                 <div
                   role="button"
                   tabIndex={0}
                   onClick={() => openCreatorProfile(creator.id)}
                   onKeyDown={(e) => e.key === 'Enter' && openCreatorProfile(creator.id)}
-                  className="relative h-[196px] cursor-pointer group"
+                  className="relative h-[240px] cursor-pointer group"
                 >
                   <SafeImage
                     src={creator.avatar}
@@ -242,27 +242,27 @@ export const MaleHomeScreen: React.FC = () => {
                   </div>
 
                   {/* Bottom Gradient Scrim + Name + Round Action Buttons */}
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0A0206] via-[#0A0206]/85 to-transparent pt-8 pb-1.5 px-1.5">
-                    <div className="flex items-center gap-1 mb-1.5">
-                      <span className="text-[11.5px] font-bold text-white truncate">
+                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0A0206] via-[#0A0206]/85 to-transparent pt-10 pb-2.5 px-2.5">
+                    <div className="flex items-center gap-1 mb-2">
+                      <span className="text-[13px] font-bold text-white truncate">
                         {creator.name}, {creator.age}
                       </span>
                       {creator.verified && <VerifiedTick size="xs" />}
                     </div>
 
-                    <div className="grid grid-cols-3 gap-1 text-center">
+                    <div className="grid grid-cols-3 gap-1.5 text-center">
                       <button
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
                           openChatWithCreator(creator);
                         }}
-                        className="flex flex-col items-center gap-0.5 cursor-pointer active:scale-90 transition-transform"
+                        className="flex flex-col items-center gap-1 cursor-pointer active:scale-90 transition-transform"
                       >
-                        <span className="w-7 h-7 rounded-full mingle-btn-pink flex items-center justify-center text-white">
-                          <MessageCircle size={13} fill="currentColor" />
+                        <span className="w-8 h-8 rounded-full mingle-btn-pink flex items-center justify-center text-white">
+                          <MessageCircle size={14} fill="currentColor" />
                         </span>
-                        <span className="text-[8.5px] text-white/95 font-medium leading-none">
+                        <span className="text-[9.5px] text-white/95 font-medium leading-none">
                           Message
                         </span>
                       </button>
@@ -279,12 +279,12 @@ export const MaleHomeScreen: React.FC = () => {
                             creator.voiceCallCoinsPerMin
                           );
                         }}
-                        className="flex flex-col items-center gap-0.5 cursor-pointer active:scale-90 transition-transform"
+                        className="flex flex-col items-center gap-1 cursor-pointer active:scale-90 transition-transform"
                       >
-                        <span className="w-7 h-7 rounded-full mingle-btn-gold flex items-center justify-center text-[#1A050E]">
-                          <Phone size={13} fill="currentColor" />
+                        <span className="w-8 h-8 rounded-full mingle-btn-gold flex items-center justify-center text-[#1A050E]">
+                          <Phone size={14} fill="currentColor" />
                         </span>
-                        <span className="text-[8.5px] text-white/95 font-medium leading-none">
+                        <span className="text-[9.5px] text-white/95 font-medium leading-none">
                           Call
                         </span>
                       </button>
@@ -301,12 +301,12 @@ export const MaleHomeScreen: React.FC = () => {
                             creator.videoCallCoinsPerMin
                           );
                         }}
-                        className="flex flex-col items-center gap-0.5 cursor-pointer active:scale-90 transition-transform"
+                        className="flex flex-col items-center gap-1 cursor-pointer active:scale-90 transition-transform"
                       >
-                        <span className="w-7 h-7 rounded-full mingle-btn-pink flex items-center justify-center text-white">
-                          <Video size={13} fill="currentColor" />
+                        <span className="w-8 h-8 rounded-full mingle-btn-pink flex items-center justify-center text-white">
+                          <Video size={14} fill="currentColor" />
                         </span>
-                        <span className="text-[8.5px] text-white/95 font-medium leading-none">
+                        <span className="text-[9.5px] text-white/95 font-medium leading-none">
                           Video
                         </span>
                       </button>

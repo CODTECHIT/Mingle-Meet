@@ -140,15 +140,15 @@ export const MaleDiscoverScreen: React.FC = () => {
         ))}
       </div>
 
-      {/* 3x3 Discover Grid (Screenshot 2) */}
-      <div className="grid grid-cols-3 gap-2">
-        {filtered.slice(0, 9).map((creator) => {
+      {/* 2-Column Discover Grid */}
+      <div className="grid grid-cols-2 gap-3">
+        {filtered.map((creator) => {
           const liked = state.likedCreatorIds.includes(creator.id);
           return (
             <div
               key={creator.id}
               onClick={() => openCreatorProfile(creator.id)}
-              className="relative rounded-[16px] overflow-hidden mingle-card-gold bg-[#1A050E] h-[176px] cursor-pointer group"
+              className="relative rounded-[18px] overflow-hidden mingle-card-gold bg-[#1A050E] h-[235px] cursor-pointer group"
             >
               <SafeImage
                 src={creator.avatar}
@@ -174,15 +174,15 @@ export const MaleDiscoverScreen: React.FC = () => {
                 </button>
               </div>
 
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0A0206] via-[#0A0206]/88 to-transparent pt-7 pb-1.5 px-1.5">
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0A0206] via-[#0A0206]/88 to-transparent pt-9 pb-2.5 px-2.5">
                 <div className="flex items-center gap-1">
-                  <span className="text-[11px] font-bold text-white truncate">
+                  <span className="text-[13px] font-bold text-white truncate">
                     {creator.name}, {creator.age}
                   </span>
                   {creator.verified && <VerifiedTick size="xs" />}
                 </div>
-                <div className="flex items-center gap-0.5 text-[9.5px] text-[#FFE36B] mt-0.5 mb-1.5">
-                  <MapPin size={10} className="shrink-0" />
+                <div className="flex items-center gap-1 text-[10.5px] text-[#FFE36B] mt-0.5 mb-2">
+                  <MapPin size={11} className="shrink-0" />
                   <span className="truncate">
                     {shareLocation && creator.locationOptIn && creator.approxDistanceKm
                       ? `~${creator.approxDistanceKm} km`
@@ -191,16 +191,16 @@ export const MaleDiscoverScreen: React.FC = () => {
                 </div>
 
                 {/* Chat, Call, Video Pills */}
-                <div className="grid grid-cols-3 gap-1">
+                <div className="grid grid-cols-3 gap-1.5">
                   <button
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
                       openChatWithCreator(creator);
                     }}
-                    className="rounded-full bg-[#FF1469] py-1 text-[8px] font-semibold text-white flex items-center justify-center gap-0.5 cursor-pointer"
+                    className="rounded-full bg-[#FF1469] py-1.5 text-[9.5px] font-semibold text-white flex items-center justify-center gap-0.5 cursor-pointer"
                   >
-                    <MessageCircle size={8} /> Chat
+                    <MessageCircle size={9} /> Chat
                   </button>
                   <button
                     type="button"
@@ -208,9 +208,9 @@ export const MaleDiscoverScreen: React.FC = () => {
                       e.stopPropagation();
                       startCall(creator.id, creator.name, creator.avatar, 'voice', creator.voiceCallCoinsPerMin);
                     }}
-                    className="rounded-full bg-[#241205] border border-[#FFC928] py-1 text-[8px] font-semibold text-[#FFE36B] flex items-center justify-center gap-0.5 cursor-pointer"
+                    className="rounded-full bg-[#241205] border border-[#FFC928] py-1.5 text-[9.5px] font-semibold text-[#FFE36B] flex items-center justify-center gap-0.5 cursor-pointer"
                   >
-                    <Phone size={8} /> Call
+                    <Phone size={9} /> Call
                   </button>
                   <button
                     type="button"
@@ -218,9 +218,9 @@ export const MaleDiscoverScreen: React.FC = () => {
                       e.stopPropagation();
                       startCall(creator.id, creator.name, creator.avatar, 'video', creator.videoCallCoinsPerMin);
                     }}
-                    className="rounded-full bg-[#FF1469] py-1 text-[8px] font-semibold text-white flex items-center justify-center gap-0.5 cursor-pointer"
+                    className="rounded-full bg-[#FF1469] py-1.5 text-[9.5px] font-semibold text-white flex items-center justify-center gap-0.5 cursor-pointer"
                   >
-                    <Video size={8} /> Video
+                    <Video size={9} /> Video
                   </button>
                 </div>
               </div>

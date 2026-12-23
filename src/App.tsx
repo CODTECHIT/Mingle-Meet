@@ -53,15 +53,12 @@ import {
   VerificationStatusScreen,
 } from './components/subpages/UtilityScreens';
 
-const FULLSCREEN_ROUTES: Set<AppScreen> = new Set([
+const AUTH_ROUTES: Set<AppScreen> = new Set([
   'join',
   'login',
   'forgot_password',
   'onboarding_female',
   'onboarding_male',
-  'chat_detail',
-  'live_viewer',
-  'live_broadcaster',
 ]);
 
 const TAB_ROUTES: Set<AppScreen> = new Set([
@@ -116,7 +113,7 @@ const MingleShell: React.FC = () => {
     );
   }
 
-  const isFullscreen = FULLSCREEN_ROUTES.has(screen);
+  const isAuthRoute = AUTH_ROUTES.has(screen);
   const isTabRoute = TAB_ROUTES.has(screen);
 
   const renderScreen = () => {
@@ -212,13 +209,13 @@ const MingleShell: React.FC = () => {
 
       {/* Mobile App Viewport Frame (390-430px optimal proportions, edge-to-edge on mobile) */}
       <div className="relative w-full max-w-[430px] h-dvh md:h-[min(860px,calc(100dvh-24px))] bg-[#0A0206] md:rounded-[30px] md:border md:border-[#FF2D7A]/40 md:shadow-[0_0_64px_rgba(255,20,105,0.22)] flex flex-col overflow-hidden">
-        {!isFullscreen && <AppHeader showBack={!isTabRoute} />}
+        {!isAuthRoute && <AppHeader showBack={!isTabRoute} />}
 
-        <main className="flex-1 overflow-y-auto no-scrollbar relative">
+        <main className="flex-1 min-h-0 overflow-y-auto no-scrollbar relative">
           {renderScreen()}
         </main>
 
-        {isTabRoute && <BottomNav />}
+        {!isAuthRoute && <BottomNav />}
 
         {/* Floating Toast Notification */}
         {toastNode}
