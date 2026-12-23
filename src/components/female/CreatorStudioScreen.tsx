@@ -71,7 +71,7 @@ export const CreatorStudioScreen: React.FC = () => {
 
   return (
     <div className="px-3 pt-3 pb-6 space-y-4">
-      <div className="mingle-panel-pink light-streak-top rounded-2xl p-3.5">
+      <div className="mingle-banner-silk light-streak-top light-streak-bottom rounded-2xl p-3.5">
         <h1 className="text-base font-bold text-white flex items-center gap-1.5">
           <Sparkles size={16} className="text-[#FFC928]" />
           Rates &amp; Gallery Studio
@@ -82,7 +82,7 @@ export const CreatorStudioScreen: React.FC = () => {
       </div>
 
       {/* Call & Session Rates */}
-      <form onSubmit={saveRates} className="mingle-panel-gold rounded-2xl p-4 space-y-3">
+      <form onSubmit={saveRates} className="mingle-panel-gold light-streak-top light-streak-bottom rounded-2xl p-4 space-y-3">
         <h2 className="text-sm font-bold text-[#FFE36B] flex items-center gap-1.5">
           <Coins size={15} /> Your Call &amp; Room Rates
         </h2>
@@ -156,7 +156,7 @@ export const CreatorStudioScreen: React.FC = () => {
       </form>
 
       {/* Add Photo to Gallery */}
-      <div className="mingle-panel-pink rounded-2xl p-4 space-y-3">
+      <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-4 space-y-3">
         <h2 className="text-sm font-bold text-white flex items-center gap-1.5">
           <ImagePlus size={16} className="text-[#FF4D97]" /> Add Photo / Member Post
         </h2>

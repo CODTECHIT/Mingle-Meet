@@ -89,7 +89,7 @@ export const EditProfileScreen: React.FC = () => {
         <p className="text-xs text-[#D9C9D0] mt-2">{user.email}</p>
       </div>
 
-      <div className="mingle-panel-pink rounded-2xl p-4 space-y-3">
+      <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-4 space-y-3">
         <label className="block text-xs text-[#D9C9D0]">
           Full Name
           <input
@@ -164,7 +164,7 @@ export const SocialListsScreen: React.FC<{
       <div className="px-3.5 pt-3 pb-6 space-y-3">
         <h1 className="text-lg font-bold text-white">Blocked Users</h1>
         {state.blocks.length === 0 ? (
-          <div className="mingle-panel-pink rounded-2xl p-8 text-center text-xs text-[#D9C9D0]">
+          <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-8 text-center text-xs text-[#D9C9D0]">
             You haven&apos;t blocked anyone. You can report or block any user from their profile, chat, call, or live room.
           </div>
         ) : (
@@ -172,7 +172,7 @@ export const SocialListsScreen: React.FC<{
             {state.blocks.map((b) => (
               <div
                 key={b.id}
-                className="mingle-panel-pink rounded-2xl p-3 flex items-center justify-between gap-3"
+                className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-3 flex items-center justify-between gap-3"
               >
                 <div className="flex items-center gap-2.5">
                   <SafeImage
@@ -207,13 +207,13 @@ export const SocialListsScreen: React.FC<{
           <Calendar size={18} className="text-[#FFC928]" /> My Online Bookings
         </h1>
         {state.bookings.length === 0 ? (
-          <div className="mingle-panel-pink rounded-2xl p-8 text-center text-xs text-[#D9C9D0]">
+          <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-8 text-center text-xs text-[#D9C9D0]">
             No online session bookings yet.
           </div>
         ) : (
           <div className="space-y-2">
             {state.bookings.map((b) => (
-              <div key={b.id} className="mingle-panel-pink rounded-2xl p-3 flex items-center gap-3">
+              <div key={b.id} className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-3 flex items-center gap-3">
                 <SafeImage
                   src={b.creatorAvatar}
                   alt={b.creatorName}
@@ -258,7 +258,7 @@ export const SocialListsScreen: React.FC<{
     <div className="px-3.5 pt-3 pb-6 space-y-3">
       <h1 className="text-lg font-bold text-white">{title}</h1>
       {list.length === 0 ? (
-        <div className="mingle-panel-pink rounded-2xl p-8 text-center text-xs text-[#D9C9D0]">
+        <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-8 text-center text-xs text-[#D9C9D0]">
           Nothing here yet.
         </div>
       ) : (
@@ -267,7 +267,7 @@ export const SocialListsScreen: React.FC<{
             <div
               key={c.id}
               onClick={() => openCreatorProfile(c.id)}
-              className="mingle-panel-pink rounded-2xl p-3 flex items-center justify-between gap-2.5 cursor-pointer"
+              className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-3 flex items-center justify-between gap-2.5 cursor-pointer"
             >
               <div className="flex items-center gap-2.5 min-w-0">
                 <SafeImage
@@ -368,7 +368,7 @@ export const SettingsScreen: React.FC = () => {
     <div className="px-3.5 pt-3 pb-6 space-y-3">
       <h1 className="text-lg font-bold text-white">Settings &amp; Privacy</h1>
 
-      <div className="mingle-panel-pink rounded-2xl divide-y divide-[#8A1A4C]/45">
+      <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl divide-y divide-[#8A1A4C]/45">
         <div className="p-3.5 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
             <MapPin size={18} className="text-[#FF4D97]" />
@@ -436,7 +436,7 @@ export const SettingsScreen: React.FC = () => {
       </div>
 
       {/* Policies */}
-      <div className="mingle-panel-pink rounded-2xl divide-y divide-[#8A1A4C]/45">
+      <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl divide-y divide-[#8A1A4C]/45">
         {(
           [
             ['terms', 'Terms & Conditions'],
@@ -506,13 +506,13 @@ export const HelpSupportScreen: React.FC = () => {
       <h1 className="text-lg font-bold text-white flex items-center gap-2">
         <Headphones size={18} className="text-[#FFC928]" /> Help &amp; Support
       </h1>
-      <div className="mingle-panel-pink rounded-2xl p-4 space-y-2.5 text-xs text-[#E6D6DD]">
+      <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-4 space-y-2.5 text-xs text-[#E6D6DD]">
         <p className="font-bold text-white">Safety &amp; Online-Only Policy</p>
         <p>
           Mingle is strictly an 18+ online social platform for chat, voice calls, video calls, and live streams. In-person meetups and explicit content are prohibited.
         </p>
       </div>
-      <div className="mingle-panel-pink rounded-2xl p-4 space-y-3">
+      <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-4 space-y-3">
         <p className="text-sm font-bold text-white">Contact Safety Team</p>
         <textarea
           rows={3}
@@ -576,7 +576,7 @@ export const LegalDocScreen: React.FC = () => {
   return (
     <div className="px-4 pt-4 pb-6 space-y-3">
       <h1 className="text-xl font-bold italic gold-text-gradient">{doc.title}</h1>
-      <div className="mingle-panel-pink rounded-2xl p-4 space-y-3">
+      <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-4 space-y-3">
         {doc.points.map((p) => (
           <p key={p} className="text-xs text-[#F1DDE6] leading-relaxed">
             • {p}

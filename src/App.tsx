@@ -220,7 +220,13 @@ const MingleShell: React.FC = () => {
       <div className="relative w-full max-w-[430px] h-dvh md:h-[min(860px,calc(100dvh-24px))] bg-[#0A0206] md:rounded-[30px] md:border md:border-[#FF2D7A]/40 md:shadow-[0_0_64px_rgba(255,20,105,0.22)] flex flex-col overflow-hidden">
         {!isAuthRoute && <AppHeader showBack={!isTabRoute} />}
 
-        <main className="flex-1 min-h-0 overflow-y-auto no-scrollbar relative">
+        <main
+          className="flex-1 min-h-0 overflow-y-auto no-scrollbar relative"
+          style={{
+            backgroundImage:
+              'radial-gradient(ellipse 90% 25% at 50% 0%, rgba(255, 20, 105, 0.14) 0%, transparent 70%)',
+          }}
+        >
           {renderScreen()}
         </main>
 

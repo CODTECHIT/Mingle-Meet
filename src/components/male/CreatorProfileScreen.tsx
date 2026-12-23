@@ -201,7 +201,7 @@ export const CreatorProfileScreen: React.FC = () => {
         </div>
 
         {/* About Me */}
-        <div className="mingle-panel-pink light-streak-top rounded-2xl p-3.5">
+        <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-3.5">
           <h2 className="text-sm font-bold text-[#FFE36B] flex items-center gap-1.5 mb-1">
             <span className="text-lg leading-none">“</span> About Me
           </h2>
@@ -209,7 +209,7 @@ export const CreatorProfileScreen: React.FC = () => {
         </div>
 
         {/* 5-Column Info Row (Age, City, Height, Body Type, Language) */}
-        <div className="mingle-panel-pink rounded-2xl p-3 grid grid-cols-5 gap-1 text-center divide-x divide-[#8A1A4C]/40">
+        <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-3 grid grid-cols-5 gap-1 text-center divide-x divide-[#FF2D7A]/35">
           <div className="px-0.5 flex flex-col items-center">
             <Cake size={15} className="text-[#FF3D8B] mb-1" />
             <span className="text-[9px] text-[#D9C9D0]">Age</span>
@@ -248,7 +248,7 @@ export const CreatorProfileScreen: React.FC = () => {
         </div>
 
         {/* Interests */}
-        <div className="mingle-panel-pink light-streak-top rounded-2xl p-3.5">
+        <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-3.5">
           <h2 className="text-sm font-bold text-[#FFE36B] flex items-center gap-1.5 mb-2">
             <Heart size={15} className="text-[#FFC928]" fill="#FFC928" /> Interests
           </h2>
@@ -265,7 +265,7 @@ export const CreatorProfileScreen: React.FC = () => {
         </div>
 
         {/* Photos & Videos */}
-        <div className="mingle-panel-pink light-streak-top rounded-2xl p-3.5">
+        <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-3.5">
           <div className="flex items-center justify-between mb-2.5">
             <h2 className="text-sm font-bold text-[#FFE36B]">
               Photos &amp; Videos ({creator.photos.length})

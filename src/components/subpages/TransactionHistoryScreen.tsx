@@ -41,7 +41,7 @@ export const TransactionHistoryScreen: React.FC = () => {
   return (
     <div className="px-3 pt-3 pb-6 space-y-3">
       {/* Header + Summary */}
-      <div className="mingle-panel-gold rounded-2xl p-3.5 space-y-2.5">
+      <div className="mingle-panel-gold light-streak-top light-streak-bottom rounded-2xl p-3.5 space-y-2.5">
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-base font-bold text-white flex items-center gap-1.5">
@@ -93,7 +93,7 @@ export const TransactionHistoryScreen: React.FC = () => {
       </div>
 
       {/* Ledger */}
-      <div className="mingle-panel-pink rounded-2xl divide-y divide-[#8A1A4C]/40 px-3.5">
+      <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl divide-y divide-[#FF2D7A]/30 px-3.5">
         {filtered.length === 0 ? (
           <p className="py-8 text-center text-xs text-[#D9C9D0]">
             No transactions in this category yet.
@@ -133,7 +133,7 @@ export const TransactionHistoryScreen: React.FC = () => {
       {/* Receipt Modal */}
       {selectedTx && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-          <div className="w-full max-w-[360px] mingle-panel-gold rounded-3xl p-5 space-y-3">
+          <div className="w-full max-w-[360px] mingle-panel-gold light-streak-top light-streak-bottom rounded-3xl p-5 space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-bold text-[#FFE36B] flex items-center gap-1.5">
                 <Receipt size={16} /> Payment Receipt

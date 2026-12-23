@@ -20,7 +20,7 @@ export const WalletScreen: React.FC = () => {
 
   return (
     <div className="px-3 pt-3 pb-6 space-y-3.5">
-      <div className="mingle-panel-gold rounded-2xl p-4 flex items-center justify-between">
+      <div className="mingle-panel-gold light-streak-top light-streak-bottom rounded-2xl p-4 flex items-center justify-between">
         <div>
           <p className="text-xs text-[#E6D6DD]">Coin Wallet Balance</p>
           <p className="text-3xl font-extrabold text-[#FFE36B] tabular-nums mt-0.5">
@@ -71,7 +71,7 @@ export const WalletScreen: React.FC = () => {
       </div>
 
       {/* Transaction History */}
-      <div className="mingle-panel-pink rounded-2xl p-3.5">
+      <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-3.5">
         <div className="flex items-center justify-between mb-2">
           <h2 className="text-sm font-bold text-white">Transaction History</h2>
           <button
@@ -159,7 +159,7 @@ export const SubscriptionCheckoutScreen: React.FC = () => {
 
   return (
     <div className="px-3.5 pt-3 pb-6 space-y-4">
-      <div className="mingle-panel-gold rounded-2xl p-4">
+      <div className="mingle-panel-gold light-streak-top light-streak-bottom rounded-2xl p-4">
         <div className="flex items-center justify-between">
           <div>
             <span className="inline-flex items-center gap-1 text-xs font-bold text-[#FFC928]">
@@ -181,7 +181,7 @@ export const SubscriptionCheckoutScreen: React.FC = () => {
         </ul>
       </div>
 
-      <div className="mingle-panel-pink rounded-2xl p-4 space-y-2.5">
+      <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-4 space-y-2.5">
         <h3 className="text-sm font-bold text-white">Payment Method</h3>
         {[
           { id: 'upi', label: 'UPI (GPay / PhonePe / Paytm)' },
@@ -253,7 +253,7 @@ export const WithdrawScreen: React.FC = () => {
 
   return (
     <div className="px-3.5 pt-3 pb-6 space-y-3.5">
-      <div className="mingle-panel-gold rounded-2xl p-4">
+      <div className="mingle-panel-gold light-streak-top light-streak-bottom rounded-2xl p-4">
         <p className="text-xs text-[#E6D6DD]">Withdrawable Earnings</p>
         <p className="text-3xl font-extrabold text-[#FFE36B] tabular-nums mt-0.5">
           ₹ {formatInr(currentWallet.earningsInrBalance)}
@@ -273,7 +273,7 @@ export const WithdrawScreen: React.FC = () => {
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="mingle-panel-pink rounded-2xl p-4 space-y-3">
+      <form onSubmit={handleSubmit} className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-4 space-y-3">
         <h2 className="text-sm font-bold text-white">Request Payout</h2>
 
         <div className="grid grid-cols-2 gap-2">
@@ -319,7 +319,7 @@ export const WithdrawScreen: React.FC = () => {
         </GlowButton>
       </form>
 
-      <div className="mingle-panel-pink rounded-2xl p-3.5">
+      <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-3.5">
         <h3 className="text-xs font-bold text-white mb-2">Recent Payouts</h3>
         <div className="divide-y divide-[#8A1A4C]/40">
           {userPayouts.length === 0 ? (

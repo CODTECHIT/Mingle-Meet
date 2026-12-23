@@ -14,7 +14,7 @@ export const ReportBlockModal: React.FC = () => {
 
   return (
     <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-3">
-      <div className="w-full max-w-[400px] mingle-panel-pink rounded-3xl p-5 text-white">
+      <div className="w-full max-w-[400px] mingle-panel-pink light-streak-top light-streak-bottom rounded-3xl p-5 text-white">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
             <ShieldAlert size={20} className="text-[#FF3D8B]" />

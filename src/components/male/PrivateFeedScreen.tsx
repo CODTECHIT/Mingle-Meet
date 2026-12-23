@@ -66,7 +66,7 @@ export const PrivateFeedScreen: React.FC = () => {
   return (
     <div className="px-2.5 pt-2 pb-5 space-y-3">
       {/* Header */}
-      <div className="mingle-panel-pink light-streak-top rounded-2xl p-3 flex items-center justify-between gap-2">
+      <div className="mingle-banner-silk light-streak-top light-streak-bottom rounded-2xl p-3.5 flex items-center justify-between gap-2">
         <div>
           <h1 className="text-base font-bold text-white flex items-center gap-1.5">
             <Sparkles size={16} className="text-[#FFC928]" />
@@ -218,7 +218,7 @@ export const PrivateFeedScreen: React.FC = () => {
       {/* Full Post Preview Modal */}
       {previewPost && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4">
-          <div className="w-full max-w-[390px] mingle-panel-pink rounded-3xl overflow-hidden">
+          <div className="w-full max-w-[390px] mingle-panel-pink light-streak-top light-streak-bottom rounded-3xl overflow-hidden">
             <div className="relative h-[340px]">
               <SafeImage
                 src={previewPost.media.url}
