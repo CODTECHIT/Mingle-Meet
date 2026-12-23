@@ -35,14 +35,24 @@ export const JoinScreen: React.FC = () => {
 
   return (
     <div className="min-h-full flex flex-col bg-[#0A0206] relative overflow-hidden">
-      {/* Ambient romantic top glow */}
+      {/* Ambient romantic top glow & silk waves */}
       <div
-        className="absolute inset-x-0 top-0 h-56 pointer-events-none"
+        className="absolute inset-x-0 top-0 h-64 pointer-events-none"
         style={{
           background:
-            'radial-gradient(ellipse at 50% 0%, rgba(255,20,105,0.34) 0%, rgba(255,201,40,0.1) 45%, transparent 75%)',
+            'radial-gradient(ellipse 85% 60% at 50% 0%, rgba(255,20,105,0.42) 0%, rgba(255,201,40,0.12) 48%, transparent 78%)',
         }}
       />
+      <svg
+        viewBox="0 0 430 110"
+        fill="none"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        className="absolute top-0 inset-x-0 w-full h-24 pointer-events-none opacity-60"
+      >
+        <path d="M-20 80 C95 30, 225 100, 450 25" stroke="rgba(255,77,151,0.55)" strokeWidth="2.5" />
+        <path d="M-10 95 C120 55, 250 105, 450 52" stroke="rgba(255,201,40,0.35)" strokeWidth="1.5" />
+      </svg>
 
       <div className="relative z-10 px-4 pt-5 pb-3 flex-1 flex flex-col">
         {/* Official Logo Lockup (Heart Icon + Wordmark) */}
@@ -73,7 +83,7 @@ export const JoinScreen: React.FC = () => {
         {/* Male (Gold) & Female (Pink) Side-by-Side Role Cards */}
         <div className="grid grid-cols-2 gap-3 mt-4">
           {/* Male Member Card */}
-          <div className="mingle-panel-gold rounded-[20px] overflow-hidden flex flex-col relative">
+          <div className="mingle-panel-gold light-streak-top light-streak-bottom rounded-[22px] overflow-hidden flex flex-col relative">
             <div className="relative h-44 overflow-hidden">
               <SafeImage
                 src={MINGLE_ASSETS.portraits.rahul}
@@ -116,7 +126,7 @@ export const JoinScreen: React.FC = () => {
           </div>
 
           {/* Female Creator Card */}
-          <div className="mingle-panel-pink rounded-[20px] overflow-hidden flex flex-col relative">
+          <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-[22px] overflow-hidden flex flex-col relative">
             <div className="relative h-44 overflow-hidden">
               <SafeImage
                 src={MINGLE_ASSETS.portraits.ananya}
@@ -160,7 +170,7 @@ export const JoinScreen: React.FC = () => {
         </div>
 
         {/* Feature Strip */}
-        <div className="mingle-panel-pink rounded-2xl px-2 py-2.5 mt-4 grid grid-cols-5 gap-1 text-center">
+        <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl px-2 py-2.5 mt-4 grid grid-cols-5 gap-1 text-center">
           {strip.map((item) => (
             <div key={item.id} className="flex flex-col items-center gap-1">
               {renderStripIcon(item.icon)}

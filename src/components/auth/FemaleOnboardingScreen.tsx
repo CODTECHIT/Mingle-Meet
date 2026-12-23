@@ -144,7 +144,13 @@ export const FemaleOnboardingScreen: React.FC = () => {
   if (step === 0) {
     const slide = INTRO_SLIDES[slideIdx];
     return (
-      <div className="min-h-full flex flex-col bg-[#0A0206] px-5 pt-4 pb-6 relative overflow-hidden">
+      <div
+        className="min-h-full flex flex-col bg-[#0A0206] px-5 pt-4 pb-6 relative overflow-hidden"
+        style={{
+          backgroundImage:
+            'radial-gradient(ellipse 90% 40% at 50% 0%, rgba(255,20,105,0.32) 0%, transparent 72%)',
+        }}
+      >
         <div className="flex items-center justify-between">
           <button
             type="button"
@@ -183,7 +189,7 @@ export const FemaleOnboardingScreen: React.FC = () => {
                   key={p.label}
                   className="flex flex-col items-center text-center gap-1.5 px-1"
                 >
-                  <div className="w-11 h-11 rounded-2xl bg-[#250715] border border-[#FF2D7A]/60 flex items-center justify-center text-[#FF4D97]">
+                  <div className="w-11 h-11 rounded-2xl bg-[#250715] border border-[#FF2D7A]/75 light-streak-top shadow-[0_0_12px_rgba(255,20,105,0.32)] flex items-center justify-center text-[#FF4D97]">
                     <Icon size={20} />
                   </div>
                   <span className="text-[11px] font-medium text-[#F1E2EA] leading-tight">
@@ -220,7 +226,13 @@ export const FemaleOnboardingScreen: React.FC = () => {
   }
 
   return (
-    <div className="min-h-full flex flex-col bg-[#0A0206] px-5 pt-4 pb-6 relative overflow-hidden">
+    <div
+      className="min-h-full flex flex-col bg-[#0A0206] px-5 pt-4 pb-6 relative overflow-hidden"
+      style={{
+        backgroundImage:
+          'radial-gradient(ellipse 90% 35% at 50% 0%, rgba(255,20,105,0.28) 0%, transparent 70%), radial-gradient(ellipse 80% 25% at 50% 100%, rgba(255,20,105,0.2) 0%, transparent 70%)',
+      }}
+    >
       {/* Header */}
       <div className="flex items-center justify-between mb-1">
         {step < 5 ? (

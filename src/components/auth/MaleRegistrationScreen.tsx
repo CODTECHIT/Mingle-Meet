@@ -67,7 +67,13 @@ export const MaleRegistrationScreen: React.FC = () => {
   };
 
   return (
-    <div className="min-h-full flex flex-col bg-[#0A0206] px-5 pt-4 pb-6">
+    <div
+      className="min-h-full flex flex-col bg-[#0A0206] px-5 pt-4 pb-6 relative overflow-hidden"
+      style={{
+        backgroundImage:
+          'radial-gradient(ellipse 90% 35% at 50% 0%, rgba(255,201,40,0.22) 0%, rgba(255,20,105,0.14) 45%, transparent 75%), radial-gradient(ellipse 80% 25% at 50% 100%, rgba(255,201,40,0.14) 0%, transparent 70%)',
+      }}
+    >
       <div className="flex items-center justify-between mb-1">
         {step < 3 ? (
           <button

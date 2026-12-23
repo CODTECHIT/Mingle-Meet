@@ -27,7 +27,13 @@ export const LoginScreen: React.FC = () => {
   };
 
   return (
-    <div className="min-h-full flex flex-col bg-[#0A0206] relative overflow-hidden">
+    <div
+      className="min-h-full flex flex-col bg-[#0A0206] relative overflow-hidden"
+      style={{
+        backgroundImage:
+          'radial-gradient(ellipse 90% 35% at 65% 8%, rgba(255,20,105,0.28) 0%, transparent 70%), radial-gradient(ellipse 80% 25% at 50% 100%, rgba(255,20,105,0.2) 0%, transparent 70%)',
+      }}
+    >
       {/* Top Bar */}
       <div className="relative z-20 flex items-center justify-between px-4 pt-4">
         <button
@@ -73,7 +79,7 @@ export const LoginScreen: React.FC = () => {
       {/* Form Card */}
       <form onSubmit={handleSubmit} className="relative z-10 px-5 pt-4 flex-1 flex flex-col">
         {/* Male / Female Toggle */}
-        <div className="grid grid-cols-2 p-1 rounded-full bg-[#1A050E] border-[1.5px] border-[#8A1A4C]/80 mb-4">
+        <div className="grid grid-cols-2 p-1 rounded-full bg-[#1A050E] border-[1.5px] border-[#FF2D7A]/55 light-streak-top mb-4 shadow-[0_0_16px_rgba(255,20,105,0.2)]">
           <button
             type="button"
             onClick={() => setRole('male')}
@@ -99,7 +105,7 @@ export const LoginScreen: React.FC = () => {
         </div>
 
         {/* Email */}
-        <label className="relative flex items-center rounded-2xl bg-[#1A050E] border-[1.5px] border-[#8A1A4C] focus-within:border-[#FF3D8B] px-3.5 h-12 mb-3 transition-colors">
+        <label className="relative flex items-center rounded-2xl bg-[#1A050E] border-[1.5px] border-[#FF2D7A]/60 focus-within:border-[#FF3D8B] light-streak-top px-3.5 h-12 mb-3 transition-colors shadow-[0_0_12px_rgba(255,20,105,0.16)]">
           <Mail size={18} className="text-[#FF8DC0] mr-3 shrink-0" />
           <input
             type="email"
@@ -111,7 +117,7 @@ export const LoginScreen: React.FC = () => {
         </label>
 
         {/* Password */}
-        <label className="relative flex items-center rounded-2xl bg-[#1A050E] border-[1.5px] border-[#8A1A4C] focus-within:border-[#FF3D8B] px-3.5 h-12 transition-colors">
+        <label className="relative flex items-center rounded-2xl bg-[#1A050E] border-[1.5px] border-[#FF2D7A]/60 focus-within:border-[#FF3D8B] light-streak-top px-3.5 h-12 transition-colors shadow-[0_0_12px_rgba(255,20,105,0.16)]">
           <Lock size={18} className="text-[#FF8DC0] mr-3 shrink-0" />
           <input
             type={showPw ? 'text' : 'password'}
