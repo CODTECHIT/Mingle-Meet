@@ -10,12 +10,10 @@ import {
   HeartHandshake,
   Image as ImageIcon,
   Info,
-  LayoutDashboard,
   LogOut,
   MapPin,
   Plus,
   Receipt,
-  RefreshCw,
   Settings,
   ShieldCheck,
   Sparkles,
@@ -63,7 +61,6 @@ export const SideDrawer: React.FC = () => {
     navigate,
     currentWallet,
     logout,
-    switchRole,
     openLegalDoc,
   } = useApp();
 
@@ -209,7 +206,7 @@ export const SideDrawer: React.FC = () => {
 
             {/* Menu List with Specular Laser Dividers */}
             <div className="mt-3">
-              {menuItems.map((item) => {
+              {menuItems.map((item, idx) => {
                 const countVal =
                   item.id === 'followers'
                     ? formatInr(user.followersCount)
@@ -249,37 +246,10 @@ export const SideDrawer: React.FC = () => {
                       )}
                       <ChevronRight size={16} className="text-[#D9C9D0]/70 shrink-0" />
                     </button>
-                    <div className="mingle-laser-divider" />
+                    {idx < menuItems.length - 1 && <div className="mingle-laser-divider" />}
                   </React.Fragment>
                 );
               })}
-
-              {/* Quick Switch Side */}
-              <button
-                type="button"
-                onClick={() => switchRole(isFemale ? 'male' : 'female')}
-                className="w-full flex items-center gap-3 py-2.5 px-1 text-left hover:bg-[#FF1469]/10 rounded-lg transition-colors cursor-pointer"
-              >
-                <RefreshCw size={18} className="text-[#FF3D8B] shrink-0" />
-                <span className="text-[13px] font-semibold text-[#FFE36B] flex-1">
-                  Switch to {isFemale ? 'Male Member' : 'Female Creator'}
-                </span>
-                <ChevronRight size={16} className="text-[#FFE36B]/70 shrink-0" />
-              </button>
-              <div className="mingle-laser-divider" />
-
-              {/* Admin Panel Entry Point */}
-              <button
-                type="button"
-                onClick={() => navigate('admin_panel')}
-                className="w-full flex items-center gap-3 py-2.5 px-1 text-left hover:bg-[#FF1469]/10 rounded-lg transition-colors cursor-pointer"
-              >
-                <LayoutDashboard size={18} className="text-[#FFC928] shrink-0" />
-                <span className="text-[13px] font-semibold text-white flex-1">
-                  Admin Panel
-                </span>
-                <ChevronRight size={16} className="text-[#D9C9D0]/70 shrink-0" />
-              </button>
             </div>
 
             {/* Logout Button */}

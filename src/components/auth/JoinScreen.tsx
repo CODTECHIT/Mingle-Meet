@@ -3,7 +3,6 @@ import {
   ArrowRight,
   Coins,
   Heart,
-  LayoutDashboard,
   Lock,
   MessageCircle,
   ShieldCheck,
@@ -181,30 +180,18 @@ export const JoinScreen: React.FC = () => {
           ))}
         </div>
 
-        {/* Already have an account & Admin Panel shortcut */}
-        <div className="text-center mt-3.5 space-y-2">
-          <div>
-            <button
-              type="button"
-              onClick={() => navigate('login')}
-              className="text-xs text-[#D9C9D0] hover:text-white cursor-pointer"
-            >
-              Already have an account?{' '}
-              <span className="text-[#FF4D97] font-semibold underline underline-offset-2">
-                Login
-              </span>
-            </button>
-          </div>
-          <div>
-            <button
-              type="button"
-              onClick={() => navigate('admin_panel')}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#1C0712] border border-[#8A1A4C] hover:border-[#FFC928] px-3.5 py-1.5 text-[11px] font-semibold text-[#FFE36B] transition-colors cursor-pointer"
-            >
-              <LayoutDashboard size={13} />
-              Open Admin Panel
-            </button>
-          </div>
+        {/* Already have an account */}
+        <div className="text-center mt-3.5">
+          <button
+            type="button"
+            onClick={() => navigate('login')}
+            className="text-xs text-[#D9C9D0] hover:text-white cursor-pointer"
+          >
+            Already have an account?{' '}
+            <span className="text-[#FF4D97] font-semibold underline underline-offset-2">
+              Login
+            </span>
+          </button>
         </div>
 
         {/* 18+ Badge Footer */}
