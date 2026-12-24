@@ -83,7 +83,13 @@ const TAB_ROUTES: Set<AppScreen> = new Set([
 ]);
 
 const MingleShell: React.FC = () => {
-  const { screen, toast, navigate } = useApp();
+  const { state, screen, toast, navigate } = useApp();
+  const [showSplash, setShowSplash] = useState(() => !state.currentUser);
+  useEffect(() => {
+    if (!showSplash) return;
+    const t = setTimeout(() => setShowSplash(false), 1200);
+    return () => clearTimeout(t);
+  }, [showSplash]);
 
   const isAdmin = screen === 'admin_panel';
   const toastNode = toast ? (
@@ -210,13 +216,6 @@ const MingleShell: React.FC = () => {
         return <JoinScreen />;
     }
   };
-
-  const [showSplash, setShowSplash] = useState(() => !state.currentUser);
-  useEffect(() => {
-    if (!showSplash) return;
-    const t = setTimeout(() => setShowSplash(false), 1200);
-    return () => clearTimeout(t);
-  }, [showSplash]);
 
   return (
     <div
