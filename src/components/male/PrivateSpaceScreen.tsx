@@ -1,25 +1,21 @@
 import React, { useState } from 'react';
 import {
   ArrowRight,
+  BedDouble,
   Calendar,
+  CalendarCheck,
   Check,
   ChevronDown,
   Crosshair,
   Crown,
   Gem,
+  Handshake,
   Heart,
-  Image as ImageIcon,
   Lock,
   MapPin,
-  MessageCircle,
-  Phone,
-  Radio,
   ShieldCheck,
-  Sparkles,
   Star,
-  Users,
   Utensils,
-  Video,
   Wine,
   X,
 } from 'lucide-react';
@@ -58,116 +54,199 @@ export const PrivateSpaceScreen: React.FC = () => {
     openSubscriptionCheckout,
     cancelSubscription,
     openCreatorProfile,
-    openLiveViewer,
     toggleLikeCreator,
     bookSession,
     navigate,
-    startCall,
   } = useApp();
 
   const plans = state.plans;
-  const config = MingleRepository.getConfig();
-  const [subTab, setSubTab] = useState<'all' | 'rooms' | 'video' | 'bookings'>('all');
-  const [selectedSessionType, setSelectedSessionType] =
-    useState<Booking['sessionType']>('Private Live');
+  const [subTab, setSubTab] = useState<'all' | 'near' | 'book' | 'bookings'>('all');
+  const [selectedMeetOption, setSelectedMeetOption] =
+    useState<'1 Night' | 'Dinner Date' | 'Evening Meetup' | 'Custom Date'>('1 Night');
   const [bookingCreator, setBookingCreator] = useState<FemaleProfile | null>(null);
   const [bookDate, setBookDate] = useState('23 Dec, 8:00 PM');
   const [managePlanOpen, setManagePlanOpen] = useState(false);
   const [radiusKm, setRadiusKm] = useState<5 | 10 | 25 | 50>(10);
   const [radiusOpen, setRadiusOpen] = useState(false);
 
-  // --- SUBSCRIBED PRIVATE SPACE VIEW (Screenshot 5 + Online-only overrides) ---
+  const meetOptions = [
+    {
+      id: '1 Night' as const,
+      title: '1 Night',
+      subtitle: 'Stay & Meet',
+      icon: BedDouble,
+      priceFactor: 1,
+    },
+    {
+      id: 'Dinner Date' as const,
+      title: 'Dinner Date',
+      subtitle: '(2–4 Hours)',
+      icon: Utensils,
+      priceFactor: 0.45,
+    },
+    {
+      id: 'Evening Meetup' as const,
+      title: 'Evening Meetup',
+      subtitle: '(3–6 Hours)',
+      icon: Wine,
+      priceFactor: 0.6,
+    },
+    {
+      id: 'Custom Date' as const,
+      title: 'Custom Date',
+      subtitle: '(Your Choice)',
+      icon: Calendar,
+      priceFactor: 0.8,
+    },
+  ];
+
+  const cardDistances = ['0.8 km away', '1.2 km away', '2.1 km away', '3.4 km away', '4.1 km away', '6.3 km away'];
+  const cardBasePrices = [14999, 16999, 12999, 15999, 17999, 13999];
+  const activeOptionObj = meetOptions.find((m) => m.id === selectedMeetOption) ?? meetOptions[0];
+
+  // --- SUBSCRIBED PRIVATE SPACE VIEW (Exact Luxury Silk Layout) ---
   if (isSubscribed) {
+    const displayedCreators =
+      subTab === 'near' ? visibleCreators.slice(0, 4) : visibleCreators.slice(0, 6);
+
     return (
-      <div className="px-2.5 pt-2 pb-4 space-y-3">
-        {/* Header Title + Premium Unlocked Pill */}
-        <div className="text-center">
+      <div className="px-2.5 pt-2 pb-5 space-y-3">
+        {/* Header Title + Unlocked Pill */}
+        <div className="text-center relative">
           <div className="inline-flex items-center justify-center gap-1.5">
-            <Crown size={20} className="text-[#FFC928]" fill="#FFC928" />
-            <Lock size={18} className="text-[#FFC928]" />
-            <span className="font-script text-[32px] font-bold gold-text-gradient leading-none">
+            <Crown size={19} className="text-[#FFC928]" fill="#FFC928" />
+            <span className="w-6 h-6 rounded-lg bg-gradient-to-b from-[#FFF099] via-[#FFC928] to-[#D98200] text-[#1A050E] flex items-center justify-center shadow-[0_0_10px_rgba(255,201,40,0.75)]">
+              <Lock size={13} strokeWidth={2.6} />
+            </span>
+            <span className="font-script text-[31px] font-bold gold-text-gradient leading-none">
               Private
             </span>
-            <span className="font-script text-[32px] font-bold pink-text-gradient leading-none">
+            <span className="font-script text-[31px] font-bold pink-text-gradient leading-none">
               Space
             </span>
           </div>
           <div className="mt-1 flex items-center justify-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#241207] border border-[#FFC928] px-3.5 py-0.5 text-xs font-bold text-[#FFE36B] shadow-[0_0_12px_rgba(255,201,40,0.35)] capitalize">
-              {activeSubscriptionPlan} Unlocked <Check size={13} strokeWidth={3} />
-            </span>
             <button
               type="button"
               onClick={() => setManagePlanOpen(true)}
-              className="rounded-full bg-[#1C0611] border border-[#8A1A4C] px-2.5 py-0.5 text-[10.5px] font-semibold text-[#F1DDE6] hover:border-[#FF4D97] cursor-pointer"
+              title="Manage subscription plan"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#241207] border border-[#FFC928] px-4 py-0.5 text-xs font-bold text-[#FFE36B] shadow-[0_0_12px_rgba(255,201,40,0.35)] capitalize cursor-pointer hover:brightness-110"
             >
-              Manage Plan
+              {activeSubscriptionPlan} Unlocked <Check size={13} strokeWidth={3} />
             </button>
           </div>
         </div>
 
-        {/* Go Premium, Connect More Silk Banner */}
-        <div className="relative rounded-2xl px-3.5 py-3 text-center mingle-banner-silk light-streak-top overflow-hidden">
-          <div className="inline-flex items-center gap-2 rounded-full bg-[#1C0A0C]/90 border border-[#FFC928] px-4 py-1 shadow-[0_0_16px_rgba(255,201,40,0.35)]">
-            <Crown size={15} className="text-[#FFC928]" fill="#FFC928" />
-            <span className="text-sm font-bold italic text-white">
-              Go Premium, <span className="text-[#FFE36B]">Connect More</span>
+        {/* Meet First, Pay After Meet Silk Banner */}
+        <div className="relative rounded-2xl px-3 py-3 text-center mingle-banner-silk light-streak-top light-streak-bottom overflow-hidden">
+          <div className="inline-flex items-center gap-2 rounded-full bg-[#1C0A0C]/90 border border-[#FFC928] px-4 py-1 shadow-[0_0_16px_rgba(255,201,40,0.4)]">
+            <Handshake size={16} className="text-[#FFC928]" />
+            <span className="text-[13px] font-extrabold italic text-white">
+              Meet First, <span className="text-[#FFE36B]">Pay After Meet</span>
             </span>
           </div>
-          <p className="text-[10.5px] text-white/95 mt-1.5 font-medium drop-shadow">
-            Join private live rooms • Book 1-on-1 video calls • 100% Online &amp; Safe
+          <p className="text-[10px] text-white/95 mt-1.5 font-medium drop-shadow">
+            Book your favorite girl • Meet in person • Pay directly after your meet
           </p>
         </div>
 
-        {/* Subscribed Filter Chips */}
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
-          <FilterChip active={subTab === 'all'} label="All" onClick={() => setSubTab('all')} />
+        {/* 4 Filter Chips Row */}
+        <div className="grid grid-cols-4 gap-1.5">
           <FilterChip
-            active={subTab === 'rooms'}
-            label="Live Rooms"
-            icon={<Radio size={12} className="text-[#FF3D8B]" />}
-            onClick={() => setSubTab('rooms')}
+            active={subTab === 'all'}
+            label="All Girls"
+            onClick={() => setSubTab('all')}
           />
           <FilterChip
-            active={subTab === 'video'}
-            label="Book a Video Call"
-            icon={<Video size={12} className="text-[#FFC928]" />}
-            onClick={() => setSubTab('video')}
+            active={subTab === 'near'}
+            label="Near Me"
+            icon={<MapPin size={11} className="text-[#FF3D8B]" />}
+            onClick={() => setSubTab('near')}
+          />
+          <FilterChip
+            active={subTab === 'book'}
+            label="Book a Date"
+            icon={<Calendar size={11} className="text-[#FFC928]" />}
+            onClick={() => {
+              setSubTab('book');
+              setBookingCreator(visibleCreators[0]);
+            }}
           />
           <FilterChip
             active={subTab === 'bookings'}
             label="My Bookings"
-            icon={<Calendar size={12} className="text-[#FFE36B]" />}
+            icon={<CalendarCheck size={11} className="text-[#FFE36B]" />}
             onClick={() => navigate('bookings')}
-          />
-          <FilterChip
-            active={false}
-            label="Member Posts"
-            icon={<Sparkles size={12} className="text-[#FF3D8B]" />}
-            onClick={() => navigate('private_feed')}
           />
         </div>
 
-        {/* 2-Column Private Room Cards */}
-        <div className="grid grid-cols-2 gap-3">
-          {visibleCreators.slice(0, 6).map((creator) => {
+        {/* Girls Near You + Within 10 km Bar */}
+        <div className="flex items-center justify-between gap-2 px-1 py-1 rounded-full bg-[#18040D] border border-[#8A1A4C]/55 relative">
+          <div className="flex items-center gap-1.5 pl-1.5">
+            <MapPin size={14} className="text-[#FF1469]" fill="#FF1469" />
+            <span className="text-xs font-bold text-white">Girls Near You</span>
+          </div>
+
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setRadiusOpen((o) => !o)}
+              className="inline-flex items-center gap-1 rounded-full bg-[#240814] border border-[#FFC928]/60 px-2.5 py-0.5 text-[10.5px] font-semibold text-white cursor-pointer"
+            >
+              <span>Within {radiusKm} km</span>
+              <ChevronDown size={11} className="text-[#D9C9D0]" />
+            </button>
+
+            {radiusOpen && (
+              <div className="absolute right-0 mt-1 w-32 rounded-xl bg-[#1A050E] border border-[#FF2D7A]/60 shadow-xl z-30 py-1">
+                {([5, 10, 25, 50] as const).map((km) => (
+                  <button
+                    key={km}
+                    type="button"
+                    onClick={() => {
+                      setRadiusKm(km);
+                      setRadiusOpen(false);
+                    }}
+                    className={`w-full text-left px-3 py-1.5 text-[11px] font-semibold cursor-pointer ${
+                      radiusKm === km
+                        ? 'text-[#FFC928] bg-[#2D0819]'
+                        : 'text-white hover:bg-white/5'
+                    }`}
+                  >
+                    Within {km} km
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* 3-Column Girls Grid */}
+        <div className="grid grid-cols-3 gap-2">
+          {displayedCreators.map((creator, idx) => {
             const liked = state.likedCreatorIds.includes(creator.id);
-            const liveSession = state.liveSessions.find((ls) => ls.hostId === creator.id);
+            const rawPrice = cardBasePrices[idx % cardBasePrices.length];
+            const displayPrice =
+              selectedMeetOption === '1 Night'
+                ? rawPrice
+                : Math.round((rawPrice * activeOptionObj.priceFactor) / 500) * 500;
+            const distance = cardDistances[idx % cardDistances.length];
+
             return (
               <div
                 key={creator.id}
-                className="rounded-[18px] overflow-hidden mingle-card-gold bg-[#18040D] flex flex-col"
+                className="rounded-2xl overflow-hidden mingle-card-gold bg-[#18040D] flex flex-col"
               >
                 <div
                   onClick={() => openCreatorProfile(creator.id)}
-                  className="relative h-[190px] cursor-pointer"
+                  className="relative h-[132px] cursor-pointer"
                 >
                   <SafeImage
                     src={creator.avatar}
                     alt={creator.name}
                     className="w-full h-full object-cover object-top"
                   />
-                  <div className="absolute top-2 left-2 right-2 flex items-center justify-between">
+                  <div className="absolute top-1.5 left-1.5 right-1.5 flex items-center justify-between">
                     <StatusBadge status={creator.status} compact />
                     <button
                       type="button"
@@ -176,76 +255,70 @@ export const PrivateSpaceScreen: React.FC = () => {
                         e.stopPropagation();
                         toggleLikeCreator(creator.id);
                       }}
-                      className="w-7 h-7 rounded-full flex items-center justify-center cursor-pointer drop-shadow-[0_2px_4px_rgba(0,0,0,0.85)]"
+                      className="w-5 h-5 rounded-full flex items-center justify-center cursor-pointer drop-shadow-[0_2px_4px_rgba(0,0,0,0.85)]"
                     >
                       <Heart
-                        size={16}
-                        strokeWidth={2.2}
+                        size={13}
+                        strokeWidth={2.3}
                         className={liked ? 'text-[#FF1469]' : 'text-white'}
                         fill={liked ? '#FF1469' : 'none'}
                       />
                     </button>
                   </div>
 
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#14030A] via-[#14030A]/80 to-transparent pt-6 pb-1 px-1.5">
+                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#14030A] via-[#14030A]/85 to-transparent pt-5 pb-1 px-1.5">
                     <div className="flex items-center gap-1">
                       <span className="text-[11px] font-bold text-white truncate">
                         {creator.name}
                       </span>
                       {creator.verified && <VerifiedTick size="xs" />}
                     </div>
-                    <div className="flex items-center gap-1 text-[9px] text-[#FFE36B]">
-                      <Star size={9} fill="#FFC928" className="text-[#FFC928]" />
+                    <div className="flex items-center gap-0.5 text-[8.5px] text-[#FFE36B]">
+                      <Star size={8} fill="#FFC928" className="text-[#FFC928]" />
                       <span>
                         {creator.rating} ({formatCompact(creator.ratingsCount)})
                       </span>
                     </div>
+                    <div className="flex items-center gap-0.5 text-[8px] text-[#E6D6DD]">
+                      <MapPin size={8} className="text-[#FF3D8B] shrink-0" />
+                      <span className="truncate">{distance}</span>
+                    </div>
                   </div>
                 </div>
 
-                {/* Photo thumbnails + Private Live rate + Join Room CTA */}
-                <div className="p-1.5 space-y-1.5 bg-[#16040C]">
+                {/* Photo thumbnails + Meet Rate + Book Now CTA */}
+                <div className="p-1.5 space-y-1 bg-[#16040C]">
                   <div className="grid grid-cols-3 gap-1">
                     {creator.photos.slice(0, 2).map((p) => (
                       <SafeImage
                         key={p.id}
                         src={p.url}
                         alt="Preview"
-                        className="w-full h-7 rounded-md object-cover object-top border border-[#8A1A4C]/60"
+                        className="w-full h-6 rounded object-cover object-top border border-[#8A1A4C]/60"
                       />
                     ))}
-                    <div className="h-7 rounded-md bg-[#2A0817] border border-[#8A1A4C]/70 flex items-center justify-center text-[9px] font-bold text-white">
-                      +{creator.photos.length}
+                    <div className="h-6 rounded bg-[#2A0817] border border-[#8A1A4C]/70 flex items-center justify-center text-[8.5px] font-bold text-white">
+                      +{creator.photos.length + 4}
                     </div>
                   </div>
 
-                  <div className="rounded-lg bg-[#240A12] border border-[#FFC928]/45 px-1.5 py-0.5 text-center">
-                    <span className="text-[8.5px] font-semibold text-[#FFE36B] block truncate tabular-nums">
-                      Private Live • {creator.privateRoomCoinsPerMin} coins/min
+                  <div className="rounded-md bg-[#240A12] border border-[#FFC928]/45 px-1 py-0.5 flex items-center justify-between gap-0.5">
+                    <span className="text-[7.5px] font-semibold text-[#F1DDE6] truncate flex items-center gap-0.5">
+                      <BedDouble size={9} className="text-[#FFC928] shrink-0" />
+                      Book {selectedMeetOption}
+                    </span>
+                    <span className="text-[8.5px] font-extrabold text-[#FFC928] shrink-0 tabular-nums">
+                      ₹{formatInr(displayPrice)}
                     </span>
                   </div>
 
                   <button
                     type="button"
-                    onClick={() => {
-                      if (subTab === 'video') {
-                        setBookingCreator(creator);
-                      } else if (liveSession) {
-                        openLiveViewer(liveSession.id);
-                      } else {
-                        startCall(
-                          creator.id,
-                          creator.name,
-                          creator.avatar,
-                          'video',
-                          creator.videoCallCoinsPerMin
-                        );
-                      }
-                    }}
-                    className="w-full py-1.5 rounded-full mingle-btn-pink text-[10px] font-bold text-white flex items-center justify-center gap-1 cursor-pointer active:scale-95 transition-transform"
+                    onClick={() => setBookingCreator(creator)}
+                    className="w-full py-1.5 rounded-full mingle-btn-pink text-[9.5px] font-bold text-white flex items-center justify-center gap-1 cursor-pointer active:scale-95 transition-transform"
                   >
-                    {subTab === 'video' ? <Calendar size={11} /> : <Radio size={11} />}
-                    {subTab === 'video' ? 'Book Video' : 'Join Room'}
+                    <Calendar size={10} />
+                    Book Now
                   </button>
                 </div>
               </div>
@@ -253,37 +326,32 @@ export const PrivateSpaceScreen: React.FC = () => {
           })}
         </div>
 
-        {/* Bottom Session Options (Online-Only per Section 7.5) */}
+        {/* Bottom Choose Your Meet Option */}
         <div className="pt-1">
           <div className="flex items-center justify-center gap-2 mb-2">
             <div className="h-px flex-1 bg-[#FFC928]/40" />
             <Heart size={14} className="text-[#FF3D8B]" />
-            <span className="text-xs font-bold text-white">Choose Your Session Option</span>
+            <span className="text-xs font-bold text-white">Choose Your Meet Option</span>
             <div className="h-px flex-1 bg-[#FFC928]/40" />
           </div>
           <div className="grid grid-cols-4 gap-1.5">
-            {config.privateSessionOptions.map((opt) => {
-              const active = selectedSessionType === opt.id;
+            {meetOptions.map((opt) => {
+              const Icon = opt.icon;
+              const active = selectedMeetOption === opt.id;
               return (
                 <button
                   key={opt.id}
                   type="button"
-                  onClick={() => {
-                    setSelectedSessionType(opt.id as Booking['sessionType']);
-                    setBookingCreator(visibleCreators[0]);
-                  }}
+                  onClick={() => setSelectedMeetOption(opt.id)}
                   className={`rounded-2xl p-2 text-center flex flex-col items-center gap-1 transition-all cursor-pointer ${
                     active ? 'mingle-panel-gold' : 'bg-[#1A050E] border border-[#8A1A4C]/65'
                   }`}
                 >
-                  {opt.icon === 'radio' && <Radio size={17} className="text-[#FFC928]" />}
-                  {opt.icon === 'video' && <Video size={17} className="text-[#FFC928]" />}
-                  {opt.icon === 'phone' && <Phone size={17} className="text-[#FFC928]" />}
-                  {opt.icon === 'users' && <Users size={17} className="text-[#FFC928]" />}
+                  <Icon size={17} className="text-[#FFC928]" />
                   <span className="text-[10px] font-bold text-white leading-tight">
                     {opt.title}
                   </span>
-                  <span className="text-[8.5px] text-[#D9C9D0] leading-tight">
+                  <span className="text-[8px] text-[#D9C9D0] leading-tight">
                     {opt.subtitle}
                   </span>
                 </button>
@@ -292,18 +360,18 @@ export const PrivateSpaceScreen: React.FC = () => {
           </div>
         </div>
 
-        {/* Online Session Booking Sheet */}
+        {/* Booking Request Sheet */}
         {bookingCreator && (
           <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-3">
             <div className="w-full max-w-[400px] mingle-panel-pink rounded-3xl p-5">
               <h3 className="text-base font-bold text-white mb-1">
-                Book {selectedSessionType} with {bookingCreator.name}
+                Book {selectedMeetOption} with {bookingCreator.name}
               </h3>
               <p className="text-xs text-[#D9C9D0] mb-3">
-                100% Online • Verified 30-min private session • ₹{formatInr(bookingCreator.videoSessionPriceInr)}
+                Meet First, Pay After Meet • Verified Profile • {bookingCreator.city}
               </p>
 
-              <label className="block text-[11px] text-[#FFE36B] mb-1">Select Verified Creator</label>
+              <label className="block text-[11px] text-[#FFE36B] mb-1">Select Verified Profile</label>
               <select
                 value={bookingCreator.id}
                 onChange={(e) => {
@@ -312,22 +380,22 @@ export const PrivateSpaceScreen: React.FC = () => {
                 }}
                 className="w-full rounded-xl bg-[#13030A] border border-[#8A1A4C] px-3 py-2.5 text-xs text-white mb-3"
               >
-                {visibleCreators.map((c) => (
+                {visibleCreators.map((c, idx) => (
                   <option key={c.id} value={c.id} className="bg-[#1A050E]">
-                    {c.name}, {c.age} — ₹{formatInr(c.videoSessionPriceInr)} / 30 min
+                    {c.name}, {c.age} — ₹{formatInr(cardBasePrices[idx % cardBasePrices.length])}
                   </option>
                 ))}
               </select>
 
-              <label className="block text-[11px] text-[#FFE36B] mb-1">Preferred Online Slot</label>
+              <label className="block text-[11px] text-[#FFE36B] mb-1">Preferred Date &amp; Time</label>
               <select
                 value={bookDate}
                 onChange={(e) => setBookDate(e.target.value)}
                 className="w-full rounded-xl bg-[#13030A] border border-[#8A1A4C] px-3 py-2.5 text-xs text-white mb-4"
               >
-                <option value="22 Dec, 9:30 PM">Tonight, 9:30 PM (30 min)</option>
-                <option value="23 Dec, 8:00 PM">Tomorrow, 8:00 PM (30 min)</option>
-                <option value="24 Dec, 7:30 PM">24 Dec, 7:30 PM (30 min)</option>
+                <option value="22 Dec, 9:30 PM">Tonight, 9:30 PM</option>
+                <option value="23 Dec, 8:00 PM">Tomorrow, 8:00 PM</option>
+                <option value="24 Dec, 7:30 PM">24 Dec, 7:30 PM</option>
               </select>
               <div className="grid grid-cols-2 gap-2.5">
                 <GlowButton
@@ -341,7 +409,12 @@ export const PrivateSpaceScreen: React.FC = () => {
                   variant="gold"
                   size="sm"
                   onClick={() => {
-                    bookSession(bookingCreator, selectedSessionType, bookDate, '30 min Online Session');
+                    bookSession(
+                      bookingCreator,
+                      selectedMeetOption,
+                      bookDate,
+                      activeOptionObj.subtitle
+                    );
                     setBookingCreator(null);
                   }}
                 >

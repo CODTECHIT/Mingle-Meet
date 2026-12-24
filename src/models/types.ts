@@ -268,7 +268,15 @@ export interface Booking {
   creatorId: string;
   creatorName: string;
   creatorAvatar: string;
-  sessionType: 'Private Live' | 'Video Call' | 'Voice Call' | 'Group Room';
+  sessionType:
+    | 'Private Live'
+    | 'Video Call'
+    | 'Voice Call'
+    | 'Group Room'
+    | '1 Night'
+    | 'Dinner Date'
+    | 'Evening Meetup'
+    | 'Custom Date';
   dateLabel: string;
   timeLabel: string;
   durationMins: number;
