@@ -9,7 +9,7 @@
       "popular": false,
       "icon": "diamond",
       "features": [
-        "Limited Private Rooms",
+        "View Limited Profiles",
         "Basic Search Filters",
         "Chat & Call Access"
       ],
@@ -24,9 +24,9 @@
       "popular": true,
       "icon": "crown",
       "features": [
-        "All Private Live Rooms",
-        "Video Call Requests",
-        "Priority Chat Queue",
+        "View All Private Profiles",
+        "Near Me (Radius) Access",
+        "Book & Meet Request",
         "Priority Support"
       ],
       "ctaLabel": "Subscribe Now"
@@ -41,9 +41,9 @@
       "icon": "diamond",
       "features": [
         "All Premium Benefits",
-        "VIP Private Rooms",
-        "Higher Chat Priority",
-        "Exclusive Live Perks"
+        "Verified VIP Profiles",
+        "Higher Match Priority",
+        "Exclusive Meet Options"
       ],
       "ctaLabel": "Subscribe"
     }

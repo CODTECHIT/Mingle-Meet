@@ -3,11 +3,14 @@ import {
   ArrowRight,
   Calendar,
   Check,
+  ChevronDown,
+  Crosshair,
   Crown,
   Gem,
   Heart,
   Image as ImageIcon,
   Lock,
+  MapPin,
   MessageCircle,
   Phone,
   Radio,
@@ -15,7 +18,9 @@ import {
   Sparkles,
   Star,
   Users,
+  Utensils,
   Video,
+  Wine,
   X,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
@@ -68,6 +73,8 @@ export const PrivateSpaceScreen: React.FC = () => {
   const [bookingCreator, setBookingCreator] = useState<FemaleProfile | null>(null);
   const [bookDate, setBookDate] = useState('23 Dec, 8:00 PM');
   const [managePlanOpen, setManagePlanOpen] = useState(false);
+  const [radiusKm, setRadiusKm] = useState<5 | 10 | 25 | 50>(10);
+  const [radiusOpen, setRadiusOpen] = useState(false);
 
   // --- SUBSCRIBED PRIVATE SPACE VIEW (Screenshot 5 + Online-only overrides) ---
   if (isSubscribed) {
@@ -422,43 +429,56 @@ export const PrivateSpaceScreen: React.FC = () => {
     );
   }
 
-  // --- NOT SUBSCRIBED PRIVATE SPACE VIEW (Image 1 Luxury Silk Layout) ---
+  // --- NOT SUBSCRIBED PRIVATE SPACE VIEW (Exact Luxury Silk Layout) ---
+  const privatePerks = [
+    { id: 'dine', label: 'Dine Together', icon: <Utensils size={16} className="text-[#FFC928]" /> },
+    { id: 'hangout', label: 'Hangout & Chill', icon: <Wine size={16} className="text-[#FFC928]" /> },
+    { id: 'meet', label: 'Meet in Private', icon: <Heart size={16} className="text-[#FFC928]" /> },
+    { id: 'verified', label: 'Verified Profiles', icon: <ShieldCheck size={16} className="text-[#FFC928]" /> },
+    { id: 'locations', label: 'Real Locations', icon: <MapPin size={16} className="text-[#FFC928]" /> },
+    { id: 'discreet', label: '100% Discreet', icon: <Lock size={16} className="text-[#FFC928]" /> },
+  ];
+
+  const nearbyDistances = ['1.2 km away', '2.5 km away', '4.1 km away', '6.3 km away'];
+
   return (
-    <div className="px-2.5 pt-2 pb-5 space-y-3">
-      {/* Hero Banner matching Image 1 */}
-      <div className="relative rounded-[22px] overflow-hidden pt-2 pb-2 px-1">
+    <div className="px-2.5 pt-2 pb-5 space-y-3.5">
+      {/* Hero Banner */}
+      <div className="relative rounded-[22px] overflow-hidden pt-1 pb-2 px-1">
         <div className="relative flex items-center justify-between gap-1">
           <div className="w-[62%] relative z-10 pl-1.5">
-            <div className="flex items-center gap-1 ml-10 -mb-1.5">
-              <Crown size={18} className="text-[#FFE36B] drop-shadow-[0_0_6px_rgba(255,201,40,0.8)]" fill="#FFC928" />
+            <div className="flex items-center gap-1 ml-12 -mb-1.5">
+              <Crown size={20} className="text-[#FFE36B] drop-shadow-[0_0_8px_rgba(255,201,40,0.85)]" fill="#FFC928" />
             </div>
             <div className="flex items-center gap-1.5 leading-none">
-              <span className="font-script text-[31px] font-bold gold-text-gradient drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]">
+              <span className="font-script text-[32px] font-bold gold-text-gradient drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]">
                 Private
               </span>
-              <span className="font-script text-[31px] font-bold pink-text-gradient drop-shadow-[0_2px_10px_rgba(255,20,105,0.8)]">
+              <span className="font-script text-[32px] font-bold pink-text-gradient drop-shadow-[0_2px_10px_rgba(255,20,105,0.85)]">
                 Space
               </span>
               <span className="w-6 h-6 rounded-lg bg-gradient-to-b from-[#FFF099] via-[#FFC928] to-[#D98200] text-[#1A050E] flex items-center justify-center shadow-[0_0_12px_rgba(255,201,40,0.8)] shrink-0">
                 <Lock size={13} strokeWidth={2.6} />
               </span>
             </div>
-            <span className="inline-block rounded-full bg-[#240614] border border-[#FF2D7A]/75 px-3 py-0.5 text-[10.5px] font-semibold text-white mt-1.5 shadow-[0_0_10px_rgba(255,20,105,0.3)]">
-              Exclusive • Premium • Safe
+            <span className="inline-block rounded-full bg-[#240614] border border-[#FF2D7A]/75 px-3.5 py-0.5 text-[10.5px] font-semibold text-white mt-1.5 shadow-[0_0_10px_rgba(255,20,105,0.35)]">
+              Exclusive • Real • Discreet
             </span>
-            <h1 className="text-[16.5px] font-bold italic text-white leading-snug mt-2">
-              Join <span className="text-[#FF3D8B]">Private Live Rooms</span>
+            <h1 className="text-[16px] font-bold italic text-white leading-snug mt-2">
+              Book &amp; Meet a <span className="text-[#FF3D8B]">Real Girl</span>
             </h1>
-            <p className="text-[11px] text-[#F1DDE6] leading-snug mt-0.5">
-              Priority Chat, Verified Creators &amp; 1-on-1 Online Video Calls!
+            <p className="text-[11px] italic text-[#F1DDE6] leading-snug mt-0.5 flex items-center gap-1">
+              <span>for Dining, Hangout or Private Meetups!</span>
+              <Heart size={13} className="text-[#FF3D8B] shrink-0" />
             </p>
           </div>
-          <div className="relative w-[38%] h-[156px] flex items-end justify-end">
+
+          <div className="relative w-[38%] h-[158px] flex items-end justify-end">
             <NeonHeartBackdrop className="absolute -right-3 top-1/2 -translate-y-1/2 w-44 h-40 opacity-95" />
             <SafeImage
               src={MINGLE_ASSETS.portraits.ananya}
               alt="Private Space"
-              className="relative z-10 w-[124px] h-[154px] object-cover object-top"
+              className="relative z-10 w-[126px] h-[156px] object-cover object-top"
             />
             <div
               className="absolute inset-0 z-10 pointer-events-none"
@@ -472,21 +492,15 @@ export const PrivateSpaceScreen: React.FC = () => {
 
         {/* 6 Icon Perks Row */}
         <div className="grid grid-cols-6 gap-1 mt-2 text-center relative z-10">
-          {config.privateSpacePerks.map((perk) => (
+          {privatePerks.map((perk) => (
             <button
               key={perk.id}
               type="button"
-              onClick={() =>
-                perk.id === 'posts'
-                  ? navigate('private_feed')
-                  : perk.id === 'lives'
-                    ? navigate('male_live_streams')
-                    : openSubscriptionCheckout('premium')
-              }
+              onClick={() => openSubscriptionCheckout('premium')}
               className="flex flex-col items-center gap-1 cursor-pointer active:scale-95 transition-transform"
             >
-              <div className="w-10 h-10 rounded-full bg-gradient-to-b from-[#2E081B] to-[#17030D] border border-[#FF3D8B]/55 shadow-[0_0_12px_rgba(255,20,105,0.28)] flex items-center justify-center">
-                {renderPerkIcon(perk.icon)}
+              <div className="w-10 h-10 rounded-full bg-gradient-to-b from-[#2E081B] to-[#17030D] border border-[#FF3D8B]/60 shadow-[0_0_12px_rgba(255,20,105,0.32)] flex items-center justify-center">
+                {perk.icon}
               </div>
               <span className="text-[8.5px] text-[#F1DDE6] leading-tight font-medium">
                 {perk.label}
@@ -496,8 +510,8 @@ export const PrivateSpaceScreen: React.FC = () => {
         </div>
       </div>
 
-      {/* Upgrade to Private Space Silk Card matching Image 1 */}
-      <div className="mingle-banner-silk light-streak-top rounded-[22px] p-4 flex items-center gap-3.5">
+      {/* Upgrade to Private Space Silk Card */}
+      <div className="mingle-banner-silk light-streak-top light-streak-bottom rounded-[22px] p-4 flex items-center gap-3.5">
         <div className="w-14 h-14 rounded-2xl bg-gradient-to-b from-[#FFF099] via-[#FFC928] to-[#D98200] text-[#1A050E] flex items-center justify-center shrink-0 shadow-[0_0_22px_rgba(255,201,40,0.7)] border border-[#FFF5C3]/75">
           <Lock size={28} strokeWidth={2.5} />
         </div>
@@ -506,7 +520,7 @@ export const PrivateSpaceScreen: React.FC = () => {
             Upgrade to <span className="text-[#FFE36B]">Private Space</span>
           </h2>
           <p className="text-[11px] text-white/90 mt-1 leading-snug">
-            Subscribe now to unlock Private Live Rooms, priority chat, and 1-on-1 video requests.
+            Subscribe now to view Private Profiles, real locations, meet options and book your favorite girl.
           </p>
           <button
             type="button"
@@ -531,7 +545,7 @@ export const PrivateSpaceScreen: React.FC = () => {
           {plans.map((plan) => (
             <div
               key={plan.id}
-              className={`relative rounded-2xl p-2.5 flex flex-col justify-between ${
+              className={`relative rounded-2xl p-2.5 flex flex-col justify-between light-streak-top ${
                 plan.popular ? 'mingle-panel-gold' : 'mingle-panel-pink'
               }`}
             >
@@ -598,42 +612,86 @@ export const PrivateSpaceScreen: React.FC = () => {
         </div>
       </div>
 
-      {/* Blurred Locked Private Rooms Preview */}
+      {/* Private Nearby Girls */}
       <div>
-        <div className="flex items-center justify-between mb-2 px-0.5">
-          <div>
-            <h3 className="text-sm font-bold italic text-[#FF4D97]">
-              Private Live Rooms
-            </h3>
-            <p className="text-[10px] text-[#D9C9D0]">
-              Verified creators hosting exclusive online rooms
-            </p>
+        <div className="flex items-center justify-between gap-2 mb-2.5 px-0.5 relative">
+          <div className="flex items-start gap-1.5 min-w-0">
+            <MapPin size={16} className="text-[#FF1469] shrink-0 mt-0.5" fill="#FF1469" />
+            <div className="min-w-0">
+              <h3 className="text-sm font-bold italic text-[#FF4D97] leading-tight">
+                Private Nearby Girls
+              </h3>
+              <p className="text-[10px] text-[#D9C9D0] leading-tight">
+                Find Real Profiles Near Your Location
+              </p>
+            </div>
           </div>
-          <span className="text-[10px] text-[#FFE36B] font-semibold">Online Only</span>
+
+          <div className="relative shrink-0">
+            <button
+              type="button"
+              onClick={() => setRadiusOpen((o) => !o)}
+              className="inline-flex items-center gap-1 rounded-full bg-[#1C0611] border border-[#FFC928]/70 px-2.5 py-1 text-[10.5px] font-semibold text-white shadow-[0_0_10px_rgba(255,201,40,0.2)] cursor-pointer"
+            >
+              <Crosshair size={12} className="text-[#FF4D97]" />
+              <span>Within {radiusKm} km</span>
+              <ChevronDown size={12} className="text-[#D9C9D0]" />
+            </button>
+
+            {radiusOpen && (
+              <div className="absolute right-0 mt-1 w-32 rounded-xl bg-[#1A050E] border border-[#FF2D7A]/60 shadow-xl z-30 py-1">
+                {([5, 10, 25, 50] as const).map((km) => (
+                  <button
+                    key={km}
+                    type="button"
+                    onClick={() => {
+                      setRadiusKm(km);
+                      setRadiusOpen(false);
+                    }}
+                    className={`w-full text-left px-3 py-1.5 text-[11px] font-semibold cursor-pointer ${
+                      radiusKm === km
+                        ? 'text-[#FFC928] bg-[#2D0819]'
+                        : 'text-white hover:bg-white/5'
+                    }`}
+                  >
+                    Within {km} km
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
-          {visibleCreators.slice(0, 4).map((c) => (
+        <div className="grid grid-cols-4 gap-1.5">
+          {visibleCreators.slice(0, 4).map((c, idx) => (
             <button
               key={c.id}
               type="button"
               onClick={() => openSubscriptionCheckout('premium')}
-              className="relative h-48 rounded-2xl overflow-hidden mingle-card-gold cursor-pointer"
+              className="relative h-36 rounded-xl overflow-hidden mingle-card-gold cursor-pointer group"
             >
               <SafeImage
                 src={c.avatar}
-                alt="Locked room"
+                alt="Locked profile"
                 className="w-full h-full object-cover object-top blur-[5px] scale-110"
               />
-              <div className="absolute inset-0 bg-black/50 flex flex-col items-center justify-center p-2.5 text-center">
-                <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-[#FF1469] text-[9.5px] font-bold text-white">
+              <div className="absolute inset-0 bg-black/50 flex flex-col items-center justify-center p-1.5 text-center">
+                {/* Diagonal Private Ribbon */}
+                <span className="absolute top-1.5 -left-4 -rotate-35 bg-gradient-to-r from-[#FF1469] to-[#E10B57] px-4 py-0.5 text-[7.5px] font-bold text-white shadow">
                   Private
                 </span>
-                <Lock size={22} className="text-[#FFC928] mb-1.5" />
-                <span className="text-xs font-semibold text-white leading-tight">
-                  Subscribe to Unlock
+
+                <div className="w-7 h-7 rounded-lg bg-gradient-to-b from-[#FFF099] via-[#FFC928] to-[#D98200] text-[#1A050E] flex items-center justify-center shadow-[0_0_10px_rgba(255,201,40,0.7)] mb-1">
+                  <Lock size={14} strokeWidth={2.5} />
+                </div>
+                <span className="text-[8.5px] font-semibold text-white leading-tight">
+                  Subscribe to View Profile
                 </span>
-                <span className="mt-1 text-[10px] text-[#FFE36B]">{c.city}</span>
+
+                <div className="mt-2 inline-flex items-center gap-0.5 rounded-full bg-[#16040D]/90 border border-[#FF3D8B]/50 px-1.5 py-0.5 text-[7.5px] font-semibold text-white">
+                  <MapPin size={8} className="text-[#FF3D8B] shrink-0" />
+                  <span className="truncate">{nearbyDistances[idx] ?? '3.5 km away'}</span>
+                </div>
               </div>
             </button>
           ))}
