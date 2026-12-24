@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import {
+  BedDouble,
   Cake,
+  Calendar,
+  CheckCircle2,
   Globe,
   Heart,
   Lock,
@@ -15,11 +18,14 @@ import {
   Star,
   User,
   Users,
+  Utensils,
   Video,
+  Wallet,
+  Wine,
   X,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { formatCompact } from '../../utils/earningsMath';
+import { formatCompact, formatInr } from '../../utils/earningsMath';
 import { SafeImage, StatusBadge, VerifiedTick } from '../shared/CommonUI';
 
 export const CreatorProfileScreen: React.FC = () => {
@@ -33,6 +39,7 @@ export const CreatorProfileScreen: React.FC = () => {
     startCall,
     openReportBlock,
     submitCreatorRating,
+    bookSession,
     navigate,
     showToast,
   } = useApp();
@@ -40,6 +47,8 @@ export const CreatorProfileScreen: React.FC = () => {
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [ratingOpen, setRatingOpen] = useState(false);
   const [selectedStars, setSelectedStars] = useState(5);
+  const [selectedMeet, setSelectedMeet] = useState<'1 Night' | 'Dinner Date' | 'Evening Meetup' | 'Custom Date'>('1 Night');
+  const [bookSlot, setBookSlot] = useState('Tonight, 8:30 PM');
 
   const creator =
     state.creators.find((c) => c.id === selectedCreatorId) ?? state.creators[0];
@@ -207,6 +216,88 @@ export const CreatorProfileScreen: React.FC = () => {
             Video Call
           </button>
         </div>
+
+        {/* Paid Private Space Meet & Payment Rates (shown for subscribed members) */}
+        {isSubscribed && (
+          <div className="mingle-panel-gold light-streak-top light-streak-bottom rounded-2xl p-3.5 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-bold text-[#FFE36B] flex items-center gap-1.5">
+                <Wallet size={15} className="text-[#FFC928]" /> Private Meet &amp; Payment
+              </h2>
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#14532D]/80 border border-[#22C55E]/60 px-2.5 py-0.5 text-[10px] font-bold text-[#86EFAC]">
+                <CheckCircle2 size={11} /> Pay After Meet
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              {[
+                { id: '1 Night' as const, sub: 'Stay & Meet', price: 14999, icon: BedDouble },
+                { id: 'Dinner Date' as const, sub: '2–4 Hours', price: 6999, icon: Utensils },
+                { id: 'Evening Meetup' as const, sub: '3–6 Hours', price: 8999, icon: Wine },
+                { id: 'Custom Date' as const, sub: 'Your Choice', price: 11999, icon: Calendar },
+              ].map((opt) => {
+                const Icon = opt.icon;
+                const active = selectedMeet === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setSelectedMeet(opt.id)}
+                    className={`rounded-xl p-2.5 text-left border transition cursor-pointer ${
+                      active
+                        ? 'bg-[#2B1706] border-[#FFC928] shadow-[0_0_12px_rgba(255,201,40,0.3)]'
+                        : 'bg-[#16040D] border-[#8A1A4C]/60 hover:border-[#FF3D8B]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="text-xs font-bold text-white flex items-center gap-1">
+                        <Icon size={13} className="text-[#FFC928]" /> {opt.id}
+                      </span>
+                      <span className="text-xs font-extrabold text-[#FFC928] tabular-nums">
+                        ₹{formatInr(opt.price)}
+                      </span>
+                    </div>
+                    <p className="text-[10px] text-[#D9C9D0] mt-0.5">{opt.sub}</p>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="rounded-xl bg-[#13030A] border border-[#8A1A4C]/55 p-2.5 space-y-1 text-[11px] text-[#E6D6DD]">
+              <div className="flex items-center justify-between">
+                <span>Voice / Video Call Rate</span>
+                <span className="font-semibold text-white tabular-nums">
+                  {creator.voiceCallCoinsPerMin} / {creator.videoCallCoinsPerMin} coins/min
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span>Payment Mode</span>
+                <span className="font-semibold text-[#86EFAC]">Zero Advance • Pay After Meet</span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <select
+                value={bookSlot}
+                onChange={(e) => setBookSlot(e.target.value)}
+                className="flex-1 rounded-xl bg-[#13030A] border border-[#8A1A4C] px-3 py-2 text-xs text-white focus:outline-none"
+              >
+                <option value="Tonight, 8:30 PM">Tonight, 8:30 PM</option>
+                <option value="Tomorrow, 7:30 PM">Tomorrow, 7:30 PM</option>
+                <option value="This Weekend, 8:00 PM">This Weekend, 8:00 PM</option>
+              </select>
+              <button
+                type="button"
+                onClick={() =>
+                  bookSession(creator, selectedMeet, bookSlot, 'Pay After Meet')
+                }
+                className="px-4 py-2 rounded-xl mingle-btn-gold text-xs font-extrabold text-[#1A050E] cursor-pointer active:scale-95 transition-transform shrink-0"
+              >
+                Book {selectedMeet}
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* About Me */}
         <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-3.5">

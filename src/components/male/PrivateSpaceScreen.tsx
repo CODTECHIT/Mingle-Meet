@@ -288,7 +288,10 @@ export const PrivateSpaceScreen: React.FC = () => {
 
                 {/* Photo thumbnails + Meet Rate + Book Now CTA */}
                 <div className="p-1.5 space-y-1 bg-[#16040C]">
-                  <div className="grid grid-cols-3 gap-1">
+                  <div
+                    onClick={() => openCreatorProfile(creator.id)}
+                    className="grid grid-cols-3 gap-1 cursor-pointer"
+                  >
                     {creator.photos.slice(0, 2).map((p) => (
                       <SafeImage
                         key={p.id}
@@ -302,7 +305,11 @@ export const PrivateSpaceScreen: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="rounded-md bg-[#240A12] border border-[#FFC928]/45 px-1 py-0.5 flex items-center justify-between gap-0.5">
+                  <button
+                    type="button"
+                    onClick={() => openCreatorProfile(creator.id)}
+                    className="w-full rounded-md bg-[#240A12] border border-[#FFC928]/45 px-1 py-0.5 flex items-center justify-between gap-0.5 cursor-pointer"
+                  >
                     <span className="text-[7.5px] font-semibold text-[#F1DDE6] truncate flex items-center gap-0.5">
                       <BedDouble size={9} className="text-[#FFC928] shrink-0" />
                       Book {selectedMeetOption}
@@ -310,7 +317,7 @@ export const PrivateSpaceScreen: React.FC = () => {
                     <span className="text-[8.5px] font-extrabold text-[#FFC928] shrink-0 tabular-nums">
                       ₹{formatInr(displayPrice)}
                     </span>
-                  </div>
+                  </button>
 
                   <button
                     type="button"
