@@ -39,11 +39,11 @@ export const CallsAndChatsPage: React.FC = () => {
   const [callFilter, setCallFilter] = useState<'all' | 'voice' | 'video'>('all');
   const [query, setQuery] = useState('');
   const [openChat, setOpenChat] = useState<ChatThread | null>(null);
-  const [randomRate, setRandomRate] = useState(state.servicePricing.randomMatchCoinsPerMin);
+  const [randomRate, setRandomRate] = useState(state.servicePricing?.randomMatchCoinsPerMin ?? 25);
 
   const filteredCalls = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return state.callHistory.filter((c) => {
+    return (state.callHistory ?? []).filter((c) => {
       if (callFilter !== 'all' && c.type !== callFilter) return false;
       if (!q) return true;
       return c.creatorName.toLowerCase().includes(q) || c.type.toLowerCase().includes(q);
@@ -52,7 +52,7 @@ export const CallsAndChatsPage: React.FC = () => {
 
   const filteredChats = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return state.chats.filter(
+    return (state.chats ?? []).filter(
       (c) =>
         !q ||
         c.creatorName.toLowerCase().includes(q) ||
@@ -60,7 +60,7 @@ export const CallsAndChatsPage: React.FC = () => {
     );
   }, [state.chats, query]);
 
-  const totalCallCoins = state.callHistory.reduce((s, c) => s + c.coinsSpent, 0);
+  const totalCallCoins = (state.callHistory ?? []).reduce((s, c) => s + c.coinsSpent, 0);
 
   return (
     <div className="space-y-6">
@@ -68,14 +68,14 @@ export const CallsAndChatsPage: React.FC = () => {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-4">
           <p className="text-xs font-semibold text-[#F1DDE6]">Total Logged Calls</p>
-          <p className="text-2xl font-extrabold text-white mt-1">{state.callHistory.length}</p>
+          <p className="text-2xl font-extrabold text-white mt-1">{(state.callHistory ?? []).length}</p>
           <p className="text-[11px] text-[#FF8BB3] mt-1">{totalCallCoins.toLocaleString()} coins billed</p>
         </div>
         <div className="mingle-panel-gold light-streak-top light-streak-bottom rounded-2xl p-4">
           <p className="text-xs font-semibold text-[#FFE36B]">Active Chat Threads</p>
-          <p className="text-2xl font-extrabold text-white mt-1">{state.chats.length}</p>
+          <p className="text-2xl font-extrabold text-white mt-1">{(state.chats ?? []).length}</p>
           <p className="text-[11px] text-[#FFC928] mt-1">
-            {state.chats.reduce((s, c) => s + c.messages.length, 0)} messages stored
+            {(state.chats ?? []).reduce((s, c) => s + c.messages.length, 0)} messages stored
           </p>
         </div>
         <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-4 flex items-center justify-between gap-3">

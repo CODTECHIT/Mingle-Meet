@@ -320,29 +320,38 @@ const Dashboard: React.FC<{ go: (s: SectionId) => void }> = ({ go }) => {
     timeframe === 'This Year' ? 11.5 : 1;
 
   const data = useMemo(() => {
-    const users = state.registeredUsers;
+    const users = state.registeredUsers ?? [];
+    const creators = state.creators ?? [];
+    const supportTickets = state.supportTickets ?? [];
+    const payouts = state.payouts ?? [];
+    const bookings = state.bookings ?? [];
+    const reports = state.reports ?? [];
+    const liveSessions = state.liveSessions ?? [];
+    const memberTxs = state.memberTransactions ?? [];
+    const creatorTxs = state.creatorTransactions ?? [];
+
     const malesCount = users.filter((u) => u.role === 'male').length;
-    const pendingApprovals = state.creators.filter(
-      (c) => (state.verifications[c.userId]?.status ?? (c.verified ? 'verified' : 'pending')) === 'pending'
+    const pendingApprovals = creators.filter(
+      (c) => (state.verifications?.[c.userId]?.status ?? (c.verified ? 'verified' : 'pending')) === 'pending'
     ).length;
-    const openReports = state.reports.filter((r) => !r.status || r.status === 'open').length;
-    const openTickets = state.supportTickets.filter((t) => t.status === 'open').length;
-    const pendingPayouts = state.payouts.filter((p) => p.status === 'processing');
+    const openReports = reports.filter((r) => !r.status || r.status === 'open').length;
+    const openTickets = supportTickets.filter((t) => t.status === 'open').length;
+    const pendingPayouts = payouts.filter((p) => p.status === 'processing');
     const pendingPayoutInr = pendingPayouts.reduce((s, p) => s + p.amountInr, 0);
-    const pendingBookings = state.bookings.filter((b) => b.status === 'requested').length;
-    const liveNow = state.liveSessions.filter((s) => s.isLive).length;
-    const revenue = state.memberTransactions
+    const pendingBookings = bookings.filter((b) => b.status === 'requested').length;
+    const liveNow = liveSessions.filter((s) => s.isLive).length;
+    const revenue = memberTxs
       .filter((t) => t.category === 'coin_recharge' || t.category === 'subscription')
       .reduce((sum, t) => sum + t.amountInr, 0);
-    const creatorEarnings = state.creatorTransactions
+    const creatorEarnings = creatorTxs
       .filter((t) => t.direction === 'credit')
       .reduce((sum, t) => sum + t.amountInr, 0);
 
     let commissionEarned = 0;
-    state.creatorTransactions
+    creatorTxs
       .filter((t) => t.direction === 'credit' && CATEGORY_LABEL[t.category])
       .forEach((t) => {
-        const pct = (state.commissionRates as unknown as Record<string, number>)[t.category] ?? 25;
+        const pct = (state.commissionRates as unknown as Record<string, number>)?.[t.category] ?? 25;
         commissionEarned += Math.round((t.amountInr * pct) / 100);
       });
 
@@ -375,21 +384,21 @@ const Dashboard: React.FC<{ go: (s: SectionId) => void }> = ({ go }) => {
         meta: `${p.destinationLabel} • ${p.status}`,
         to: 'payouts' as SectionId,
       })),
-      ...state.supportTickets
+      ...supportTickets
         .filter((t) => t.status === 'open')
         .map((t) => ({
           title: `Support: ${t.subject}`,
           meta: `${t.userName} • ${t.category}`,
           to: 'support' as SectionId,
         })),
-      ...state.bookings
+      ...bookings
         .filter((b) => b.status === 'requested')
         .map((b) => ({
           title: `Booking: ${b.memberName} → ${b.creatorName}`,
           meta: `${b.sessionType} • ${fmtInr(b.priceInr)}`,
           to: 'bookings' as SectionId,
         })),
-      ...state.memberTransactions.slice(0, 6).map((t) => ({
+      ...memberTxs.slice(0, 6).map((t) => ({
         title: `${t.title} • ${fmtInr(t.amountInr)}`,
         meta: `${t.counterpartyName ?? t.category} • ${t.status}`,
         to: 'transactions' as SectionId,
@@ -529,15 +538,15 @@ const Dashboard: React.FC<{ go: (s: SectionId) => void }> = ({ go }) => {
         <StatCard
           label="Live Rooms"
           value={data.liveNow}
-          hint={`${state.groupRooms.length} group rooms active`}
+          hint={`${(state.groupRooms ?? []).length} group rooms active`}
           accent="linear-gradient(135deg,#22C55E,#15803D)"
           icon={<Radio size={18} />}
           onClick={() => go('live')}
         />
         <StatCard
           label="Calls & Chat Log"
-          value={state.callHistory.length}
-          hint={`${state.chats.length} active chat threads`}
+          value={(state.callHistory ?? []).length}
+          hint={`${(state.chats ?? []).length} active chat threads`}
           accent="linear-gradient(135deg,#B45CFF,#7C3AED)"
           icon={<Phone size={18} />}
           onClick={() => go('calls_chat')}
@@ -1330,13 +1339,13 @@ const Console: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
   const sections = useSections();
 
   const badges: Partial<Record<SectionId, number>> = {
-    female_approvals: state.creators.filter(
-      (c) => (state.verifications[c.userId]?.status ?? (c.verified ? 'verified' : 'pending')) === 'pending'
+    female_approvals: (state.creators ?? []).filter(
+      (c) => (state.verifications?.[c.userId]?.status ?? (c.verified ? 'verified' : 'pending')) === 'pending'
     ).length,
-    payouts: state.payouts.filter((p) => p.status === 'processing').length,
-    bookings: state.bookings.filter((b) => b.status === 'requested').length,
-    support: state.supportTickets.filter((t) => t.status === 'open').length,
-    reports: state.reports.filter((r) => !r.status || r.status === 'open').length,
+    payouts: (state.payouts ?? []).filter((p) => p.status === 'processing').length,
+    bookings: (state.bookings ?? []).filter((b) => b.status === 'requested').length,
+    support: (state.supportTickets ?? []).filter((t) => t.status === 'open').length,
+    reports: (state.reports ?? []).filter((r) => !r.status || r.status === 'open').length,
   };
 
   useEffect(() => {
