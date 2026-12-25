@@ -197,17 +197,36 @@ type SectionId =
   | 'audit_exports'
   | 'settings';
 
+const FOOTER_LABELS: Record<SectionId, string> = {
+  dashboard: 'Dashboard',
+  males: 'Male Customers',
+  creators: 'Female Creators',
+  female_approvals: 'Female Profile Approvals',
+  payouts: 'Withdrawals',
+  leaderboard: 'Leaderboard & Funnel',
+  finances: 'Finances & Commissions',
+  pricing: 'Pricing, Coins & Rewards',
+  transactions: 'Transactions',
+  plans: 'Plans',
+  gifts: 'Gifts',
+  calls_chat: 'Calls & Chat Log',
+  live: 'Live Streams',
+  group_rooms: 'Group Rooms',
+  bookings: 'Bookings',
+  media: 'Media & Posts',
+  announcements: 'Announcements',
+  support: 'Support & Banners',
+  reports: 'Reports',
+  blocks: 'Blocked Users',
+  subadmins: 'Sub-Admins & Roles',
+  audit_exports: 'Audit Log & Exports',
+  settings: 'Settings',
+};
+
 const NAV: { group: string; items: { id: SectionId; label: string; icon: React.ReactNode }[] }[] = [
-  {
-    group: 'Overview',
-    items: [{ id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard size={18} /> }],
-  },
   {
     group: 'Customers & Creators',
     items: [
-      { id: 'males', label: 'Male Customers', icon: <UsersIcon size={18} /> },
-      { id: 'creators', label: 'Female Creators', icon: <Sparkles size={18} /> },
-      { id: 'female_approvals', label: 'Female Profile Approvals', icon: <UserCheck size={18} /> },
       { id: 'leaderboard', label: 'Leaderboard & Funnel', icon: <Award size={18} /> },
     ],
   },
@@ -216,7 +235,6 @@ const NAV: { group: string; items: { id: SectionId; label: string; icon: React.R
     items: [
       { id: 'finances', label: 'Finances & Commissions', icon: <Percent size={18} /> },
       { id: 'pricing', label: 'Pricing, Coins & Rewards', icon: <Coins size={18} /> },
-      { id: 'payouts', label: 'Withdrawals', icon: <Wallet size={18} /> },
       { id: 'transactions', label: 'Transactions', icon: <Receipt size={18} /> },
       { id: 'plans', label: 'Plans', icon: <Crown size={18} /> },
       { id: 'gifts', label: 'Gifts', icon: <GiftIcon size={18} /> },
@@ -251,7 +269,8 @@ const NAV: { group: string; items: { id: SectionId; label: string; icon: React.R
   },
 ];
 
-const ALL_IDS = NAV.flatMap((g) => g.items.map((i) => i.id));
+const FOOTER_IDS: SectionId[] = ['dashboard', 'males', 'creators', 'female_approvals', 'payouts'];
+const ALL_IDS = [...FOOTER_IDS, ...NAV.flatMap((g) => g.items.map((i) => i.id))];
 const readHash = (): SectionId => {
   const h = window.location.hash.replace('#', '') as SectionId;
   return ALL_IDS.includes(h) ? h : 'dashboard';
@@ -1454,37 +1473,39 @@ const Console: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
         </div>
       ) : null}
 
-      <div className="lg:pl-64">
-        <header className="sticky top-0 z-20 flex items-center justify-between gap-3 px-4 sm:px-8 py-3.5 bg-[#16040D]/90 backdrop-blur-md border-b border-[#FF2D7A]/35 shadow-[0_4px_24px_rgba(255,20,105,0.14)]">
-          <div className="flex items-center gap-3">
+      <div className="lg:pl-64 min-h-dvh flex flex-col">
+        {/* Fixed Header Bar on every page */}
+        <header className="fixed top-0 inset-x-0 lg:left-64 z-30 flex items-center justify-between gap-3 px-4 sm:px-8 py-3 bg-[#16040D]/95 backdrop-blur-md border-b border-[#FF2D7A]/45 shadow-[0_4px_24px_rgba(255,20,105,0.22)]">
+          <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => setMenuOpen(true)}
-              className="lg:hidden p-2 rounded-lg bg-white/5 text-white cursor-pointer"
+              className="lg:hidden p-2 rounded-xl bg-[#2A0717] border border-[#FF2D7A]/45 text-white cursor-pointer shrink-0"
               aria-label="Open menu"
             >
-              <Menu size={20} />
+              <Menu size={19} />
             </button>
-            <div className="text-sm text-slate-400">
+            <img src={MINGLE_ASSETS.icon} alt="Mingle" className="h-7 w-8 object-contain lg:hidden shrink-0" />
+            <div className="text-xs sm:text-sm text-[#D9C9D0] truncate">
               Admin <span className="mx-1">/</span>
-              <span className="text-white font-semibold">
-                {NAV.flatMap((g) => g.items).find((i) => i.id === section)?.label}
+              <span className="text-white font-bold">
+                {FOOTER_LABELS[section]}
               </span>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="hidden sm:inline-flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold text-slate-300 bg-white/5 hover:bg-white/10 cursor-pointer"
+              className="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold text-white bg-[#240614] border border-[#FF2D7A]/40 hover:border-[#FFC928] cursor-pointer"
             >
-              <RefreshCw size={14} /> Refresh
+              <RefreshCw size={13} /> Refresh
             </button>
-            <Avatar name="Admin" size={34} />
+            <Avatar name="Admin" size={32} />
           </div>
         </header>
 
-        <main className="px-4 sm:px-8 py-6 pb-16 max-w-[1400px]">
+        <main className="px-3.5 sm:px-8 pt-[72px] pb-28 max-w-[1400px] w-full flex-1">
           {section === 'dashboard' ? <Dashboard go={go} /> : null}
           {section === 'female_approvals' ? <FemaleApprovalsPage /> : null}
           {section === 'leaderboard' ? <LeaderboardAndFunnelPage /> : null}
@@ -1499,10 +1520,123 @@ const Console: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
           {section === 'settings' ? <SettingsPage /> : null}
           {config ? <DataSection key={section} config={config} /> : null}
         </main>
+
+        {/* Fixed Mingle-Style 5-Button Footer Bar on every page */}
+        <nav
+          aria-label="Admin primary navigation"
+          className="fixed bottom-0 inset-x-0 lg:left-64 z-30 bg-gradient-to-t from-[#060103] via-[#12030A] to-[#260516]/95 shadow-[0_-12px_36px_rgba(255,20,105,0.45)] px-2 pb-2 pt-2"
+          style={{
+            backgroundImage:
+              'radial-gradient(ellipse 65% 55% at 50% 0%, rgba(255, 20, 105, 0.38) 0%, transparent 72%)',
+          }}
+        >
+          <svg
+            viewBox="0 0 430 16"
+            fill="none"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+            className="absolute -top-[1px] inset-x-0 w-full h-4 pointer-events-none"
+          >
+            <path d="M0 12 Q215 -4 430 12" stroke="url(#footerArcAdmin)" strokeWidth="2" />
+            <defs>
+              <linearGradient id="footerArcAdmin" x1="0" y1="0" x2="430" y2="0" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor="#FF1469" stopOpacity="0.35" />
+                <stop offset="32%" stopColor="#FF4D97" stopOpacity="0.9" />
+                <stop offset="50%" stopColor="#FFFFFF" stopOpacity="1" />
+                <stop offset="68%" stopColor="#FF4D97" stopOpacity="0.9" />
+                <stop offset="100%" stopColor="#FF1469" stopOpacity="0.35" />
+              </linearGradient>
+            </defs>
+          </svg>
+
+          <div className="max-w-2xl mx-auto grid grid-cols-5 items-end relative">
+            {/* 1. Dashboard */}
+            <button
+              type="button"
+              onClick={() => go('dashboard')}
+              className={`relative flex flex-col items-center justify-center py-0.5 transition-colors cursor-pointer ${
+                section === 'dashboard' ? 'text-[#FFC928]' : 'text-white/85 hover:text-white'
+              }`}
+            >
+              <LayoutDashboard size={21} />
+              <span className="text-[10px] font-semibold mt-0.5 leading-tight truncate max-w-full">
+                Dashboard
+              </span>
+            </button>
+
+            {/* 2. Male Customers */}
+            <button
+              type="button"
+              onClick={() => go('males')}
+              className={`relative flex flex-col items-center justify-center py-0.5 transition-colors cursor-pointer ${
+                section === 'males' ? 'text-[#FFC928]' : 'text-white/85 hover:text-white'
+              }`}
+            >
+              <UsersIcon size={21} />
+              <span className="text-[10px] font-semibold mt-0.5 leading-tight truncate max-w-full">
+                Males
+              </span>
+            </button>
+
+            {/* 3. Female Creators (Raised Center Mingle Orb) */}
+            <div className="flex flex-col items-center -mt-8">
+              <button
+                type="button"
+                onClick={() => go('creators')}
+                className={`w-[72px] h-[72px] rounded-full mingle-center-orb animate-orb-glow flex flex-col items-center justify-center active:scale-95 transition-transform cursor-pointer ${
+                  section === 'creators' ? 'ring-2 ring-white text-white' : 'text-[#FFE36B]'
+                }`}
+              >
+                <Sparkles size={24} strokeWidth={2} />
+                <span className="text-[10px] font-bold leading-tight mt-0.5">
+                  Creators
+                </span>
+              </button>
+            </div>
+
+            {/* 4. Female Profile Approvals */}
+            <button
+              type="button"
+              onClick={() => go('female_approvals')}
+              className={`relative flex flex-col items-center justify-center py-0.5 transition-colors cursor-pointer ${
+                section === 'female_approvals' ? 'text-[#FFC928]' : 'text-white/85 hover:text-white'
+              }`}
+            >
+              <div className="relative">
+                <UserCheck size={21} />
+                {(badges.female_approvals ?? 0) > 0 && (
+                  <span className="absolute -top-0.5 -right-1 w-2.5 h-2.5 rounded-full bg-[#FF1469] ring-2 ring-[#0E0207]" />
+                )}
+              </div>
+              <span className="text-[10px] font-semibold mt-0.5 leading-tight truncate max-w-full">
+                Approvals
+              </span>
+            </button>
+
+            {/* 5. Withdrawals */}
+            <button
+              type="button"
+              onClick={() => go('payouts')}
+              className={`relative flex flex-col items-center justify-center py-0.5 transition-colors cursor-pointer ${
+                section === 'payouts' ? 'text-[#FFC928]' : 'text-white/85 hover:text-white'
+              }`}
+            >
+              <div className="relative">
+                <Wallet size={21} />
+                {(badges.payouts ?? 0) > 0 && (
+                  <span className="absolute -top-0.5 -right-1 w-2.5 h-2.5 rounded-full bg-[#FF1469] ring-2 ring-[#0E0207]" />
+                )}
+              </div>
+              <span className="text-[10px] font-semibold mt-0.5 leading-tight truncate max-w-full">
+                Withdrawals
+              </span>
+            </button>
+          </div>
+        </nav>
       </div>
 
       {toast ? (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[90] px-5 py-3 rounded-2xl text-sm font-semibold shadow-2xl border bg-[#1B0B26] border-pink-400/50 text-white flex items-center gap-3">
+        <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[90] px-5 py-3 rounded-2xl text-sm font-semibold shadow-2xl border bg-[#1B0B26] border-pink-400/50 text-white flex items-center gap-3">
           {toast.text}
         </div>
       ) : null}
