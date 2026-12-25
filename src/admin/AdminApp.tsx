@@ -77,7 +77,28 @@ const ADMIN_EMAIL = ENV.VITE_ADMIN_EMAIL ?? 'admin@mingle.app';
 const ADMIN_PASSWORD = ENV.VITE_ADMIN_PASSWORD ?? 'Mingle@2026';
 const SESSION_KEY = 'mingle_admin_session';
 
-const LoginScreen: React.FC<{ onLogin: () => void }> = ({ onLogin }) => {
+interface AdminSession {
+  role: 'superadmin' | 'staff';
+  name: string;
+  department: string;
+  allowedSections: 'all' | SectionId[];
+}
+
+function readSession(): AdminSession | null {
+  try {
+    const raw = sessionStorage.getItem(SESSION_KEY);
+    if (!raw) return null;
+    if (raw === '1') {
+      return { role: 'superadmin', name: 'Super Admin', department: 'Platform Owner', allowedSections: 'all' };
+    }
+    return JSON.parse(raw) as AdminSession;
+  } catch {
+    return null;
+  }
+}
+
+const LoginScreen: React.FC<{ onLogin: (s: AdminSession) => void }> = ({ onLogin }) => {
+  const { state } = useApp();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [show, setShow] = useState(false);
@@ -85,12 +106,42 @@ const LoginScreen: React.FC<{ onLogin: () => void }> = ({ onLogin }) => {
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (email.trim().toLowerCase() === ADMIN_EMAIL.toLowerCase() && password === ADMIN_PASSWORD) {
-      sessionStorage.setItem(SESSION_KEY, '1');
-      onLogin();
-    } else {
-      setError('Incorrect email or password.');
+    const cleanEmail = email.trim().toLowerCase();
+    if (cleanEmail === ADMIN_EMAIL.toLowerCase() && password === ADMIN_PASSWORD) {
+      const s: AdminSession = {
+        role: 'superadmin',
+        name: 'Super Admin',
+        department: 'Platform Owner',
+        allowedSections: 'all',
+      };
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify(s));
+      onLogin(s);
+      return;
     }
+
+    const staff = (state.subAdmins ?? []).find(
+      (u) => u.email.trim().toLowerCase() === cleanEmail && (u.password ?? '') === password,
+    );
+    if (staff) {
+      if (staff.status === 'suspended' || staff.active === false) {
+        setError('This staff account is suspended. Contact Super Admin.');
+        return;
+      }
+      const allowed = (staff.allowedSections && staff.allowedSections.length > 0
+        ? staff.allowedSections
+        : ['dashboard']) as SectionId[];
+      const s: AdminSession = {
+        role: 'staff',
+        name: staff.name,
+        department: staff.role,
+        allowedSections: allowed,
+      };
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify(s));
+      onLogin(s);
+      return;
+    }
+
+    setError('Incorrect email or password.');
   };
 
   const field =
@@ -1402,11 +1453,31 @@ const useSections = (): Partial<Record<SectionId, SectionConfig>> => {
 /*  Console shell                                                             */
 /* -------------------------------------------------------------------------- */
 
-const Console: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
+const Console: React.FC<{ session: AdminSession; onLogout: () => void }> = ({ session, onLogout }) => {
   const { state, toast } = useApp();
   const [section, setSection] = useState<SectionId>(readHash);
   const [menuOpen, setMenuOpen] = useState(false);
   const sections = useSections();
+
+  const canAccess = (id: SectionId) =>
+    session.allowedSections === 'all' || session.allowedSections.includes(id);
+
+  const visibleNav = NAV.map((g) => ({
+    ...g,
+    items: g.items.filter((i) => canAccess(i.id)),
+  })).filter((g) => g.items.length > 0);
+
+  const firstAllowed: SectionId =
+    session.allowedSections === 'all'
+      ? 'dashboard'
+      : (session.allowedSections[0] ?? 'dashboard');
+
+  useEffect(() => {
+    if (!canAccess(section)) {
+      window.location.hash = firstAllowed;
+      setSection(firstAllowed);
+    }
+  }, [section, session]);
 
   const badges: Partial<Record<SectionId, number>> = {
     female_approvals: (state.creators ?? []).filter(
@@ -1447,7 +1518,7 @@ const Console: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
         </div>
       </div>
       <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
-        {NAV.map((g) => (
+        {visibleNav.map((g) => (
           <div key={g.group}>
             <div className="px-3 mb-1.5 text-[10px] font-bold uppercase tracking-widest text-pink-200/45">
               {g.group}
@@ -1544,7 +1615,11 @@ const Console: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
               </span>
             </div>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0">
+            <div className="hidden sm:flex flex-col items-end leading-tight">
+              <span className="text-xs font-bold text-white">{session.name}</span>
+              <span className="text-[10px] font-semibold text-[#FFC928]">{session.department}</span>
+            </div>
             <button
               type="button"
               onClick={() => window.location.reload()}
@@ -1552,7 +1627,7 @@ const Console: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
             >
               <RefreshCw size={13} /> Refresh
             </button>
-            <Avatar name="Admin" size={32} />
+            <Avatar name={session.name} size={32} />
           </div>
         </header>
 
@@ -1584,7 +1659,7 @@ const Console: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
               'radial-gradient(ellipse 75% 80% at 50% 0%, rgba(255, 77, 151, 0.36) 0%, transparent 70%), linear-gradient(180deg, #470A2C 0%, #32071F 55%, #230415 100%)',
           }}
         >
-          <div className="max-w-2xl mx-auto grid grid-cols-5 gap-1 items-center">
+          <div className="max-w-2xl mx-auto grid grid-flow-col auto-cols-fr gap-1 items-center">
             {[
               { id: 'dashboard' as SectionId, label: 'Dashboard', icon: LayoutDashboard, badge: 0 },
               { id: 'males' as SectionId, label: 'Males', icon: UsersIcon, badge: 0 },
@@ -1601,7 +1676,9 @@ const Console: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
                 icon: Wallet,
                 badge: badges.payouts ?? 0,
               },
-            ].map((tab) => {
+            ]
+              .filter((tab) => canAccess(tab.id))
+              .map((tab) => {
               const Icon = tab.icon;
               const active = section === tab.id;
               return (
@@ -1645,8 +1722,8 @@ const Console: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
 };
 
 const AdminGate: React.FC = () => {
-  const [authed, setAuthed] = useState(() => sessionStorage.getItem(SESSION_KEY) === '1');
-  const [showSplash, setShowSplash] = useState(() => sessionStorage.getItem(SESSION_KEY) !== '1');
+  const [session, setSession] = useState<AdminSession | null>(() => readSession());
+  const [showSplash, setShowSplash] = useState(() => !readSession());
 
   useEffect(() => {
     document.title = 'Mingle Admin';
@@ -1665,7 +1742,7 @@ const AdminGate: React.FC = () => {
     return () => clearTimeout(t);
   }, [showSplash]);
 
-  if (!authed && showSplash) {
+  if (!session && showSplash) {
     return (
       <button
         type="button"
@@ -1700,12 +1777,13 @@ const AdminGate: React.FC = () => {
     );
   }
 
-  if (!authed) return <LoginScreen onLogin={() => setAuthed(true)} />;
+  if (!session) return <LoginScreen onLogin={(s) => setSession(s)} />;
   return (
     <Console
+      session={session}
       onLogout={() => {
         sessionStorage.removeItem(SESSION_KEY);
-        setAuthed(false);
+        setSession(null);
       }}
     />
   );

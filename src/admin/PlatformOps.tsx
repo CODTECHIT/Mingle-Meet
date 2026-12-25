@@ -685,18 +685,38 @@ export const SupportAndBannersPage: React.FC = () => {
   );
 };
 
-const ALL_PERMS = [
-  'KYC & Profiles',
-  'Withdrawals & Finance',
-  'Moderation & Reports',
-  'Support & Tickets',
-  'Pricing & Banners',
+const ALL_ADMIN_PAGES: { id: string; label: string }[] = [
+  { id: 'dashboard', label: 'Dashboard' },
+  { id: 'males', label: 'Male Customers' },
+  { id: 'creators', label: 'Female Creators' },
+  { id: 'female_approvals', label: 'Female Profile Approvals' },
+  { id: 'payouts', label: 'Withdrawals' },
+  { id: 'finances', label: 'Finances & Commissions' },
+  { id: 'pricing', label: 'Pricing, Coins & Rewards' },
+  { id: 'transactions', label: 'Transactions' },
+  { id: 'plans', label: 'Plans' },
+  { id: 'gifts', label: 'Gifts' },
+  { id: 'ratings_gifts', label: 'Ratings & Gifts Log' },
+  { id: 'calls_chat', label: 'Calls & Chat Log' },
+  { id: 'live', label: 'Live Streams' },
+  { id: 'group_rooms', label: 'Group Rooms' },
+  { id: 'bookings', label: 'Bookings' },
+  { id: 'media', label: 'Media & Posts' },
+  { id: 'announcements', label: 'Announcements' },
+  { id: 'support', label: 'Support & Banners' },
+  { id: 'reports', label: 'Reports' },
+  { id: 'blocks', label: 'Blocked Users' },
+  { id: 'leaderboard', label: 'Leaderboard & Funnel' },
+  { id: 'suspended', label: 'Suspended Accounts' },
+  { id: 'audit_exports', label: 'Audit Log & Exports' },
+  { id: 'settings', label: 'Settings' },
 ];
 
 export const SubAdminsPage: React.FC = () => {
   const { state, adminUpsertSubAdmin, adminDeleteSubAdmin } = useApp();
   const [roleFilter, setRoleFilter] = useState<'All' | SubAdmin['role']>('All');
   const [staffQuery, setStaffQuery] = useState('');
+  const [showPass, setShowPass] = useState(false);
   const [modal, setModal] = useState<{ open: boolean; isNew: boolean; sub: SubAdmin }>({
     open: false,
     isNew: true,
@@ -704,23 +724,28 @@ export const SubAdminsPage: React.FC = () => {
       id: '',
       name: '',
       email: '',
+      password: '',
       role: 'Operations',
-      permissions: ['KYC & Profiles', 'Support & Tickets'],
+      permissions: ['Dashboard', 'Female Profile Approvals'],
+      allowedSections: ['dashboard', 'female_approvals'],
       status: 'active',
+      active: true,
       createdAt: new Date().toISOString().slice(0, 10),
     },
   });
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
-  const togglePerm = (perm: string) => {
-    const has = modal.sub.permissions.includes(perm);
+  const toggleSection = (pageId: string, pageLabel: string) => {
+    const currentIds = modal.sub.allowedSections ?? [];
+    const has = currentIds.includes(pageId);
+    const nextIds = has ? currentIds.filter((id) => id !== pageId) : [...currentIds, pageId];
+    const nextLabels = ALL_ADMIN_PAGES.filter((p) => nextIds.includes(p.id)).map((p) => p.label);
     setModal({
       ...modal,
       sub: {
         ...modal.sub,
-        permissions: has
-          ? modal.sub.permissions.filter((p) => p !== perm)
-          : [...modal.sub.permissions, perm],
+        allowedSections: nextIds,
+        permissions: nextLabels.length > 0 ? nextLabels : [pageLabel],
       },
     });
   };
@@ -787,9 +812,12 @@ export const SubAdminsPage: React.FC = () => {
                   id: `sub-${Date.now()}`,
                   name: '',
                   email: '',
+                  password: 'Staff@2026',
                   role: 'Operations',
-                  permissions: ['KYC & Profiles', 'Support & Tickets'],
+                  permissions: ['Dashboard', 'Female Profile Approvals'],
+                  allowedSections: ['dashboard', 'female_approvals'],
                   status: 'active',
+                  active: true,
                   createdAt: new Date().toISOString().slice(0, 10),
                 },
               })
@@ -839,9 +867,14 @@ export const SubAdminsPage: React.FC = () => {
                     <p className="text-xs font-bold text-white">{sub.name}</p>
                     <Badge value={sub.status} tone={sub.status === 'active' ? 'green' : 'red'} />
                   </div>
-                  <p className="text-[11px] text-[#D9C9D0]">{sub.email}</p>
+                  <p className="text-[11px] text-[#D9C9D0]">
+                    {sub.email} •{' '}
+                    <span className="text-emerald-300 font-semibold">
+                      {sub.password ? 'Login Ready' : 'Set Password'}
+                    </span>
+                  </p>
                   <p className="text-[10px] text-[#FFC928] font-semibold mt-0.5">
-                    Department: {sub.role} • Added {sub.createdAt}
+                    Department: {sub.role} • {(sub.allowedSections ?? []).length} pages • Added {sub.createdAt}
                   </p>
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
@@ -920,14 +953,35 @@ export const SubAdminsPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className={labelCls}>Work Email</label>
+              <label className={labelCls}>Login Email</label>
               <input
                 type="email"
                 value={modal.sub.email}
                 onChange={(e) => setModal({ ...modal, sub: { ...modal.sub, email: e.target.value } })}
-                placeholder="ops@mingle.app"
+                placeholder="staff@mingle.app"
                 className={inputCls}
               />
+            </div>
+            <div>
+              <label className={labelCls}>Login Password</label>
+              <div className="flex gap-2">
+                <input
+                  type={showPass ? 'text' : 'password'}
+                  value={modal.sub.password ?? ''}
+                  onChange={(e) =>
+                    setModal({ ...modal, sub: { ...modal.sub, password: e.target.value } })
+                  }
+                  placeholder="Create password for staff sign-in"
+                  className={inputCls}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPass((p) => !p)}
+                  className="px-3 rounded-xl bg-white/10 text-[11px] font-semibold text-white shrink-0 cursor-pointer"
+                >
+                  {showPass ? 'Hide' : 'Show'}
+                </button>
+              </div>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
@@ -966,20 +1020,52 @@ export const SubAdminsPage: React.FC = () => {
               </div>
             </div>
             <div>
-              <label className={labelCls}>Module Permissions</label>
-              <div className="grid grid-cols-1 gap-1.5 pt-1">
-                {ALL_PERMS.map((perm) => (
+              <div className="flex items-center justify-between mb-1.5">
+                <label className={labelCls}>Allowed Admin Pages ({(modal.sub.allowedSections ?? []).length})</label>
+                <div className="flex gap-2 text-[10.5px]">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setModal({
+                        ...modal,
+                        sub: {
+                          ...modal.sub,
+                          allowedSections: ALL_ADMIN_PAGES.map((p) => p.id),
+                          permissions: ALL_ADMIN_PAGES.map((p) => p.label),
+                        },
+                      })
+                    }
+                    className="text-[#FFC928] font-bold hover:underline cursor-pointer"
+                  >
+                    Select All
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setModal({
+                        ...modal,
+                        sub: { ...modal.sub, allowedSections: ['dashboard'], permissions: ['Dashboard'] },
+                      })
+                    }
+                    className="text-[#D9C9D0] hover:text-white cursor-pointer"
+                  >
+                    Reset
+                  </button>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-1.5 max-h-40 overflow-y-auto pr-1 pt-1">
+                {ALL_ADMIN_PAGES.map((p) => (
                   <label
-                    key={perm}
-                    className="inline-flex items-center gap-2 text-xs text-white cursor-pointer"
+                    key={p.id}
+                    className="inline-flex items-center gap-2 text-[11px] text-white cursor-pointer"
                   >
                     <input
                       type="checkbox"
-                      checked={modal.sub.permissions.includes(perm)}
-                      onChange={() => togglePerm(perm)}
+                      checked={(modal.sub.allowedSections ?? []).includes(p.id)}
+                      onChange={() => toggleSection(p.id, p.label)}
                       className="accent-[#FF1469]"
                     />
-                    {perm}
+                    <span className="truncate">{p.label}</span>
                   </label>
                 ))}
               </div>
@@ -995,13 +1081,19 @@ export const SubAdminsPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => {
-                  if (!modal.sub.name.trim() || !modal.sub.email.trim()) return;
-                  adminUpsertSubAdmin(modal.sub, modal.isNew);
+                  if (!modal.sub.name.trim() || !modal.sub.email.trim() || !(modal.sub.password ?? '').trim()) return;
+                  adminUpsertSubAdmin(
+                    {
+                      ...modal.sub,
+                      active: modal.sub.status !== 'suspended',
+                    },
+                    modal.isNew,
+                  );
                   setModal({ ...modal, open: false });
                 }}
-                className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#FF1469] to-[#E10B57] text-xs font-bold text-white cursor-pointer"
+                className="px-4 py-2 rounded-xl mingle-btn-pink text-xs font-bold text-white cursor-pointer"
               >
-                Save Sub-Admin
+                Save Staff Member
               </button>
             </div>
           </div>

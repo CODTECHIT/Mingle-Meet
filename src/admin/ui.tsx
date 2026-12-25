@@ -491,15 +491,6 @@ export const DataSection: React.FC<{ config: SectionConfig }> = ({ config }) => 
           <p className="text-sm text-slate-400 mt-1 max-w-2xl">{config.subtitle}</p>
         </div>
         <div className="flex items-center gap-2.5 flex-wrap">
-          {visible.length > 0 ? (
-            <button
-              type="button"
-              onClick={exportCsv}
-              className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-200 bg-white/5 hover:bg-white/10 border border-white/10 cursor-pointer"
-            >
-              <Download size={15} /> Export CSV
-            </button>
-          ) : null}
           {config.template ? (
             <button
               type="button"

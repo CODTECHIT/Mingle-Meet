@@ -434,9 +434,12 @@ export interface SubAdmin {
   id: string;
   name: string;
   email: string;
-  role: 'Super Admin' | 'Finance Manager' | 'KYC Reviewer' | 'Moderator' | 'Support Agent';
+  password?: string;
+  role: 'Super Admin' | 'Finance Manager' | 'KYC Reviewer' | 'Moderator' | 'Support Agent' | 'Operations' | 'Finance' | 'Moderation' | 'Support';
   permissions: string[];
-  active: boolean;
+  allowedSections?: string[];
+  status?: 'active' | 'suspended';
+  active?: boolean;
   createdAt: string;
 }
 

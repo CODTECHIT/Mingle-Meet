@@ -573,6 +573,36 @@ export const AuditAndExportsPage: React.FC = () => {
           state.supportTickets.map((t) => [t.id, t.userName, t.userRole, t.category, t.subject, t.status, t.createdAt]),
         ),
     },
+    {
+      title: 'Live Streams',
+      count: state.liveSessions.length,
+      action: () =>
+        downloadCsv(
+          'mingle-live-streams.csv',
+          ['ID', 'Host', 'Title', 'Category', 'Viewers', 'Gifts', 'Earnings INR', 'Live'],
+          state.liveSessions.map((l) => [l.id, l.hostName, l.title, l.category, l.viewersCount, l.giftsCount, l.earningsInr, l.isLive]),
+        ),
+    },
+    {
+      title: 'Group Rooms',
+      count: state.groupRooms.length,
+      action: () =>
+        downloadCsv(
+          'mingle-group-rooms.csv',
+          ['ID', 'Title', 'Host', 'Mode', 'Topic', 'Entry Coins', 'Participants', 'Status'],
+          state.groupRooms.map((g) => [g.id, g.title, g.hostName, g.mode, g.topic, g.entryCoins, g.participants, g.status]),
+        ),
+    },
+    {
+      title: 'Safety Reports & Blocks',
+      count: state.reports.length + state.blocks.length,
+      action: () =>
+        downloadCsv(
+          'mingle-safety-reports.csv',
+          ['ID', 'Target', 'Context', 'Reason', 'Status', 'Created At'],
+          state.reports.map((r) => [r.id, r.targetName, r.context, r.reason, r.status ?? 'open', r.createdAt]),
+        ),
+    },
   ];
 
   return (
