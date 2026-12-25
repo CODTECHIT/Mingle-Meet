@@ -1521,116 +1521,63 @@ const Console: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
           {config ? <DataSection key={section} config={config} /> : null}
         </main>
 
-        {/* Fixed Mingle-Style 5-Button Footer Bar on every page */}
+        {/* Fixed Solid Opaque Mingle Admin 5-Button Footer */}
         <nav
           aria-label="Admin primary navigation"
-          className="fixed bottom-0 inset-x-0 lg:left-64 z-30 bg-gradient-to-t from-[#060103] via-[#12030A] to-[#260516]/95 shadow-[0_-12px_36px_rgba(255,20,105,0.45)] px-2 pb-2 pt-2"
+          className="fixed bottom-0 inset-x-0 lg:left-64 z-30 border-t border-[#FF2D7A]/60 shadow-[0_-10px_32px_rgba(255,20,105,0.35)] px-2 py-2 light-streak-top"
           style={{
+            backgroundColor: '#12030A',
             backgroundImage:
-              'radial-gradient(ellipse 65% 55% at 50% 0%, rgba(255, 20, 105, 0.38) 0%, transparent 72%)',
+              'radial-gradient(ellipse 75% 80% at 50% 0%, rgba(255, 20, 105, 0.28) 0%, transparent 70%), linear-gradient(180deg, #210513 0%, #12030A 55%, #090105 100%)',
           }}
         >
-          <svg
-            viewBox="0 0 430 16"
-            fill="none"
-            preserveAspectRatio="none"
-            aria-hidden="true"
-            className="absolute -top-[1px] inset-x-0 w-full h-4 pointer-events-none"
-          >
-            <path d="M0 12 Q215 -4 430 12" stroke="url(#footerArcAdmin)" strokeWidth="2" />
-            <defs>
-              <linearGradient id="footerArcAdmin" x1="0" y1="0" x2="430" y2="0" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stopColor="#FF1469" stopOpacity="0.35" />
-                <stop offset="32%" stopColor="#FF4D97" stopOpacity="0.9" />
-                <stop offset="50%" stopColor="#FFFFFF" stopOpacity="1" />
-                <stop offset="68%" stopColor="#FF4D97" stopOpacity="0.9" />
-                <stop offset="100%" stopColor="#FF1469" stopOpacity="0.35" />
-              </linearGradient>
-            </defs>
-          </svg>
-
-          <div className="max-w-2xl mx-auto grid grid-cols-5 items-end relative">
-            {/* 1. Dashboard */}
-            <button
-              type="button"
-              onClick={() => go('dashboard')}
-              className={`relative flex flex-col items-center justify-center py-0.5 transition-colors cursor-pointer ${
-                section === 'dashboard' ? 'text-[#FFC928]' : 'text-white/85 hover:text-white'
-              }`}
-            >
-              <LayoutDashboard size={21} />
-              <span className="text-[10px] font-semibold mt-0.5 leading-tight truncate max-w-full">
-                Dashboard
-              </span>
-            </button>
-
-            {/* 2. Male Customers */}
-            <button
-              type="button"
-              onClick={() => go('males')}
-              className={`relative flex flex-col items-center justify-center py-0.5 transition-colors cursor-pointer ${
-                section === 'males' ? 'text-[#FFC928]' : 'text-white/85 hover:text-white'
-              }`}
-            >
-              <UsersIcon size={21} />
-              <span className="text-[10px] font-semibold mt-0.5 leading-tight truncate max-w-full">
-                Males
-              </span>
-            </button>
-
-            {/* 3. Female Creators (Raised Center Mingle Orb) */}
-            <div className="flex flex-col items-center -mt-8">
-              <button
-                type="button"
-                onClick={() => go('creators')}
-                className={`w-[72px] h-[72px] rounded-full mingle-center-orb animate-orb-glow flex flex-col items-center justify-center active:scale-95 transition-transform cursor-pointer ${
-                  section === 'creators' ? 'ring-2 ring-white text-white' : 'text-[#FFE36B]'
-                }`}
-              >
-                <Sparkles size={24} strokeWidth={2} />
-                <span className="text-[10px] font-bold leading-tight mt-0.5">
-                  Creators
-                </span>
-              </button>
-            </div>
-
-            {/* 4. Female Profile Approvals */}
-            <button
-              type="button"
-              onClick={() => go('female_approvals')}
-              className={`relative flex flex-col items-center justify-center py-0.5 transition-colors cursor-pointer ${
-                section === 'female_approvals' ? 'text-[#FFC928]' : 'text-white/85 hover:text-white'
-              }`}
-            >
-              <div className="relative">
-                <UserCheck size={21} />
-                {(badges.female_approvals ?? 0) > 0 && (
-                  <span className="absolute -top-0.5 -right-1 w-2.5 h-2.5 rounded-full bg-[#FF1469] ring-2 ring-[#0E0207]" />
-                )}
-              </div>
-              <span className="text-[10px] font-semibold mt-0.5 leading-tight truncate max-w-full">
-                Approvals
-              </span>
-            </button>
-
-            {/* 5. Withdrawals */}
-            <button
-              type="button"
-              onClick={() => go('payouts')}
-              className={`relative flex flex-col items-center justify-center py-0.5 transition-colors cursor-pointer ${
-                section === 'payouts' ? 'text-[#FFC928]' : 'text-white/85 hover:text-white'
-              }`}
-            >
-              <div className="relative">
-                <Wallet size={21} />
-                {(badges.payouts ?? 0) > 0 && (
-                  <span className="absolute -top-0.5 -right-1 w-2.5 h-2.5 rounded-full bg-[#FF1469] ring-2 ring-[#0E0207]" />
-                )}
-              </div>
-              <span className="text-[10px] font-semibold mt-0.5 leading-tight truncate max-w-full">
-                Withdrawals
-              </span>
-            </button>
+          <div className="max-w-2xl mx-auto grid grid-cols-5 gap-1 items-center">
+            {[
+              { id: 'dashboard' as SectionId, label: 'Dashboard', icon: LayoutDashboard, badge: 0 },
+              { id: 'males' as SectionId, label: 'Males', icon: UsersIcon, badge: 0 },
+              { id: 'creators' as SectionId, label: 'Creators', icon: Sparkles, badge: 0 },
+              {
+                id: 'female_approvals' as SectionId,
+                label: 'Approvals',
+                icon: UserCheck,
+                badge: badges.female_approvals ?? 0,
+              },
+              {
+                id: 'payouts' as SectionId,
+                label: 'Withdrawals',
+                icon: Wallet,
+                badge: badges.payouts ?? 0,
+              },
+            ].map((tab) => {
+              const Icon = tab.icon;
+              const active = section === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => go(tab.id)}
+                  className={`relative flex flex-col items-center justify-center py-1.5 px-1 rounded-xl transition-all cursor-pointer ${
+                    active
+                      ? 'bg-gradient-to-b from-[#FF1469]/35 to-[#FF1469]/10 border border-[#FF3D8B]/75 text-[#FFE36B] shadow-[0_0_16px_rgba(255,20,105,0.4)]'
+                      : 'border border-transparent text-[#E6D6DD] hover:text-white hover:bg-white/5'
+                  }`}
+                >
+                  <div className="relative">
+                    <Icon size={19} className={active ? 'text-[#FFC928]' : 'text-[#F1DDE6]'} />
+                    {tab.badge > 0 && (
+                      <span className="absolute -top-1 -right-1.5 w-2.5 h-2.5 rounded-full bg-[#FF1469] ring-2 ring-[#12030A]" />
+                    )}
+                  </div>
+                  <span
+                    className={`text-[10px] font-semibold mt-1 leading-tight truncate max-w-full ${
+                      active ? 'text-[#FFE36B]' : 'text-[#D9C9D0]'
+                    }`}
+                  >
+                    {tab.label}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </nav>
       </div>
