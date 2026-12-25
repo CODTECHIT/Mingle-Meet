@@ -932,10 +932,10 @@ const SettingsPage: React.FC = () => {
         <h2 className="text-2xl font-extrabold text-white">Settings</h2>
         <p className="text-sm text-slate-400 mt-1">Maintenance tools for this workspace.</p>
       </div>
-      <div className="rounded-2xl border border-white/10 bg-[#120818] p-5 flex items-center justify-between gap-4">
+      <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-5 flex items-center justify-between gap-4">
         <div>
           <div className="font-bold text-white">Reload latest data</div>
-          <div className="text-sm text-slate-400 mt-1">
+          <div className="text-sm text-[#D9C9D0] mt-1">
             Pull in changes made in the Mingle app from another tab.
           </div>
         </div>
@@ -947,27 +947,27 @@ const SettingsPage: React.FC = () => {
           <RefreshCw size={16} /> Reload
         </button>
       </div>
-      <div className="rounded-2xl border border-rose-500/30 bg-rose-500/5 p-5 flex items-center justify-between gap-4">
+      <div className="mingle-panel-gold light-streak-top light-streak-bottom rounded-2xl p-5 flex items-center justify-between gap-4">
         <div>
-          <div className="font-bold text-white">Reset all demo data</div>
-          <div className="text-sm text-slate-400 mt-1">
-            Restores users, creators, sessions and transactions to their original sample values.
+          <div className="font-bold text-white">Clear &amp; Reset Workspace</div>
+          <div className="text-sm text-[#D9C9D0] mt-1">
+            Clears all operational logs, transactions, bookings, tickets, and withdrawals.
           </div>
         </div>
         <button
           type="button"
           onClick={() => setConfirm(true)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold text-white bg-rose-600 hover:bg-rose-500 cursor-pointer whitespace-nowrap"
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold text-white mingle-btn-pink cursor-pointer whitespace-nowrap"
         >
-          <RotateCcw size={16} /> Reset
+          <RotateCcw size={16} /> Clear Data
         </button>
       </div>
       {confirm ? (
         <ConfirmDialog
-          message="All changes you made will be replaced with the original sample data."
+          message="This will clear all operational logs and reset the workspace to a clean state."
           onConfirm={() => {
             resetDemoData();
-            showToast('Demo data restored.', 'gold');
+            showToast('Workspace cleared to clean state.', 'gold');
           }}
           onClose={() => setConfirm(false)}
         />
