@@ -1453,7 +1453,7 @@ const Console: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
 
   return (
     <div
-      className="min-h-dvh bg-[#0A0206] text-white"
+      className="h-dvh overflow-hidden bg-[#0A0206] text-white"
       style={{
         backgroundImage:
           'radial-gradient(circle at 20% 0%, rgba(255, 20, 105, 0.24), transparent 50%), radial-gradient(circle at 86% 12%, rgba(255, 201, 40, 0.14), transparent 45%), radial-gradient(circle at 50% 100%, rgba(255, 20, 105, 0.14), transparent 55%)',
@@ -1473,9 +1473,9 @@ const Console: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
         </div>
       ) : null}
 
-      <div className="lg:pl-64 min-h-dvh flex flex-col">
+      <div className="lg:pl-64 h-dvh flex flex-col overflow-hidden">
         {/* Fixed Header Bar on every page */}
-        <header className="fixed top-0 inset-x-0 lg:left-64 z-30 flex items-center justify-between gap-3 px-4 sm:px-8 py-3 bg-[#16040D]/95 backdrop-blur-md border-b border-[#FF2D7A]/45 shadow-[0_4px_24px_rgba(255,20,105,0.22)]">
+        <header className="shrink-0 relative z-30 flex items-center justify-between gap-3 px-4 sm:px-8 py-3 bg-[#16040D]/95 backdrop-blur-md border-b border-[#FF2D7A]/45 shadow-[0_4px_24px_rgba(255,20,105,0.22)]">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
@@ -1505,7 +1505,7 @@ const Console: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
           </div>
         </header>
 
-        <main className="px-3.5 sm:px-8 pt-[72px] pb-28 max-w-[1400px] w-full flex-1">
+        <main className="flex-1 min-h-0 overflow-y-auto px-3.5 sm:px-8 py-5 max-w-[1400px] w-full">
           {section === 'dashboard' ? <Dashboard go={go} /> : null}
           {section === 'female_approvals' ? <FemaleApprovalsPage /> : null}
           {section === 'leaderboard' ? <LeaderboardAndFunnelPage /> : null}
@@ -1524,7 +1524,7 @@ const Console: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
         {/* Fixed Solid Opaque Mingle Admin 5-Button Footer */}
         <nav
           aria-label="Admin primary navigation"
-          className="fixed bottom-0 inset-x-0 lg:left-64 z-30 border-t border-[#FF2D7A]/60 shadow-[0_-10px_32px_rgba(255,20,105,0.35)] px-2 py-2 light-streak-top"
+          className="shrink-0 relative z-30 border-t border-[#FF2D7A]/60 shadow-[0_-10px_32px_rgba(255,20,105,0.35)] px-2 py-2 light-streak-top"
           style={{
             backgroundColor: '#12030A',
             backgroundImage:
