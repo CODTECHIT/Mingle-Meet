@@ -253,39 +253,37 @@ export const FinancesPage: React.FC = () => {
       </div>
 
       {/* Per-Creator Commission Breakdown */}
-      <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl overflow-hidden">
-        <div className="px-5 py-4 border-b border-white/10">
-          <h3 className="text-base font-bold text-white">Female Creator Commission &amp; Payout Breakdown</h3>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left">
+      <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-[22px] sm:rounded-3xl p-3 sm:p-5 space-y-3">
+        <h3 className="text-base font-bold text-white">Female Creator Commission &amp; Payout Breakdown</h3>
+        <div className="overflow-x-auto rounded-2xl border border-[#FF4D97]/40 bg-[#2E071D]/90">
+          <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-white/[0.03] border-b border-white/10">
-                <th className="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">Creator</th>
-                <th className="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">Gross Earned</th>
-                <th className="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">Commission</th>
-                <th className="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">Net Earned</th>
-                <th className="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">Withdrawn</th>
-                <th className="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">Wallet Balance</th>
+              <tr className="bg-[#4B0B2E]/90 text-[#FFE36B] text-[11px] sm:text-xs font-bold border-b border-[#FF4D97]/35">
+                <th className="px-2.5 py-2.5 sm:px-4 sm:py-3 uppercase tracking-wider whitespace-nowrap">Creator</th>
+                <th className="px-2.5 py-2.5 sm:px-4 sm:py-3 uppercase tracking-wider whitespace-nowrap">Gross Earned</th>
+                <th className="px-2.5 py-2.5 sm:px-4 sm:py-3 uppercase tracking-wider whitespace-nowrap">Commission</th>
+                <th className="px-2.5 py-2.5 sm:px-4 sm:py-3 uppercase tracking-wider whitespace-nowrap">Net Earned</th>
+                <th className="px-2.5 py-2.5 sm:px-4 sm:py-3 uppercase tracking-wider whitespace-nowrap">Withdrawn</th>
+                <th className="px-2.5 py-2.5 sm:px-4 sm:py-3 uppercase tracking-wider whitespace-nowrap">Wallet Balance</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y divide-[#FF2D7A]/20">
               {summary.creatorRows.map((r) => (
-                <tr key={r.creator.id} className="border-b border-white/5 last:border-0 hover:bg-white/[0.03]">
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-3">
-                      <Avatar src={r.creator.avatar} name={r.creator.name} />
+                <tr key={r.creator.id} className="hover:bg-[#FF1469]/10 transition-colors">
+                  <td className="px-2.5 py-2.5 sm:px-4 sm:py-3 whitespace-nowrap">
+                    <div className="flex items-center gap-2.5">
+                      <Avatar src={r.creator.avatar} name={r.creator.name} size={32} />
                       <div>
-                        <div className="text-sm font-semibold text-white">{r.creator.name}</div>
-                        <div className="text-xs text-slate-400">@{r.creator.handle}</div>
+                        <div className="text-xs sm:text-sm font-bold text-white">{r.creator.name}</div>
+                        <div className="text-[11px] text-[#D9C9D0]">@{r.creator.handle}</div>
                       </div>
                     </div>
                   </td>
-                  <td className="px-4 py-3 text-sm text-slate-200 font-semibold">{fmtInr(r.gross)}</td>
-                  <td className="px-4 py-3 text-sm text-emerald-300 font-bold">-{fmtInr(r.comm)}</td>
-                  <td className="px-4 py-3 text-sm text-white font-semibold">{fmtInr(r.net)}</td>
-                  <td className="px-4 py-3 text-sm text-slate-300">{fmtInr(r.withdrawn)}</td>
-                  <td className="px-4 py-3 text-sm text-amber-300 font-bold">{fmtInr(r.walletBal)}</td>
+                  <td className="px-2.5 py-2.5 sm:px-4 sm:py-3 text-xs sm:text-sm text-[#F1DDE6] font-semibold whitespace-nowrap">{fmtInr(r.gross)}</td>
+                  <td className="px-2.5 py-2.5 sm:px-4 sm:py-3 text-xs sm:text-sm text-emerald-300 font-bold whitespace-nowrap">-{fmtInr(r.comm)}</td>
+                  <td className="px-2.5 py-2.5 sm:px-4 sm:py-3 text-xs sm:text-sm text-white font-semibold whitespace-nowrap">{fmtInr(r.net)}</td>
+                  <td className="px-2.5 py-2.5 sm:px-4 sm:py-3 text-xs sm:text-sm text-[#D9C9D0] whitespace-nowrap">{fmtInr(r.withdrawn)}</td>
+                  <td className="px-2.5 py-2.5 sm:px-4 sm:py-3 text-xs sm:text-sm text-[#FFC928] font-bold whitespace-nowrap">{fmtInr(r.walletBal)}</td>
                 </tr>
               ))}
             </tbody>

@@ -117,11 +117,11 @@ export const PersonCell: React.FC<{ avatar?: string; name: string; sub?: string 
   name,
   sub,
 }) => (
-  <div className="flex items-center gap-3 min-w-[175px]">
-    <Avatar src={avatar} name={name} />
+  <div className="flex items-center gap-2.5 min-w-[130px]">
+    <Avatar src={avatar} name={name} size={32} />
     <div className="min-w-0">
-      <div className="text-sm font-semibold text-white truncate">{name}</div>
-      {sub ? <div className="text-xs text-slate-400 truncate">{sub}</div> : null}
+      <div className="text-xs sm:text-sm font-bold text-white truncate">{name}</div>
+      {sub ? <div className="text-[11px] text-[#D9C9D0] truncate">{sub}</div> : null}
     </div>
   </div>
 );
@@ -553,37 +553,37 @@ export const DataSection: React.FC<{ config: SectionConfig }> = ({ config }) => 
         ) : null}
       </div>
 
-      <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left">
+      <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-[22px] sm:rounded-3xl p-3 sm:p-4">
+        <div className="overflow-x-auto rounded-2xl border border-[#FF4D97]/40 bg-[#2E071D]/90">
+          <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-[#2D071A]/90 border-b border-[#FF2D7A]/45">
+              <tr className="bg-[#4B0B2E]/90 text-[#FFE36B] text-[11px] sm:text-xs font-bold border-b border-[#FF4D97]/35">
                 {config.cols.map((c) => (
                   <th
                     key={c.label}
-                    className="px-4 py-3.5 text-[11px] font-bold uppercase tracking-wider text-amber-200/80 whitespace-nowrap"
+                    className="px-2.5 py-2.5 sm:px-4 sm:py-3 uppercase tracking-wider whitespace-nowrap"
                   >
                     {c.label}
                   </th>
                 ))}
-                <th className="px-4 py-3.5 text-[11px] font-bold uppercase tracking-wider text-amber-200/80 text-right">
-                  Actions
+                <th className="px-2.5 py-2.5 sm:px-4 sm:py-3 uppercase tracking-wider text-right whitespace-nowrap">
+                  Action
                 </th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y divide-[#FF2D7A]/20">
               {pagedRows.map((r) => (
                 <tr
                   key={config.getId(r)}
-                  className="border-b border-white/5 last:border-0 hover:bg-[#FF1469]/[0.05] transition-colors"
+                  className="hover:bg-[#FF1469]/10 transition-colors"
                 >
                   {config.cols.map((c) => (
-                    <td key={c.label} className="px-4 py-3.5 text-sm text-slate-200 align-middle">
+                    <td key={c.label} className="px-2.5 py-2.5 sm:px-4 sm:py-3 text-xs sm:text-sm text-[#F1DDE6] align-middle whitespace-nowrap">
                       {c.render(r)}
                     </td>
                   ))}
-                  <td className="px-4 py-3.5 align-middle">
-                    <div className="flex items-center justify-end gap-1.5 flex-wrap">
+                  <td className="px-2.5 py-2.5 sm:px-4 sm:py-3 align-middle">
+                    <div className="flex items-center justify-end gap-1.5 whitespace-nowrap">
                       {(config.quick ?? [])
                         .filter((a) => !a.show || a.show(r))
                         .map((a) => (
@@ -591,7 +591,7 @@ export const DataSection: React.FC<{ config: SectionConfig }> = ({ config }) => 
                             key={a.label}
                             type="button"
                             onClick={() => a.run(r)}
-                            className={`px-2.5 py-1.5 rounded-full text-xs font-semibold border cursor-pointer whitespace-nowrap ${BTN_TONE[a.tone]}`}
+                            className={`px-2.5 py-1 rounded-full text-[11px] font-bold border cursor-pointer whitespace-nowrap ${BTN_TONE[a.tone]}`}
                           >
                             {a.label}
                           </button>
@@ -599,26 +599,26 @@ export const DataSection: React.FC<{ config: SectionConfig }> = ({ config }) => 
                       <button
                         type="button"
                         onClick={() => setViewing(r)}
-                        className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold text-white mingle-btn-pink cursor-pointer"
+                        className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-bold text-white mingle-btn-pink cursor-pointer"
                       >
-                        <Eye size={13} /> View
+                        View
                       </button>
                       <button
                         type="button"
                         title="Edit"
                         onClick={() => setEditing({ row: r, isNew: false })}
-                        className="p-2 rounded-full text-amber-200 bg-amber-400/15 hover:bg-amber-400/25 cursor-pointer"
+                        className="p-1.5 rounded-full text-amber-200 bg-amber-400/15 hover:bg-amber-400/25 cursor-pointer"
                       >
-                        <Pencil size={14} />
+                        <Pencil size={13} />
                       </button>
                       {config.onDelete ? (
                         <button
                           type="button"
                           title="Delete"
                           onClick={() => setDeleting(r)}
-                          className="p-2 rounded-full text-rose-300 bg-rose-500/15 hover:bg-rose-500/25 cursor-pointer"
+                          className="p-1.5 rounded-full text-rose-300 bg-rose-500/15 hover:bg-rose-500/25 cursor-pointer"
                         >
-                          <Trash2 size={14} />
+                          <Trash2 size={13} />
                         </button>
                       ) : null}
                     </div>
@@ -629,7 +629,7 @@ export const DataSection: React.FC<{ config: SectionConfig }> = ({ config }) => 
           </table>
         </div>
         {visible.length === 0 ? (
-          <div className="py-14 text-center text-sm text-[#D9C9D0]">
+          <div className="py-12 text-center text-sm text-[#D9C9D0]">
             {config.emptyText ?? 'Nothing to show here yet.'}
           </div>
         ) : null}
