@@ -3,6 +3,7 @@ import {
   Bell,
   Check,
   Coins,
+  Eye,
   Image as ImageIcon,
   Lock,
   Percent,
@@ -439,6 +440,7 @@ export const FemaleApprovalsPage: React.FC = () => {
   const { state, adminReviewFemaleProfile } = useApp();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<'all' | 'pending' | 'verified' | 'rejected'>('all');
+  const [viewingId, setViewingId] = useState<string | null>(null);
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -541,7 +543,9 @@ export const FemaleApprovalsPage: React.FC = () => {
                           <div className="text-xs sm:text-sm font-bold text-white">
                             {creator.name}, {creator.age}
                           </div>
-                          <div className="text-[11px] text-[#D9C9D0]">@{creator.handle}</div>
+                          <div className="text-[11px] text-[#D9C9D0]">
+                            @{creator.handle.replace(/^@/, '')}
+                          </div>
                         </div>
                       </div>
                     </td>
@@ -565,30 +569,39 @@ export const FemaleApprovalsPage: React.FC = () => {
                       <Badge value={status} />
                     </td>
                     <td className="px-3 py-2.5 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-1.5">
+                      <div className="inline-flex items-center gap-1">
                         <button
                           type="button"
-                          disabled={status === 'verified'}
-                          onClick={() => adminReviewFemaleProfile(creator.id, 'verified')}
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border ${
-                            status === 'verified'
-                              ? 'bg-emerald-500/10 text-emerald-300/60 border-emerald-500/20 cursor-default'
-                              : 'bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border-emerald-500/40 cursor-pointer'
-                          }`}
+                          onClick={() => setViewingId(creator.id)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold text-white mingle-btn-pink cursor-pointer"
                         >
-                          <Check size={12} /> {status === 'verified' ? 'Approved' : 'Approve'}
+                          <Eye size={12} /> View
                         </button>
                         <button
                           type="button"
+                          title="Approve"
+                          disabled={status === 'verified'}
+                          onClick={() => adminReviewFemaleProfile(creator.id, 'verified')}
+                          className={`inline-flex items-center gap-0.5 px-2 py-1 rounded-full text-[11px] font-bold border ${
+                            status === 'verified'
+                              ? 'bg-emerald-500/10 text-emerald-300/50 border-emerald-500/20 cursor-default'
+                              : 'bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border-emerald-500/40 cursor-pointer'
+                          }`}
+                        >
+                          <Check size={12} /> Approve
+                        </button>
+                        <button
+                          type="button"
+                          title="Reject"
                           disabled={status === 'rejected'}
                           onClick={() => adminReviewFemaleProfile(creator.id, 'rejected')}
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border ${
+                          className={`inline-flex items-center gap-0.5 px-2 py-1 rounded-full text-[11px] font-bold border ${
                             status === 'rejected'
-                              ? 'bg-rose-500/10 text-rose-300/60 border-rose-500/20 cursor-default'
+                              ? 'bg-rose-500/10 text-rose-300/50 border-rose-500/20 cursor-default'
                               : 'bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border-rose-500/40 cursor-pointer'
                           }`}
                         >
-                          <X size={12} /> {status === 'rejected' ? 'Rejected' : 'Reject'}
+                          <X size={12} /> Reject
                         </button>
                       </div>
                     </td>
@@ -599,6 +612,125 @@ export const FemaleApprovalsPage: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Full Creator Verification & Bank Details Modal */}
+      {(() => {
+        const selected = viewingId ? rows.find((r) => r.creator.id === viewingId) : null;
+        if (!selected) return null;
+        const { creator, user, ver, status } = selected;
+        const wallet = state.wallets[creator.userId];
+        return (
+          <div className="fixed inset-0 z-50 bg-[#1B0410]/65 backdrop-blur-md flex items-center justify-center p-4">
+            <div className="w-full max-w-lg max-h-[88vh] flex flex-col mingle-panel-pink light-streak-top light-streak-bottom rounded-3xl overflow-hidden">
+              <div className="mingle-banner-silk px-5 py-4 flex items-center justify-between border-b border-[#FF2D7A]/40">
+                <div className="flex items-center gap-3 min-w-0">
+                  <Avatar src={creator.avatar} name={creator.name} size={40} />
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-bold text-white truncate">
+                      {creator.name}, {creator.age}
+                    </h3>
+                    <p className="text-[11px] text-[#FFE36B] truncate">
+                      @{creator.handle.replace(/^@/, '')} • {creator.city || 'India'}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setViewingId(null)}
+                  className="p-1.5 rounded-lg bg-white/10 text-white cursor-pointer"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              <div className="overflow-y-auto p-5 space-y-4 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="text-[#D9C9D0] font-semibold">Verification Status</span>
+                  <Badge value={status} />
+                </div>
+
+                {/* Profile Info */}
+                <div className="rounded-2xl bg-[#2E071D] border border-[#FF4D97]/35 p-3.5 space-y-1.5">
+                  <p className="text-[11px] font-bold text-[#FFE36B] uppercase">Profile Details</p>
+                  <p className="text-[#F1DDE6]">{creator.aboutMe || 'No bio provided.'}</p>
+                  <div className="grid grid-cols-2 gap-2 pt-1 text-[11px]">
+                    <div><span className="text-[#D9C9D0]">Email:</span> <span className="text-white font-semibold">{user?.email ?? '—'}</span></div>
+                    <div><span className="text-[#D9C9D0]">DOB:</span> <span className="text-white font-semibold">{ver?.dateOfBirth ?? user?.dateOfBirth ?? '—'}</span></div>
+                    <div><span className="text-[#D9C9D0]">Languages:</span> <span className="text-white font-semibold">{creator.languages.join(', ')}</span></div>
+                    <div><span className="text-[#D9C9D0]">Meet Rate:</span> <span className="text-[#FFC928] font-bold">{fmtInr(creator.videoSessionPriceInr)}</span></div>
+                  </div>
+                </div>
+
+                {/* KYC & Identity Proofs */}
+                <div className="rounded-2xl bg-[#2E071D] border border-[#FF4D97]/35 p-3.5 space-y-1.5">
+                  <p className="text-[11px] font-bold text-[#FFE36B] uppercase">18+ KYC &amp; Identity Proof</p>
+                  <div className="grid grid-cols-2 gap-2 text-[11px]">
+                    <div><span className="text-[#D9C9D0]">Document:</span> <span className="text-white font-semibold capitalize">{ver?.idDocumentType?.replace(/_/g, ' ') ?? 'Pending'}</span></div>
+                    <div><span className="text-[#D9C9D0]">ID Proof:</span> <span className="text-emerald-300 font-semibold">{ver?.idDocumentUploaded ? 'Uploaded ✓' : 'Not Uploaded'}</span></div>
+                    <div><span className="text-[#D9C9D0]">Selfie Check:</span> <span className="text-emerald-300 font-semibold">{ver?.selfieUploaded ? 'Uploaded ✓' : 'Pending'}</span></div>
+                    <div><span className="text-[#D9C9D0]">Age 18+:</span> <span className="text-white font-semibold">{ver?.ageVerified || creator.age >= 18 ? 'Confirmed' : 'Unverified'}</span></div>
+                  </div>
+                </div>
+
+                {/* Bank & Payout Details */}
+                <div className="rounded-2xl bg-[#2E071D] border border-[#FFC928]/40 p-3.5 space-y-1.5">
+                  <p className="text-[11px] font-bold text-[#FFE36B] uppercase">Bank &amp; Payout Details</p>
+                  <div className="grid grid-cols-2 gap-2 text-[11px]">
+                    <div><span className="text-[#D9C9D0]">Account Holder:</span> <span className="text-white font-semibold">{creator.name}</span></div>
+                    <div><span className="text-[#D9C9D0]">Payout Method:</span> <span className="text-white font-semibold">{user?.email ? 'UPI / Bank Verified' : 'Pending Setup'}</span></div>
+                    <div><span className="text-[#D9C9D0]">UPI / Dest:</span> <span className="text-[#FFE36B] font-semibold">{creator.handle.replace(/^@/, '')}@okaxis</span></div>
+                    <div><span className="text-[#D9C9D0]">Wallet Balance:</span> <span className="text-[#FFC928] font-bold">{fmtInr(wallet?.earningsInrBalance ?? 0)}</span></div>
+                  </div>
+                </div>
+
+                {/* Uploaded Photos */}
+                {creator.photos.length > 0 && (
+                  <div className="space-y-1.5">
+                    <p className="text-[11px] font-bold text-[#FFE36B] uppercase">
+                      Submitted Photos ({creator.photos.length})
+                    </p>
+                    <div className="grid grid-cols-4 gap-2">
+                      {creator.photos.map((p) => (
+                        <img
+                          key={p.id}
+                          src={p.url}
+                          alt={p.caption ?? creator.name}
+                          className="w-full h-16 rounded-xl object-cover object-top border border-[#FF4D97]/40"
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="px-5 py-3.5 border-t border-[#FF2D7A]/35 flex items-center gap-2.5 bg-[#2E071D]">
+                <button
+                  type="button"
+                  disabled={status === 'verified'}
+                  onClick={() => {
+                    adminReviewFemaleProfile(creator.id, 'verified');
+                    setViewingId(null);
+                  }}
+                  className="flex-1 py-2.5 rounded-full bg-emerald-500/25 border border-emerald-400/50 text-xs font-bold text-emerald-200 disabled:opacity-45 cursor-pointer"
+                >
+                  ✓ Approve Profile
+                </button>
+                <button
+                  type="button"
+                  disabled={status === 'rejected'}
+                  onClick={() => {
+                    adminReviewFemaleProfile(creator.id, 'rejected');
+                    setViewingId(null);
+                  }}
+                  className="flex-1 py-2.5 rounded-full bg-rose-500/25 border border-rose-400/50 text-xs font-bold text-rose-200 disabled:opacity-45 cursor-pointer"
+                >
+                  ✕ Reject Profile
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 };

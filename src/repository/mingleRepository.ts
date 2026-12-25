@@ -126,7 +126,7 @@ export const DEFAULT_FREE_COINS_CONFIG: FreeCoinsConfig = {
   promoEnabled: true,
 };
 
-const STORAGE_KEY = 'mingle_app_state_v3';
+const STORAGE_KEY = 'mingle_app_state_v4';
 
 export function buildInitialState(): PersistedAppState {
   const maleDemo: User = {
@@ -826,13 +826,12 @@ export function buildInitialState(): PersistedAppState {
         idDocumentType: 'pan',
         idDocumentUploaded: true,
         selfieUploaded: true,
-        status: 'verified',
+        status: 'pending',
         submittedAt: '2026-02-05T10:05:00.000Z',
-        reviewedAt: '2026-02-05T10:45:00.000Z',
       },
       ...extraVerifications,
     },
-    creators,
+    creators: creators.map((c) => ({ ...c, verified: false })),
     topFans,
     wallets: activitySeed.wallets as Record<string, Wallet>,
     subscriptions: {
