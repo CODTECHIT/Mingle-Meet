@@ -96,7 +96,7 @@ export const Avatar: React.FC<{ src?: string; name: string; size?: number }> = (
       className="shrink-0 rounded-full overflow-hidden bg-gradient-to-br from-[#FF3D8B] to-[#FFC928] p-[1.5px] flex items-center justify-center text-xs font-bold text-white shadow-[0_0_12px_rgba(255,20,105,0.28)]"
       style={{ width: size, height: size }}
     >
-      <div className="w-full h-full rounded-full overflow-hidden bg-[#1A050E] flex items-center justify-center">
+      <div className="w-full h-full rounded-full overflow-hidden bg-[#380923] flex items-center justify-center">
         {src && !broken ? (
           <img
             src={src}
@@ -180,7 +180,7 @@ const isEditable = (v: unknown): boolean =>
   (Array.isArray(v) && v.every((x) => typeof x === 'string'));
 
 const inputCls =
-  'w-full rounded-xl bg-[#0B040E] border border-[#8A1A4C]/55 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#FF3D8B] focus:ring-2 focus:ring-pink-500/20';
+  'w-full rounded-xl bg-[#2E071D] border border-[#8A1A4C]/55 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#FF3D8B] focus:ring-2 focus:ring-pink-500/20';
 
 const EditModal: React.FC<{
   title: string;
@@ -234,7 +234,7 @@ const EditModal: React.FC<{
               return (
                 <label
                   key={k}
-                  className="flex items-center justify-between gap-3 rounded-xl bg-[#0B040E] border border-[#8A1A4C]/55 px-3.5 py-2.5 cursor-pointer"
+                  className="flex items-center justify-between gap-3 rounded-xl bg-[#2E071D] border border-[#8A1A4C]/55 px-3.5 py-2.5 cursor-pointer"
                 >
                   <span className="text-sm text-slate-200">{label}</span>
                   <input
@@ -372,7 +372,7 @@ const DetailModal: React.FC<{ title: string; row: Row; onClose: () => void; onEd
           <button
             type="button"
             onClick={onEdit}
-            className="px-4 py-2 rounded-xl text-sm font-bold text-[#1A050E] bg-gradient-to-r from-[#FFE36B] to-[#F5A300] cursor-pointer"
+            className="px-4 py-2 rounded-xl text-sm font-bold text-[#380923] bg-gradient-to-r from-[#FFE36B] to-[#F5A300] cursor-pointer"
           >
             Edit Record
           </button>

@@ -91,14 +91,14 @@ const LoginScreen: React.FC<{ onLogin: () => void }> = ({ onLogin }) => {
   };
 
   const field =
-    'w-full rounded-xl bg-[#16040D] border border-[#FF2D7A]/55 px-4 py-2.5 text-sm text-white placeholder:text-[#9E8892] focus:outline-none focus:border-[#FFC928] focus:ring-2 focus:ring-[#FFC928]/25 transition';
+    'w-full rounded-xl bg-[#340821] border border-[#FF4D97]/60 px-4 py-2.5 text-sm text-white placeholder:text-[#E6B8CE] focus:outline-none focus:border-[#FFC928] focus:ring-2 focus:ring-[#FFC928]/30 transition';
 
   return (
     <div
-      className="h-dvh overflow-hidden flex items-center justify-center p-4 bg-[#0A0206]"
+      className="h-dvh overflow-hidden flex items-center justify-center p-4 bg-[#260518]"
       style={{
         backgroundImage:
-          'radial-gradient(circle at 50% 15%, rgba(255,20,105,0.36), transparent 55%), radial-gradient(circle at 80% 85%, rgba(255,201,40,0.18), transparent 48%)',
+          'radial-gradient(circle at 50% 15%, rgba(255,45,122,0.48), transparent 55%), radial-gradient(circle at 80% 85%, rgba(255,201,40,0.26), transparent 48%), linear-gradient(160deg, #32071F 0%, #4A0B2E 52%, #260518 100%)',
       }}
     >
       <div className="w-full max-w-[400px] mingle-panel-pink light-streak-top light-streak-bottom rounded-3xl overflow-hidden">
@@ -325,7 +325,7 @@ const StatCard: React.FC<{
       >
         {icon}
       </div>
-      <span className="text-[11px] font-bold text-[#FFE36B] bg-[#240614] border border-[#FFC928]/40 px-2.5 py-0.5 rounded-full group-hover:bg-[#FFC928] group-hover:text-[#1A050E] transition">
+      <span className="text-[11px] font-bold text-[#FFE36B] bg-[#240614] border border-[#FFC928]/40 px-2.5 py-0.5 rounded-full group-hover:bg-[#FFC928] group-hover:text-[#380923] transition">
         View →
       </span>
     </div>
@@ -524,14 +524,14 @@ const Dashboard: React.FC<{ go: (s: SectionId) => void }> = ({ go }) => {
           <button
             type="button"
             onClick={() => go('payouts')}
-            className="px-4 py-2.5 rounded-xl text-xs font-extrabold text-[#1A050E] mingle-btn-gold cursor-pointer"
+            className="px-4 py-2.5 rounded-xl text-xs font-extrabold text-[#380923] mingle-btn-gold cursor-pointer"
           >
             Withdrawals ({data.pendingPayouts.length})
           </button>
           <button
             type="button"
             onClick={() => go('finances')}
-            className="px-4 py-2.5 rounded-xl text-xs font-semibold text-white bg-[#1A050E]/80 hover:bg-[#2E081B] border border-[#FF2D7A]/60 cursor-pointer"
+            className="px-4 py-2.5 rounded-xl text-xs font-semibold text-white bg-[#380923]/80 hover:bg-[#2E081B] border border-[#FF2D7A]/60 cursor-pointer"
           >
             Finances &amp; Commissions
           </button>
@@ -687,7 +687,7 @@ const Dashboard: React.FC<{ go: (s: SectionId) => void }> = ({ go }) => {
               ].map(([lbl, val]) => (
                 <div
                   key={String(lbl)}
-                  className="bg-[#13030A]/90 border border-[#FF2D7A]/35 rounded-xl p-2 text-center"
+                  className="bg-[#2E071D]/90 border border-[#FF2D7A]/35 rounded-xl p-2 text-center"
                 >
                   <div className="text-[10px] font-semibold text-[#D9C9D0] truncate">{lbl}</div>
                   <div className="text-xs font-extrabold text-white tabular-nums mt-0.5">
@@ -717,7 +717,7 @@ const Dashboard: React.FC<{ go: (s: SectionId) => void }> = ({ go }) => {
                     key={`${item.title}-${i}`}
                     type="button"
                     onClick={() => go(item.to)}
-                    className="w-full text-left flex items-start gap-2.5 p-2.5 rounded-2xl bg-[#13030A]/90 border border-[#FF2D7A]/35 hover:border-[#FFC928] transition cursor-pointer"
+                    className="w-full text-left flex items-start gap-2.5 p-2.5 rounded-2xl bg-[#2E071D]/90 border border-[#FF2D7A]/35 hover:border-[#FFC928] transition cursor-pointer"
                   >
                     <span className="w-2.5 h-2.5 rounded-full bg-[#FF1469] mt-1 shrink-0 shadow-[0_0_8px_#FF1469]" />
                     <div className="min-w-0">
@@ -735,7 +735,7 @@ const Dashboard: React.FC<{ go: (s: SectionId) => void }> = ({ go }) => {
               type="button"
               disabled={safePage <= 1}
               onClick={() => setActivityPage((p) => Math.max(1, p - 1))}
-              className="px-3 py-1 rounded-full bg-[#13030A] border border-[#FF2D7A]/40 text-white font-bold text-xs disabled:opacity-40 cursor-pointer"
+              className="px-3 py-1 rounded-full bg-[#2E071D] border border-[#FF2D7A]/40 text-white font-bold text-xs disabled:opacity-40 cursor-pointer"
             >
               Prev
             </button>
@@ -748,7 +748,7 @@ const Dashboard: React.FC<{ go: (s: SectionId) => void }> = ({ go }) => {
                   className={`w-7 h-7 rounded-full font-bold text-xs cursor-pointer ${
                     p === safePage
                       ? 'mingle-btn-pink text-white'
-                      : 'bg-[#13030A] border border-[#FF2D7A]/35 text-[#D9C9D0]'
+                      : 'bg-[#2E071D] border border-[#FF2D7A]/35 text-[#D9C9D0]'
                   }`}
                 >
                   {p}
@@ -759,7 +759,7 @@ const Dashboard: React.FC<{ go: (s: SectionId) => void }> = ({ go }) => {
               type="button"
               disabled={safePage >= totalFeedPages}
               onClick={() => setActivityPage((p) => Math.min(totalFeedPages, p + 1))}
-              className="px-3 py-1 rounded-full bg-[#13030A] border border-[#FF2D7A]/40 text-white font-bold text-xs disabled:opacity-40 cursor-pointer"
+              className="px-3 py-1 rounded-full bg-[#2E071D] border border-[#FF2D7A]/40 text-white font-bold text-xs disabled:opacity-40 cursor-pointer"
             >
               Next
             </button>
@@ -779,7 +779,7 @@ const Dashboard: React.FC<{ go: (s: SectionId) => void }> = ({ go }) => {
                 key={a.to}
                 type="button"
                 onClick={() => go(a.to)}
-                className="w-full flex items-center justify-between gap-3 rounded-xl bg-[#13030A]/85 border border-[#FF2D7A]/30 hover:border-[#FFC928] px-3 py-2.5 text-left cursor-pointer transition-colors"
+                className="w-full flex items-center justify-between gap-3 rounded-xl bg-[#2E071D]/85 border border-[#FF2D7A]/30 hover:border-[#FFC928] px-3 py-2.5 text-left cursor-pointer transition-colors"
               >
                 <div className="flex items-center gap-3">
                   <span
@@ -808,7 +808,7 @@ const Dashboard: React.FC<{ go: (s: SectionId) => void }> = ({ go }) => {
                     <span className="capitalize font-semibold">{p}</span>
                     <span className="font-bold text-[#FFC928]">{v} users</span>
                   </div>
-                  <div className="h-2.5 rounded-full bg-[#13030A] border border-[#FF2D7A]/30 overflow-hidden">
+                  <div className="h-2.5 rounded-full bg-[#2E071D] border border-[#FF2D7A]/30 overflow-hidden">
                     <div
                       className="h-full rounded-full bg-gradient-to-r from-[#FF1469] to-[#FFC928]"
                       style={{ width: `${(v / maxPlan) * 100}%` }}
@@ -1424,10 +1424,10 @@ const Console: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
 
   const sidebar = (
     <div
-      className="h-full flex flex-col bg-[#16040D] border-r border-[#FF2D7A]/40 shadow-[6px_0_32px_rgba(255,20,105,0.18)]"
+      className="h-full flex flex-col bg-[#2E071D] border-r border-[#FF4D97]/50 shadow-[6px_0_32px_rgba(255,20,105,0.28)]"
       style={{
         backgroundImage:
-          'radial-gradient(ellipse 90% 28% at 30% 0%, rgba(255, 20, 105, 0.28) 0%, transparent 70%), radial-gradient(ellipse 80% 22% at 50% 100%, rgba(255, 201, 40, 0.12) 0%, transparent 70%)',
+          'radial-gradient(ellipse 90% 30% at 30% 0%, rgba(255, 45, 122, 0.38) 0%, transparent 70%), radial-gradient(ellipse 80% 24% at 50% 100%, rgba(255, 201, 40, 0.18) 0%, transparent 70%)',
       }}
     >
       <div className="px-5 py-5 flex items-center gap-3 border-b border-[#FF2D7A]/35 bg-gradient-to-r from-[#36071E]/80 to-transparent">
@@ -1495,10 +1495,10 @@ const Console: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
 
   return (
     <div
-      className="h-dvh overflow-hidden bg-[#0A0206] text-white"
+      className="h-dvh overflow-hidden bg-[#260518] text-white"
       style={{
         backgroundImage:
-          'radial-gradient(circle at 20% 0%, rgba(255, 20, 105, 0.24), transparent 50%), radial-gradient(circle at 86% 12%, rgba(255, 201, 40, 0.14), transparent 45%), radial-gradient(circle at 50% 100%, rgba(255, 20, 105, 0.14), transparent 55%)',
+          'radial-gradient(circle at 15% 0%, rgba(255, 45, 122, 0.42), transparent 50%), radial-gradient(circle at 86% 12%, rgba(255, 201, 40, 0.22), transparent 45%), radial-gradient(circle at 50% 100%, rgba(230, 0, 103, 0.28), transparent 55%), linear-gradient(160deg, #2D061C 0%, #3E0926 50%, #240517 100%)',
       }}
     >
       <aside className="hidden lg:block fixed inset-y-0 left-0 w-64 z-30">{sidebar}</aside>
@@ -1517,7 +1517,7 @@ const Console: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
 
       <div className="lg:pl-64 h-dvh flex flex-col overflow-hidden">
         {/* Fixed Header Bar on every page */}
-        <header className="shrink-0 relative z-30 flex items-center justify-between gap-3 px-4 sm:px-8 py-3 bg-[#16040D]/95 backdrop-blur-md border-b border-[#FF2D7A]/45 shadow-[0_4px_24px_rgba(255,20,105,0.22)]">
+        <header className="shrink-0 relative z-30 flex items-center justify-between gap-3 px-4 sm:px-8 py-3 bg-[#360822]/95 backdrop-blur-md border-b border-[#FF4D97]/55 shadow-[0_4px_24px_rgba(255,20,105,0.28)]">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
@@ -1566,11 +1566,11 @@ const Console: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
         {/* Fixed Solid Opaque Mingle Admin 5-Button Footer */}
         <nav
           aria-label="Admin primary navigation"
-          className="shrink-0 relative z-30 border-t border-[#FF2D7A]/60 shadow-[0_-10px_32px_rgba(255,20,105,0.35)] px-2 py-2 light-streak-top"
+          className="shrink-0 relative z-30 border-t border-[#FF4D97]/70 shadow-[0_-10px_32px_rgba(255,20,105,0.38)] px-2 py-2 light-streak-top"
           style={{
-            backgroundColor: '#12030A',
+            backgroundColor: '#32071F',
             backgroundImage:
-              'radial-gradient(ellipse 75% 80% at 50% 0%, rgba(255, 20, 105, 0.28) 0%, transparent 70%), linear-gradient(180deg, #210513 0%, #12030A 55%, #090105 100%)',
+              'radial-gradient(ellipse 75% 80% at 50% 0%, rgba(255, 77, 151, 0.36) 0%, transparent 70%), linear-gradient(180deg, #470A2C 0%, #32071F 55%, #230415 100%)',
           }}
         >
           <div className="max-w-2xl mx-auto grid grid-cols-5 gap-1 items-center">
@@ -1607,7 +1607,7 @@ const Console: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
                   <div className="relative">
                     <Icon size={19} className={active ? 'text-[#FFC928]' : 'text-[#F1DDE6]'} />
                     {tab.badge > 0 && (
-                      <span className="absolute -top-1 -right-1.5 w-2.5 h-2.5 rounded-full bg-[#FF1469] ring-2 ring-[#12030A]" />
+                      <span className="absolute -top-1 -right-1.5 w-2.5 h-2.5 rounded-full bg-[#FF1469] ring-2 ring-[#2E071D]" />
                     )}
                   </div>
                   <span
@@ -1660,10 +1660,10 @@ const AdminGate: React.FC = () => {
         type="button"
         onClick={() => setShowSplash(false)}
         aria-label="Skip admin splash"
-        className="min-h-dvh w-full bg-[#0A0206] flex flex-col items-center justify-center p-6 text-center cursor-pointer"
+        className="min-h-dvh w-full bg-[#260518] flex flex-col items-center justify-center p-6 text-center cursor-pointer"
         style={{
           backgroundImage:
-            'radial-gradient(circle at 50% 35%, rgba(255, 20, 105, 0.36), transparent 60%), radial-gradient(circle at 50% 78%, rgba(255, 201, 40, 0.2), transparent 55%)',
+            'radial-gradient(circle at 50% 35%, rgba(255, 45, 122, 0.48), transparent 60%), radial-gradient(circle at 50% 78%, rgba(255, 201, 40, 0.26), transparent 55%), linear-gradient(160deg, #32071F 0%, #4A0B2E 52%, #260518 100%)',
         }}
       >
         <div className="mingle-panel-gold light-streak-top light-streak-bottom rounded-3xl px-10 py-8 flex flex-col items-center gap-4 max-w-sm w-full">
@@ -1681,7 +1681,7 @@ const AdminGate: React.FC = () => {
             <Crown size={12} className="text-[#FFC928]" fill="#FFC928" />
             Admin Command Center
           </span>
-          <div className="w-40 h-1.5 rounded-full bg-[#16040D] border border-[#FF2D7A]/40 overflow-hidden mt-1">
+          <div className="w-40 h-1.5 rounded-full bg-[#32071F] border border-[#FF2D7A]/40 overflow-hidden mt-1">
             <div className="h-full w-full bg-gradient-to-r from-[#FF1469] via-[#FF4D97] to-[#FFC928] animate-pulse" />
           </div>
         </div>

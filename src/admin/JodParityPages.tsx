@@ -89,7 +89,7 @@ export const CallsAndChatsPage: React.FC = () => {
                 min={0}
                 value={randomRate}
                 onChange={(e) => setRandomRate(Math.max(0, Number(e.target.value) || 0))}
-                className="w-20 rounded-xl bg-[#0F0208] border border-[#FF2D7A]/60 px-2.5 py-1 text-sm font-bold text-white focus:outline-none"
+                className="w-20 rounded-xl bg-[#2E071D] border border-[#FF2D7A]/60 px-2.5 py-1 text-sm font-bold text-white focus:outline-none"
               />
               <span className="text-xs text-[#D9C9D0]">coins/min</span>
             </div>
@@ -102,7 +102,7 @@ export const CallsAndChatsPage: React.FC = () => {
                 randomMatchCoinsPerMin: randomRate,
               })
             }
-            className="px-3.5 py-2 rounded-xl mingle-btn-gold text-xs font-extrabold text-[#1A050E] cursor-pointer"
+            className="px-3.5 py-2 rounded-xl mingle-btn-gold text-xs font-extrabold text-[#380923] cursor-pointer"
           >
             Update
           </button>
@@ -118,7 +118,7 @@ export const CallsAndChatsPage: React.FC = () => {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search creator, call type, or chat message..."
-            className="w-full rounded-xl bg-[#0F0208] border border-[#FF2D7A]/50 pl-9 pr-3 py-2 text-xs text-white placeholder:text-[#9E8892] focus:outline-none focus:border-[#FFC928]"
+            className="w-full rounded-xl bg-[#2E071D] border border-[#FF2D7A]/50 pl-9 pr-3 py-2 text-xs text-white placeholder:text-[#9E8892] focus:outline-none focus:border-[#FFC928]"
           />
         </div>
         <div className="flex items-center gap-2">
@@ -209,7 +209,7 @@ export const CallsAndChatsPage: React.FC = () => {
           {filteredChats.map((chat) => (
             <div
               key={chat.id}
-              className="rounded-xl bg-[#13030A]/90 border border-[#FF2D7A]/40 p-3.5 flex items-center justify-between gap-3"
+              className="rounded-xl bg-[#2E071D]/90 border border-[#FF2D7A]/40 p-3.5 flex items-center justify-between gap-3"
             >
               <div className="flex items-center gap-3 min-w-0">
                 <Avatar src={chat.creatorAvatar} name={chat.creatorName} size={38} />
@@ -260,7 +260,7 @@ export const CallsAndChatsPage: React.FC = () => {
                   className={`rounded-xl px-3 py-2 text-xs ${
                     m.sender === 'male'
                       ? 'bg-[#2B0819] border border-[#FF2D7A]/40 text-white ml-8'
-                      : 'bg-[#13030A] border border-[#FFC928]/35 text-[#F1DDE6] mr-8'
+                      : 'bg-[#2E071D] border border-[#FFC928]/35 text-[#F1DDE6] mr-8'
                   }`}
                 >
                   <div className="flex items-center justify-between text-[10px] text-[#FFC928] mb-0.5">
@@ -350,7 +350,7 @@ export const LeaderboardAndFunnelPage: React.FC = () => {
           ].map((item) => (
             <div
               key={item.label}
-              className="rounded-xl bg-[#13030A]/90 border border-[#FF2D7A]/40 p-3 text-center"
+              className="rounded-xl bg-[#2E071D]/90 border border-[#FF2D7A]/40 p-3 text-center"
             >
               <p className={`text-xl font-extrabold ${item.tone}`}>{item.val}</p>
               <p className="text-[11px] text-[#D9C9D0] mt-0.5">{item.label}</p>
@@ -391,10 +391,10 @@ export const LeaderboardAndFunnelPage: React.FC = () => {
           {rankedCreators.map((c, idx) => (
             <div
               key={c.id}
-              className="rounded-xl bg-[#13030A]/90 border border-[#FF2D7A]/40 p-3.5 flex flex-wrap items-center justify-between gap-3"
+              className="rounded-xl bg-[#2E071D]/90 border border-[#FF2D7A]/40 p-3.5 flex flex-wrap items-center justify-between gap-3"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <span className="w-7 h-7 rounded-full bg-gradient-to-b from-[#FFE36B] to-[#E89600] text-[#1A050E] font-extrabold text-xs flex items-center justify-center shrink-0">
+                <span className="w-7 h-7 rounded-full bg-gradient-to-b from-[#FFE36B] to-[#E89600] text-[#380923] font-extrabold text-xs flex items-center justify-center shrink-0">
                   #{idx + 1}
                 </span>
                 <Avatar src={c.avatar} name={c.name} size={40} />
@@ -592,7 +592,7 @@ export const AuditAndExportsPage: React.FC = () => {
           {exportItems.map((item) => (
             <div
               key={item.title}
-              className="rounded-xl bg-[#13030A]/90 border border-[#FF2D7A]/40 p-3.5 flex items-center justify-between gap-3"
+              className="rounded-xl bg-[#2E071D]/90 border border-[#FF2D7A]/40 p-3.5 flex items-center justify-between gap-3"
             >
               <div>
                 <p className="text-xs font-bold text-white">{item.title}</p>
@@ -642,7 +642,7 @@ export const AuditAndExportsPage: React.FC = () => {
           {auditEvents.map((ev) => (
             <div
               key={ev.id}
-              className="rounded-xl bg-[#13030A]/90 border border-[#FF2D7A]/35 p-3 flex flex-wrap items-center justify-between gap-3"
+              className="rounded-xl bg-[#2E071D]/90 border border-[#FF2D7A]/35 p-3 flex flex-wrap items-center justify-between gap-3"
             >
               <div className="min-w-0">
                 <p className="text-xs font-bold text-white">{ev.title}</p>

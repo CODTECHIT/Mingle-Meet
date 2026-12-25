@@ -639,13 +639,13 @@ export const AnnouncementsPage: React.FC = () => {
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Announcement title (e.g. Weekend Bonus!)"
             required
-            className="sm:col-span-2 rounded-xl bg-[#0B040E] border border-[#8A1A4C]/55 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#FF3D8B]"
+            className="sm:col-span-2 rounded-xl bg-[#2E071D] border border-[#8A1A4C]/55 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#FF3D8B]"
           />
           <div className="grid grid-cols-2 gap-2">
             <select
               value={targetRole}
               onChange={(e) => setTargetRole(e.target.value as 'all' | 'male' | 'female')}
-              className="rounded-xl bg-[#0B040E] border border-[#8A1A4C]/55 px-3 py-2.5 text-xs text-white focus:outline-none"
+              className="rounded-xl bg-[#2E071D] border border-[#8A1A4C]/55 px-3 py-2.5 text-xs text-white focus:outline-none"
             >
               <option value="all">Everyone</option>
               <option value="male">Male Only</option>
@@ -654,7 +654,7 @@ export const AnnouncementsPage: React.FC = () => {
             <select
               value={type}
               onChange={(e) => setType(e.target.value as 'system' | 'live' | 'booking')}
-              className="rounded-xl bg-[#0B040E] border border-[#8A1A4C]/55 px-3 py-2.5 text-xs text-white focus:outline-none"
+              className="rounded-xl bg-[#2E071D] border border-[#8A1A4C]/55 px-3 py-2.5 text-xs text-white focus:outline-none"
             >
               <option value="system">System</option>
               <option value="live">Live Event</option>
@@ -668,7 +668,7 @@ export const AnnouncementsPage: React.FC = () => {
           onChange={(e) => setBody(e.target.value)}
           placeholder="Message body shown in users' Notifications bell…"
           required
-          className="w-full rounded-xl bg-[#0B040E] border border-[#8A1A4C]/55 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#FF3D8B]"
+          className="w-full rounded-xl bg-[#2E071D] border border-[#8A1A4C]/55 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#FF3D8B]"
         />
         <button
           type="submit"
