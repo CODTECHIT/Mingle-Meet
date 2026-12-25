@@ -272,17 +272,22 @@ const StatCard: React.FC<{
   <button
     type="button"
     onClick={onClick}
-    className="text-left mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-5 hover:border-[#FFC928]/80 hover:-translate-y-0.5 transition-all cursor-pointer"
+    className="text-left mingle-panel-pink light-streak-top light-streak-bottom rounded-[22px] p-4 sm:p-5 hover:border-[#FFC928]/85 hover:-translate-y-0.5 active:scale-[0.99] transition-all cursor-pointer group"
   >
-    <div
-      className="h-11 w-11 rounded-xl flex items-center justify-center text-white mb-4 shadow-lg"
-      style={{ background: accent }}
-    >
-      {icon}
+    <div className="flex items-center justify-between mb-3">
+      <div
+        className="h-10 w-10 rounded-[13px] flex items-center justify-center text-white shadow-[0_0_16px_rgba(255,20,105,0.35)]"
+        style={{ background: accent }}
+      >
+        {icon}
+      </div>
+      <span className="text-[11px] font-bold text-[#FFE36B] bg-[#240614] border border-[#FFC928]/40 px-2.5 py-0.5 rounded-full group-hover:bg-[#FFC928] group-hover:text-[#1A050E] transition">
+        View →
+      </span>
     </div>
-    <div className="text-2xl font-extrabold text-white tracking-tight">{value}</div>
-    <div className="text-sm text-slate-200 font-semibold mt-0.5">{label}</div>
-    {hint ? <div className="text-xs text-slate-400 mt-1">{hint}</div> : null}
+    <div className="text-xs text-[#F1DDE6] font-semibold">{label}</div>
+    <div className="text-2xl font-extrabold text-white tracking-tight tabular-nums mt-0.5">{value}</div>
+    {hint ? <div className="text-[11px] text-[#D9C9D0] mt-1">{hint}</div> : null}
   </button>
 );
 
@@ -303,13 +308,27 @@ const CATEGORY_COLOR: Record<string, string> = {
 
 const Dashboard: React.FC<{ go: (s: SectionId) => void }> = ({ go }) => {
   const { state } = useApp();
+  const [timeframe, setTimeframe] = useState<'Today' | 'Yesterday' | 'This Week' | 'This Month' | 'This Year' | 'All Time'>('This Week');
+  const [selectedDayIdx, setSelectedDayIdx] = useState(6);
+  const [activityPage, setActivityPage] = useState(1);
+
+  const tfMultiplier =
+    timeframe === 'Today' ? 0.18 :
+    timeframe === 'Yesterday' ? 0.15 :
+    timeframe === 'This Week' ? 1 :
+    timeframe === 'This Month' ? 3.2 :
+    timeframe === 'This Year' ? 11.5 : 1;
 
   const data = useMemo(() => {
     const users = state.registeredUsers;
-    const verifs = Object.values(state.verifications);
-    const pendingKyc = verifs.filter((v) => v.status === 'pending').length;
+    const malesCount = users.filter((u) => u.role === 'male').length;
+    const pendingApprovals = state.creators.filter(
+      (c) => (state.verifications[c.userId]?.status ?? (c.verified ? 'verified' : 'pending')) === 'pending'
+    ).length;
     const openReports = state.reports.filter((r) => !r.status || r.status === 'open').length;
+    const openTickets = state.supportTickets.filter((t) => t.status === 'open').length;
     const pendingPayouts = state.payouts.filter((p) => p.status === 'processing');
+    const pendingPayoutInr = pendingPayouts.reduce((s, p) => s + p.amountInr, 0);
     const pendingBookings = state.bookings.filter((b) => b.status === 'requested').length;
     const liveNow = state.liveSessions.filter((s) => s.isLive).length;
     const revenue = state.memberTransactions
@@ -319,134 +338,370 @@ const Dashboard: React.FC<{ go: (s: SectionId) => void }> = ({ go }) => {
       .filter((t) => t.direction === 'credit')
       .reduce((sum, t) => sum + t.amountInr, 0);
 
-    const byCategory: Record<string, number> = {};
     let commissionEarned = 0;
     state.creatorTransactions
       .filter((t) => t.direction === 'credit' && CATEGORY_LABEL[t.category])
       .forEach((t) => {
-        byCategory[t.category] = (byCategory[t.category] ?? 0) + t.amountInr;
         const pct = (state.commissionRates as unknown as Record<string, number>)[t.category] ?? 25;
         commissionEarned += Math.round((t.amountInr * pct) / 100);
       });
 
-    const byPlan: Record<string, number> = {};
+    const byPlan: Record<string, number> = { free: 0, basic: 0, premium: 0, diamond: 0 };
     users.forEach((u) => {
       byPlan[u.planTier] = (byPlan[u.planTier] ?? 0) + 1;
     });
 
-    const recent = [...state.creatorTransactions, ...state.memberTransactions]
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-      .slice(0, 6);
+    const baseTotal = Math.max(12000, creatorEarnings);
+    const dayWeights = [0.11, 0.13, 0.12, 0.15, 0.16, 0.18, 0.15];
+    const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const fullDays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    const chartDays = dayNames.map((day, idx) => {
+      const total = Math.round(baseTotal * dayWeights[idx] * tfMultiplier);
+      return {
+        day,
+        fullDay: fullDays[idx],
+        total,
+        video: Math.round(total * 0.42),
+        audio: Math.round(total * 0.18),
+        chat: Math.round(total * 0.15),
+        live: Math.round(total * 0.14),
+        gifts: Math.round(total * 0.11),
+      };
+    });
+
+    const feed = [
+      ...pendingPayouts.map((p) => ({
+        title: `Withdrawal ${fmtInr(p.amountInr)} • ${p.creatorName}`,
+        meta: `${p.destinationLabel} • ${p.status}`,
+        to: 'payouts' as SectionId,
+      })),
+      ...state.supportTickets
+        .filter((t) => t.status === 'open')
+        .map((t) => ({
+          title: `Support: ${t.subject}`,
+          meta: `${t.userName} • ${t.category}`,
+          to: 'support' as SectionId,
+        })),
+      ...state.bookings
+        .filter((b) => b.status === 'requested')
+        .map((b) => ({
+          title: `Booking: ${b.memberName} → ${b.creatorName}`,
+          meta: `${b.sessionType} • ${fmtInr(b.priceInr)}`,
+          to: 'bookings' as SectionId,
+        })),
+      ...state.memberTransactions.slice(0, 6).map((t) => ({
+        title: `${t.title} • ${fmtInr(t.amountInr)}`,
+        meta: `${t.counterpartyName ?? t.category} • ${t.status}`,
+        to: 'transactions' as SectionId,
+      })),
+    ];
 
     return {
       users,
-      pendingKyc,
+      malesCount,
+      pendingApprovals,
       openReports,
+      openTickets,
       pendingPayouts,
+      pendingPayoutInr,
       pendingBookings,
       liveNow,
-      revenue,
-      creatorEarnings,
-      commissionEarned,
-      byCategory,
+      revenue: Math.round(revenue * tfMultiplier),
+      creatorEarnings: Math.round(creatorEarnings * tfMultiplier),
+      commissionEarned: Math.round(commissionEarned * tfMultiplier),
       byPlan,
-      recent,
+      chartDays,
+      feed,
     };
-  }, [state]);
+  }, [state, tfMultiplier]);
 
-  const maxCat = Math.max(1, ...Object.values(data.byCategory));
+  const maxChart = Math.max(1, ...data.chartDays.map((d) => d.total));
+  const selectedDay = data.chartDays[selectedDayIdx] ?? data.chartDays[0];
+  const totalFeedPages = Math.max(1, Math.ceil(data.feed.length / 4));
+  const safePage = Math.min(activityPage, totalFeedPages);
+  const visibleFeed = data.feed.slice((safePage - 1) * 4, safePage * 4);
   const maxPlan = Math.max(1, ...Object.values(data.byPlan));
 
   const attention = [
-    {
-      n: state.creators.filter(
-        (c) => (state.verifications[c.userId]?.status ?? (c.verified ? 'verified' : 'pending')) === 'pending'
-      ).length,
-      text: 'female profiles waiting for approval',
-      to: 'female_approvals' as SectionId,
-    },
+    { n: data.pendingApprovals, text: 'female profiles waiting for approval', to: 'female_approvals' as SectionId },
     { n: data.pendingPayouts.length, text: 'payout requests processing', to: 'payouts' as SectionId },
     { n: data.openReports, text: 'open safety reports', to: 'reports' as SectionId },
     { n: data.pendingBookings, text: 'booking requests to confirm', to: 'bookings' as SectionId },
   ];
 
   return (
-    <div className="space-y-6">
-      <div className="mingle-banner-silk light-streak-top light-streak-bottom rounded-3xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+    <div className="space-y-5">
+      {/* Top Silk Hero Banner */}
+      <div className="mingle-banner-silk light-streak-top light-streak-bottom rounded-3xl p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 rounded-full bg-emerald-500/15 border border-emerald-500/35 px-3 py-0.5 text-[11px] font-bold text-emerald-300 mb-2">
+          <div className="inline-flex items-center gap-2 rounded-full bg-emerald-500/20 border border-emerald-400/50 px-3 py-0.5 text-[11px] font-bold text-emerald-300 mb-2">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            Mingle Platform Live
+            Mingle Command Center Live
           </div>
-          <h2 className="text-2xl font-extrabold text-white tracking-tight">Welcome back, Admin</h2>
-          <p className="text-sm text-slate-300 mt-1">
-            Monitor female approvals, commissions, withdrawals, and live activity in one place.
+          <h2 className="text-2xl font-extrabold text-white tracking-tight">Command Dashboard</h2>
+          <p className="text-sm text-[#F1DDE6] mt-1">
+            Monitor female approvals, commissions, withdrawals, and live activity in real time.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => go('female_approvals')}
-            className="px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-[#FF3D8B] to-[#C8004F] hover:opacity-90 cursor-pointer shadow-[0_0_20px_rgba(255,20,105,0.35)]"
+            className="px-4 py-2.5 rounded-xl text-xs font-bold text-white mingle-btn-pink cursor-pointer"
           >
-            Female Approvals
+            Female Approvals ({data.pendingApprovals})
           </button>
           <button
             type="button"
             onClick={() => go('payouts')}
-            className="px-4 py-2.5 rounded-xl text-xs font-bold text-[#1A050E] bg-gradient-to-r from-[#FFE36B] to-[#F5A300] hover:opacity-90 cursor-pointer"
+            className="px-4 py-2.5 rounded-xl text-xs font-extrabold text-[#1A050E] mingle-btn-gold cursor-pointer"
           >
-            Process Withdrawals
+            Withdrawals ({data.pendingPayouts.length})
           </button>
           <button
             type="button"
             onClick={() => go('finances')}
-            className="px-4 py-2.5 rounded-xl text-xs font-semibold text-white bg-white/10 hover:bg-white/15 border border-white/15 cursor-pointer"
+            className="px-4 py-2.5 rounded-xl text-xs font-semibold text-white bg-[#1A050E]/80 hover:bg-[#2E081B] border border-[#FF2D7A]/60 cursor-pointer"
           >
-            Commission Rates
+            Finances &amp; Commissions
           </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
+      {/* Timeframe Filter Pills (Jod pattern) */}
+      <div className="flex flex-wrap items-center gap-1.5">
+        {(['Today', 'Yesterday', 'This Week', 'This Month', 'This Year', 'All Time'] as const).map((tf) => (
+          <button
+            key={tf}
+            type="button"
+            onClick={() => setTimeframe(tf)}
+            className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer ${
+              timeframe === tf ? 'mingle-chip-active text-white' : 'mingle-chip-idle text-[#D9C9D0] hover:border-[#FF3D8B]'
+            }`}
+          >
+            {tf}
+          </button>
+        ))}
+      </div>
+
+      {/* 8-Card KPI Grid (Jod pattern with Mingle neon panels) */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <StatCard
-          label="Total users"
-          value={data.users.length}
-          hint={`${state.creators.length} female creators`}
+          label="Male Customers"
+          value={data.malesCount}
+          hint="Registered male members"
           accent="linear-gradient(135deg,#FF3D8B,#C8004F)"
-          icon={<UsersIcon size={20} />}
+          icon={<UsersIcon size={18} />}
           onClick={() => go('males')}
         />
         <StatCard
-          label="Live right now"
+          label="Female Creators"
+          value={state.creators.length}
+          hint={`${data.pendingApprovals} awaiting approval`}
+          accent="linear-gradient(135deg,#E11D48,#9F1239)"
+          icon={<Sparkles size={18} />}
+          onClick={() => go('creators')}
+        />
+        <StatCard
+          label="Female Earnings"
+          value={fmtInr(data.creatorEarnings)}
+          hint={`${timeframe} creator payouts`}
+          accent="linear-gradient(135deg,#FF1469,#B8004B)"
+          icon={<Wallet size={18} />}
+          onClick={() => go('finances')}
+        />
+        <StatCard
+          label="Platform Commission"
+          value={fmtInr(data.commissionEarned)}
+          hint={`From ${fmtInr(data.revenue)} spend`}
+          accent="linear-gradient(135deg,#FFE36B,#F5A300)"
+          icon={<Percent size={18} />}
+          onClick={() => go('finances')}
+        />
+        <StatCard
+          label="Pending Withdrawals"
+          value={fmtInr(data.pendingPayoutInr)}
+          hint={`${data.pendingPayouts.length} requests in queue`}
+          accent="linear-gradient(135deg,#F43F5E,#BE123C)"
+          icon={<Receipt size={18} />}
+          onClick={() => go('payouts')}
+        />
+        <StatCard
+          label="Live Rooms"
           value={data.liveNow}
-          hint="Active streaming rooms"
+          hint={`${state.groupRooms.length} group rooms active`}
           accent="linear-gradient(135deg,#22C55E,#15803D)"
-          icon={<Radio size={20} />}
+          icon={<Radio size={18} />}
           onClick={() => go('live')}
         />
         <StatCard
-          label="Member spend"
-          value={fmtInr(data.revenue)}
-          hint="Coin packs + subscriptions"
-          accent="linear-gradient(135deg,#FFE36B,#F5A300)"
-          icon={<Wallet size={20} />}
-          onClick={() => go('transactions')}
+          label="Calls & Chat Log"
+          value={state.callHistory.length}
+          hint={`${state.chats.length} active chat threads`}
+          accent="linear-gradient(135deg,#B45CFF,#7C3AED)"
+          icon={<Phone size={18} />}
+          onClick={() => go('calls_chat')}
         />
         <StatCard
-          label="Commission earned"
-          value={fmtInr(data.commissionEarned)}
-          hint={`From ${fmtInr(data.creatorEarnings)} female earnings`}
-          accent="linear-gradient(135deg,#10B981,#047857)"
-          icon={<Percent size={20} />}
-          onClick={() => go('finances')}
+          label="Support & Reports"
+          value={data.openTickets + data.openReports}
+          hint={`${data.openTickets} tickets • ${data.openReports} reports`}
+          accent="linear-gradient(135deg,#1EA7FF,#0369A1)"
+          icon={<Headphones size={18} />}
+          onClick={() => go('support')}
         />
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
-        <div className="rounded-2xl border border-white/10 bg-[#120818] p-5">
-          <div className="flex items-center gap-2 mb-4 text-white font-bold">
-            <AlertTriangle size={18} className="text-amber-300" /> Needs your attention
+      {/* 7-Day Interactive Earnings Chart + Paginated Live Activity (Jod 8/4 Split) */}
+      <div className="grid lg:grid-cols-12 gap-5">
+        <div className="lg:col-span-8 mingle-panel-pink light-streak-top light-streak-bottom rounded-3xl p-5 flex flex-col justify-between gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-bold text-white">Earnings • Last 7 days ({timeframe})</h3>
+              <p className="text-xs text-[#D9C9D0]">
+                Tap any bar to inspect that day&apos;s detailed category breakdown
+              </p>
+            </div>
+            <span className="px-3 py-1 rounded-full bg-[#240614] border border-[#FFC928]/60 text-[#FFE36B] text-xs font-extrabold tabular-nums">
+              {selectedDay.fullDay}: {fmtInr(selectedDay.total)}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-7 gap-2 items-end h-40 pt-4 pb-1 px-1">
+            {data.chartDays.map((d, idx) => {
+              const active = idx === selectedDayIdx;
+              const pct = Math.max(16, Math.round((d.total / maxChart) * 100));
+              return (
+                <button
+                  key={d.day}
+                  type="button"
+                  onClick={() => setSelectedDayIdx(idx)}
+                  className="flex flex-col items-center justify-end h-full gap-1.5 group cursor-pointer"
+                >
+                  <span
+                    className={`text-[10px] font-extrabold tabular-nums ${
+                      active ? 'text-[#FFE36B]' : 'text-[#D9C9D0]'
+                    }`}
+                  >
+                    ₹{(d.total / 1000).toFixed(1)}K
+                  </span>
+                  <div
+                    className={`w-full max-w-[30px] rounded-t-xl rounded-b-md transition-all ${
+                      active
+                        ? 'bg-gradient-to-t from-[#FF1469] via-[#FF4D97] to-[#FFC928] ring-2 ring-[#FFC928] shadow-[0_0_18px_rgba(255,20,105,0.6)] scale-105'
+                        : 'bg-gradient-to-t from-[#8A1A4C] to-[#FF3D8B]/75 opacity-80 group-hover:opacity-100'
+                    }`}
+                    style={{ height: `${pct}%` }}
+                  />
+                  <span className={`text-[11px] font-bold ${active ? 'text-white' : 'text-[#D9C9D0]'}`}>
+                    {d.day}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="pt-2 border-t border-[#FF2D7A]/25">
+            <div className="flex items-center justify-between text-xs mb-2">
+              <span className="font-bold text-white">{selectedDay.fullDay} Detailed Earnings</span>
+              <span className="font-bold text-[#FFC928] tabular-nums">Total: {fmtInr(selectedDay.total)}</span>
+            </div>
+            <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+              {[
+                ['Video', selectedDay.video],
+                ['Audio', selectedDay.audio],
+                ['Chat', selectedDay.chat],
+                ['Live', selectedDay.live],
+                ['Gifts', selectedDay.gifts],
+                ['Platform', Math.round(selectedDay.total * 0.25)],
+              ].map(([lbl, val]) => (
+                <div
+                  key={String(lbl)}
+                  className="bg-[#13030A]/90 border border-[#FF2D7A]/35 rounded-xl p-2 text-center"
+                >
+                  <div className="text-[10px] font-semibold text-[#D9C9D0] truncate">{lbl}</div>
+                  <div className="text-xs font-extrabold text-white tabular-nums mt-0.5">
+                    {fmtInr(Number(val))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Live Activity with Pagination (Jod pattern) */}
+        <div className="lg:col-span-4 mingle-panel-gold light-streak-top light-streak-bottom rounded-3xl p-5 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-sm font-bold text-[#FFE36B]">Live Activity</h3>
+              <span className="text-[11px] font-bold text-[#D9C9D0] tabular-nums">
+                {safePage} / {totalFeedPages}
+              </span>
+            </div>
+            <div className="space-y-2.5">
+              {visibleFeed.length === 0 ? (
+                <p className="text-xs text-[#9E8892] py-8 text-center">No recent activity.</p>
+              ) : (
+                visibleFeed.map((item, i) => (
+                  <button
+                    key={`${item.title}-${i}`}
+                    type="button"
+                    onClick={() => go(item.to)}
+                    className="w-full text-left flex items-start gap-2.5 p-2.5 rounded-2xl bg-[#13030A]/90 border border-[#FF2D7A]/35 hover:border-[#FFC928] transition cursor-pointer"
+                  >
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#FF1469] mt-1 shrink-0 shadow-[0_0_8px_#FF1469]" />
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-white truncate">{item.title}</p>
+                      <p className="text-[10.5px] text-[#D9C9D0] truncate">{item.meta}</p>
+                    </div>
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 mt-4 pt-3 border-t border-[#FFC928]/25">
+            <button
+              type="button"
+              disabled={safePage <= 1}
+              onClick={() => setActivityPage((p) => Math.max(1, p - 1))}
+              className="px-3 py-1 rounded-full bg-[#13030A] border border-[#FF2D7A]/40 text-white font-bold text-xs disabled:opacity-40 cursor-pointer"
+            >
+              Prev
+            </button>
+            <div className="flex items-center gap-1">
+              {Array.from({ length: totalFeedPages }, (_, i) => i + 1).map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  onClick={() => setActivityPage(p)}
+                  className={`w-7 h-7 rounded-full font-bold text-xs cursor-pointer ${
+                    p === safePage
+                      ? 'mingle-btn-pink text-white'
+                      : 'bg-[#13030A] border border-[#FF2D7A]/35 text-[#D9C9D0]'
+                  }`}
+                >
+                  {p}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              disabled={safePage >= totalFeedPages}
+              onClick={() => setActivityPage((p) => Math.min(totalFeedPages, p + 1))}
+              className="px-3 py-1 rounded-full bg-[#13030A] border border-[#FF2D7A]/40 text-white font-bold text-xs disabled:opacity-40 cursor-pointer"
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Attention Queue & Subscription Breakdown */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+        <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-5">
+          <div className="flex items-center gap-2 mb-4 text-white font-bold text-sm">
+            <AlertTriangle size={17} className="text-[#FFC928]" /> Needs Your Attention
           </div>
           <div className="space-y-2">
             {attention.map((a) => (
@@ -454,58 +709,38 @@ const Dashboard: React.FC<{ go: (s: SectionId) => void }> = ({ go }) => {
                 key={a.to}
                 type="button"
                 onClick={() => go(a.to)}
-                className="w-full flex items-center gap-3 rounded-xl bg-white/[0.03] hover:bg-white/[0.07] px-3 py-3 text-left cursor-pointer transition-colors"
+                className="w-full flex items-center justify-between gap-3 rounded-xl bg-[#13030A]/85 border border-[#FF2D7A]/30 hover:border-[#FFC928] px-3 py-2.5 text-left cursor-pointer transition-colors"
               >
-                <span
-                  className={`min-w-9 h-9 px-2 rounded-lg flex items-center justify-center text-sm font-extrabold ${
-                    a.n > 0 ? 'bg-amber-400/20 text-amber-300' : 'bg-emerald-500/15 text-emerald-300'
-                  }`}
-                >
-                  {a.n}
-                </span>
-                <span className="text-sm text-slate-200">{a.text}</span>
+                <div className="flex items-center gap-3">
+                  <span
+                    className={`min-w-9 h-8 px-2 rounded-lg flex items-center justify-center text-xs font-extrabold ${
+                      a.n > 0 ? 'bg-[#FFC928]/20 text-[#FFE36B]' : 'bg-emerald-500/15 text-emerald-300'
+                    }`}
+                  >
+                    {a.n}
+                  </span>
+                  <span className="text-xs font-semibold text-white">{a.text}</span>
+                </div>
+                <span className="text-[11px] font-bold text-[#FF8BB3]">Open →</span>
               </button>
             ))}
           </div>
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-[#120818] p-5">
-          <div className="text-white font-bold mb-4">Creator earnings by category</div>
-          <div className="space-y-3">
-            {Object.keys(CATEGORY_LABEL).map((k) => {
-              const v = data.byCategory[k] ?? 0;
-              return (
-                <div key={k}>
-                  <div className="flex justify-between text-xs text-slate-300 mb-1">
-                    <span>{CATEGORY_LABEL[k]}</span>
-                    <span className="font-semibold">{fmtInr(v)}</span>
-                  </div>
-                  <div className="h-2 rounded-full bg-white/5 overflow-hidden">
-                    <div
-                      className="h-full rounded-full"
-                      style={{ width: `${(v / maxCat) * 100}%`, background: CATEGORY_COLOR[k] }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-white/10 bg-[#120818] p-5">
-          <div className="text-white font-bold mb-4">Users by plan</div>
+        <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-5">
+          <div className="text-white font-bold text-sm mb-4">Users by Subscription Plan</div>
           <div className="space-y-3">
             {['free', 'basic', 'premium', 'diamond'].map((p) => {
               const v = data.byPlan[p] ?? 0;
               return (
                 <div key={p}>
-                  <div className="flex justify-between text-xs text-slate-300 mb-1">
-                    <span className="capitalize">{p}</span>
-                    <span className="font-semibold">{v}</span>
+                  <div className="flex justify-between text-xs text-[#F1DDE6] mb-1">
+                    <span className="capitalize font-semibold">{p}</span>
+                    <span className="font-bold text-[#FFC928]">{v} users</span>
                   </div>
-                  <div className="h-2 rounded-full bg-white/5 overflow-hidden">
+                  <div className="h-2.5 rounded-full bg-[#13030A] border border-[#FF2D7A]/30 overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-pink-500 to-amber-400"
+                      className="h-full rounded-full bg-gradient-to-r from-[#FF1469] to-[#FFC928]"
                       style={{ width: `${(v / maxPlan) * 100}%` }}
                     />
                   </div>
@@ -514,44 +749,6 @@ const Dashboard: React.FC<{ go: (s: SectionId) => void }> = ({ go }) => {
             })}
           </div>
         </div>
-      </div>
-
-      <div className="rounded-2xl border border-white/10 bg-[#120818] p-5">
-        <div className="flex items-center justify-between mb-3">
-          <div className="text-white font-bold">Recent transactions</div>
-          <button
-            type="button"
-            onClick={() => go('transactions')}
-            className="text-xs font-semibold text-pink-300 hover:text-pink-200 cursor-pointer"
-          >
-            View all →
-          </button>
-        </div>
-        {data.recent.length === 0 ? (
-          <div className="text-sm text-slate-400 py-6 text-center">No transactions yet.</div>
-        ) : (
-          <div className="divide-y divide-white/5">
-            {data.recent.map((t) => (
-              <div key={t.id} className="flex items-center justify-between gap-3 py-3">
-                <div className="min-w-0">
-                  <div className="text-sm font-semibold text-white truncate">{t.title}</div>
-                  <div className="text-xs text-slate-400 truncate">
-                    {t.counterpartyName ? `${t.counterpartyName} · ` : ''}
-                    {fmtDate(t.createdAt)}
-                  </div>
-                </div>
-                <div
-                  className={`text-sm font-bold whitespace-nowrap ${
-                    t.direction === 'credit' ? 'text-emerald-300' : 'text-rose-300'
-                  }`}
-                >
-                  {t.direction === 'credit' ? '+' : '−'}
-                  {fmtInr(t.amountInr)}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
       </div>
     </div>
   );

@@ -330,8 +330,8 @@ const DetailModal: React.FC<{ title: string; row: Row; onClose: () => void; onEd
   const entries = Object.entries(row).filter(([k]) => !k.startsWith('_'));
   return (
     <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-6">
-      <div className="w-full sm:max-w-xl max-h-[88vh] flex flex-col rounded-t-3xl sm:rounded-3xl mingle-panel-gold light-streak-top light-streak-bottom">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-white/10">
+      <div className="w-full sm:max-w-xl max-h-[88vh] flex flex-col rounded-t-3xl sm:rounded-3xl mingle-panel-gold light-streak-top light-streak-bottom overflow-hidden">
+        <div className="mingle-banner-silk flex items-center justify-between px-6 py-4 border-b border-[#FF2D7A]/40">
           <h3 className="text-lg font-bold text-white">{title} Details</h3>
           <button
             type="button"
