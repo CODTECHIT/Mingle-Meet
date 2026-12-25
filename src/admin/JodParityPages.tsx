@@ -35,11 +35,10 @@ function downloadCsv(filename: string, headers: string[], rows: (string | number
 /* -------------------------------------------------------------------------- */
 
 export const CallsAndChatsPage: React.FC = () => {
-  const { state, adminUpdateServicePricing } = useApp();
+  const { state } = useApp();
   const [callFilter, setCallFilter] = useState<'all' | 'voice' | 'video'>('all');
   const [query, setQuery] = useState('');
   const [openChat, setOpenChat] = useState<ChatThread | null>(null);
-  const [randomRate, setRandomRate] = useState(state.servicePricing?.randomMatchCoinsPerMin ?? 25);
 
   const filteredCalls = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -60,8 +59,6 @@ export const CallsAndChatsPage: React.FC = () => {
     );
   }, [state.chats, query]);
 
-  const totalCallCoins = (state.callHistory ?? []).reduce((s, c) => s + c.coinsSpent, 0);
-
   return (
     <div className="space-y-6">
       {/* Top KPI Row */}
@@ -69,7 +66,7 @@ export const CallsAndChatsPage: React.FC = () => {
         <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-4">
           <p className="text-xs font-semibold text-[#F1DDE6]">Total Logged Calls</p>
           <p className="text-2xl font-extrabold text-white mt-1">{(state.callHistory ?? []).length}</p>
-          <p className="text-[11px] text-[#FF8BB3] mt-1">{totalCallCoins.toLocaleString()} coins billed</p>
+          <p className="text-[11px] text-[#FF8BB3] mt-1">Included in Subscription</p>
         </div>
         <div className="mingle-panel-gold light-streak-top light-streak-bottom rounded-2xl p-4">
           <p className="text-xs font-semibold text-[#FFE36B]">Active Chat Threads</p>
@@ -78,34 +75,12 @@ export const CallsAndChatsPage: React.FC = () => {
             {(state.chats ?? []).reduce((s, c) => s + c.messages.length, 0)} messages stored
           </p>
         </div>
-        <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-4 flex items-center justify-between gap-3">
-          <div>
-            <p className="text-xs font-semibold text-[#F1DDE6] flex items-center gap-1.5">
-              <Shuffle size={13} className="text-[#FF4F93]" /> Random Match Rate
-            </p>
-            <div className="flex items-center gap-2 mt-1.5">
-              <input
-                type="number"
-                min={0}
-                value={randomRate}
-                onChange={(e) => setRandomRate(Math.max(0, Number(e.target.value) || 0))}
-                className="w-20 rounded-xl bg-[#2E071D] border border-[#FF2D7A]/60 px-2.5 py-1 text-sm font-bold text-white focus:outline-none"
-              />
-              <span className="text-xs text-[#D9C9D0]">coins/min</span>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() =>
-              adminUpdateServicePricing({
-                ...state.servicePricing,
-                randomMatchCoinsPerMin: randomRate,
-              })
-            }
-            className="px-3.5 py-2 rounded-xl mingle-btn-gold text-xs font-extrabold text-[#380923] cursor-pointer"
-          >
-            Update
-          </button>
+        <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-4">
+          <p className="text-xs font-semibold text-[#F1DDE6] flex items-center gap-1.5">
+            <Shuffle size={13} className="text-[#FF4F93]" /> Billing Model
+          </p>
+          <p className="text-lg font-extrabold text-[#FFE36B] mt-1">Subscription Plans</p>
+          <p className="text-[11px] text-[#D9C9D0] mt-0.5">0 coins/min for calls, chats &amp; live</p>
         </div>
       </div>
 

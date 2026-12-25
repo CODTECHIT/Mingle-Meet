@@ -78,9 +78,9 @@ export const PricingAndRewardsPage: React.FC = () => {
               <Coins size={18} />
             </div>
             <div>
-              <h2 className="text-sm font-bold text-white">Service Pricing &amp; Commission Rates</h2>
+              <h2 className="text-sm font-bold text-white">Subscription Policy &amp; Payout Thresholds</h2>
               <p className="text-xs text-[#D9C9D0]">
-                Control per-minute call rates, female commission split, and withdrawal thresholds.
+                Calls, chats, and live streams are included with Male Subscription Plans (0 coins/min).
               </p>
             </div>
           </div>
@@ -89,27 +89,18 @@ export const PricingAndRewardsPage: React.FC = () => {
             onClick={() => adminUpdateServicePricing(pricing)}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-[#FF1469] to-[#E10B57] text-xs font-bold text-white shadow-[0_0_14px_rgba(255,20,105,0.45)] cursor-pointer"
           >
-            <Save size={14} /> Save Pricing
+            <Save size={14} /> Save Settings
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {numField('Voice Call Rate', pricing.voiceCoinsPerMin, (v) =>
-            setPricing({ ...pricing, voiceCoinsPerMin: v }),
-            'coins/min',
-          )}
-          {numField('Video Call Rate', pricing.videoCoinsPerMin, (v) =>
-            setPricing({ ...pricing, videoCoinsPerMin: v }),
-            'coins/min',
-          )}
-          {numField('Random Match Rate', pricing.randomMatchCoinsPerMin, (v) =>
-            setPricing({ ...pricing, randomMatchCoinsPerMin: v }),
-            'coins/min',
-          )}
-          {numField('Private Chat Message', pricing.chatCoinsPerMsg, (v) =>
-            setPricing({ ...pricing, chatCoinsPerMsg: v }),
-            'coins/msg',
-          )}
+        <div className="rounded-xl bg-[#2E071D] border border-[#FFC928]/45 px-4 py-3 mb-4 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span className="font-bold text-[#FFE36B]">
+            Voice Calls, Video Calls, Chats &amp; Live Streams: Included in Subscription (₹0/min)
+          </span>
+          <span className="text-[#D9C9D0]">Manage plan pricing under Plans</span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           {numField('Min Withdrawal Limit', pricing.minWithdrawalInr, (v) =>
             setPricing({ ...pricing, minWithdrawalInr: v }),
             'INR',

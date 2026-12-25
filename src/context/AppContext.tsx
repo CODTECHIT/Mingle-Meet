@@ -438,6 +438,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const openChatWithCreator = (creator: FemaleProfile) => {
+    if (state.currentUser?.role === 'male' && !isSubscribed) {
+      showToast('Subscribe to a Private Space plan to chat with creators.', 'gold');
+      navigate('male_private_space');
+      return;
+    }
     const existing = state.maleConversations.find((c) => c.participantId === creator.id);
     if (existing) {
       openConversation(existing.id);
@@ -532,6 +537,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const openLiveViewer = (sessionId: string) => {
+    if (state.currentUser?.role === 'male' && !isSubscribed) {
+      showToast('Subscribe to a Private Space plan to join live rooms.', 'gold');
+      navigate('male_private_space');
+      return;
+    }
     if (!requireVerified('join live rooms')) return;
     setSelectedLiveSessionId(sessionId);
     navigate('live_viewer');
@@ -547,15 +557,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     partnerName: string,
     partnerAvatar: string,
     type: 'voice' | 'video',
-    coinsPerMin: number,
+    _coinsPerMin: number,
     incoming = false
   ) => {
-    if (!requireVerified(`start a ${type} call`)) return;
-    if (!incoming && state.currentUser?.role === 'male' && currentWallet.coinsBalance < coinsPerMin) {
-      showToast(`You need at least ${coinsPerMin} coins for this ${type} call.`, 'gold');
-      navigate('wallet');
+    if (!incoming && state.currentUser?.role === 'male' && !isSubscribed) {
+      showToast('Subscribe to a Private Space plan to call creators.', 'gold');
+      navigate('male_private_space');
       return;
     }
+    if (!requireVerified(`start a ${type} call`)) return;
     setActiveCall({
       id: `call_${Date.now()}`,
       callerId: incoming ? partnerId : (state.currentUser?.id ?? 'u_rahul'),
@@ -565,7 +575,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       type,
       status: 'ringing',
       incoming,
-      coinsPerMin,
+      coinsPerMin: 0,
       startedAt: new Date().toISOString(),
       durationSec: 0,
       totalCoins: 0,

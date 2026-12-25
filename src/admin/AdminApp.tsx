@@ -1065,7 +1065,7 @@ const useSections = (): Partial<Record<SectionId, SectionConfig>> => {
       cols: [
         { label: 'Creator', render: (r) => <PersonCell avatar={r.avatar} name={r.name} sub={`@${r.handle}`} /> },
         { label: 'Status', render: (r) => <Badge value={r.status} /> },
-        { label: 'Video / Voice', render: (r) => `${r.videoCallCoinsPerMin} / ${r.voiceCallCoinsPerMin} coins` },
+        { label: 'Meet Rate', render: (r) => fmtInr(r.videoSessionPriceInr) },
         {
           label: 'Gross Earned',
           render: (r) => {

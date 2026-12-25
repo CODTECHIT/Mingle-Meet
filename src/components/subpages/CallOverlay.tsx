@@ -84,7 +84,8 @@ export const CallOverlay: React.FC = () => {
         {/* Top Bar */}
         <div className="relative z-10 flex items-center justify-between px-4 pt-5">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-black/60 border border-[#FFC928]/70 px-3 py-1 text-xs font-semibold text-[#FFE36B] tabular-nums">
-            <Coins size={13} /> {activeCall.coinsPerMin} coins/min
+            <Coins size={13} />{' '}
+            {activeCall.coinsPerMin > 0 ? `${activeCall.coinsPerMin} coins/min` : 'Subscription Included ✓'}
           </span>
 
           <button
