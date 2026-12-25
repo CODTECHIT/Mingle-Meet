@@ -99,7 +99,10 @@ interface AppContextValue {
     dateOfBirth: string;
     avatar?: string;
     idUploaded: boolean;
+    idDocumentType?: Verification['idDocumentType'];
+    idDocumentUrl?: string;
     selfieUploaded: boolean;
+    selfieUrl?: string;
   }) => { ok: boolean; error?: string };
   isHandleAvailable: (handle: string) => boolean;
   approveVerificationForDemo: () => void;
@@ -808,9 +811,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       userId: id,
       ageVerified: true,
       dateOfBirth: payload.dateOfBirth,
-      idDocumentType: 'aadhaar',
+      idDocumentType: payload.idDocumentType ?? 'aadhaar',
       idDocumentUploaded: payload.idUploaded,
+      idDocumentUrl: payload.idDocumentUrl,
       selfieUploaded: payload.selfieUploaded,
+      selfieUrl: payload.selfieUrl,
       status: 'pending',
       submittedAt: new Date().toISOString(),
     };

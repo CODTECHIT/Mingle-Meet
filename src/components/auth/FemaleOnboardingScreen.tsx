@@ -88,6 +88,7 @@ export const FemaleOnboardingScreen: React.FC = () => {
 
   // Step 2 Verification
   const [selfieCaptured, setSelfieCaptured] = useState(false);
+  const [idFileUrl, setIdFileUrl] = useState<string | undefined>(undefined);
   const [idType, setIdType] = useState<'aadhaar' | 'pan' | 'passport'>('aadhaar');
   const [idUploaded, setIdUploaded] = useState(false);
   const [idFileName, setIdFileName] = useState<string>('');
@@ -131,7 +132,10 @@ export const FemaleOnboardingScreen: React.FC = () => {
       dateOfBirth: dob,
       avatar: selectedPhoto,
       idUploaded,
+      idDocumentType: idType,
+      idDocumentUrl: idFileUrl,
       selfieUploaded: selfieCaptured,
+      selfieUrl: selfieCaptured ? selectedPhoto : undefined,
     });
     if (!res.ok) {
       setError(res.error ?? 'Could not create account.');
@@ -421,6 +425,11 @@ export const FemaleOnboardingScreen: React.FC = () => {
                 if (f) {
                   setIdUploaded(true);
                   setIdFileName(f.name);
+                  const reader = new FileReader();
+                  reader.onload = () => {
+                    if (typeof reader.result === 'string') setIdFileUrl(reader.result);
+                  };
+                  reader.readAsDataURL(f);
                 }
               }}
               className="hidden"

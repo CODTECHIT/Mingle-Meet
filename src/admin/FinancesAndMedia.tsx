@@ -661,27 +661,103 @@ export const FemaleApprovalsPage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* KYC & Identity Proofs */}
-                <div className="rounded-2xl bg-[#2E071D] border border-[#FF4D97]/35 p-3.5 space-y-1.5">
-                  <p className="text-[11px] font-bold text-[#FFE36B] uppercase">18+ KYC &amp; Identity Proof</p>
-                  <div className="grid grid-cols-2 gap-2 text-[11px]">
-                    <div><span className="text-[#D9C9D0]">Document:</span> <span className="text-white font-semibold capitalize">{ver?.idDocumentType?.replace(/_/g, ' ') ?? 'Pending'}</span></div>
-                    <div><span className="text-[#D9C9D0]">ID Proof:</span> <span className="text-emerald-300 font-semibold">{ver?.idDocumentUploaded ? 'Uploaded ✓' : 'Not Uploaded'}</span></div>
-                    <div><span className="text-[#D9C9D0]">Selfie Check:</span> <span className="text-emerald-300 font-semibold">{ver?.selfieUploaded ? 'Uploaded ✓' : 'Pending'}</span></div>
-                    <div><span className="text-[#D9C9D0]">Age 18+:</span> <span className="text-white font-semibold">{ver?.ageVerified || creator.age >= 18 ? 'Confirmed' : 'Unverified'}</span></div>
+                {/* KYC & Identity Proofs with Actual Images */}
+                <div className="rounded-2xl bg-[#2E071D] border border-[#FF4D97]/35 p-3.5 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <p className="text-[11px] font-bold text-[#FFE36B] uppercase">18+ KYC &amp; Identity Proof</p>
+                    <span className="text-[11px] text-[#D9C9D0]">
+                      Age 18+: <strong className="text-white">{ver?.ageVerified || creator.age >= 18 ? 'Confirmed' : 'Unverified'}</strong>
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    {/* ID Document Image / Status */}
+                    <div className="rounded-xl bg-[#380923] border border-[#FF4D97]/40 p-2.5 space-y-2">
+                      <div className="flex items-center justify-between text-[10.5px]">
+                        <span className="font-bold text-white uppercase">
+                          {ver?.idDocumentType?.replace(/_/g, ' ') ?? 'ID Document'}
+                        </span>
+                        <span className={ver?.idDocumentUploaded ? 'text-emerald-300 font-semibold' : 'text-amber-300'}>
+                          {ver?.idDocumentUploaded ? 'Uploaded' : 'Missing'}
+                        </span>
+                      </div>
+                      {ver?.idDocumentUrl ? (
+                        <img
+                          src={ver.idDocumentUrl}
+                          alt="Uploaded ID proof"
+                          className="w-full h-24 rounded-lg object-cover border border-[#FF4D97]/40"
+                        />
+                      ) : (
+                        <div className="w-full h-24 rounded-lg bg-[#2E071D] border border-dashed border-[#FF4D97]/40 flex flex-col items-center justify-center text-center px-2">
+                          <ShieldCheck
+                            size={18}
+                            className={ver?.idDocumentUploaded ? 'text-emerald-300 mb-1' : 'text-amber-300 mb-1'}
+                          />
+                          <span className="text-[10px] text-[#D9C9D0]">
+                            {ver?.idDocumentUploaded
+                              ? 'Verified metadata (no image file attached)'
+                              : 'No ID image uploaded'}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Selfie Image / Status */}
+                    <div className="rounded-xl bg-[#380923] border border-[#FF4D97]/40 p-2.5 space-y-2">
+                      <div className="flex items-center justify-between text-[10.5px]">
+                        <span className="font-bold text-white uppercase">Live Selfie</span>
+                        <span className={ver?.selfieUploaded ? 'text-emerald-300 font-semibold' : 'text-amber-300'}>
+                          {ver?.selfieUploaded ? 'Uploaded' : 'Missing'}
+                        </span>
+                      </div>
+                      {ver?.selfieUrl || ver?.selfieUploaded ? (
+                        <img
+                          src={ver?.selfieUrl ?? creator.avatar}
+                          alt="Creator selfie proof"
+                          className="w-full h-24 rounded-lg object-cover object-top border border-[#FF4D97]/40"
+                        />
+                      ) : (
+                        <div className="w-full h-24 rounded-lg bg-[#2E071D] border border-dashed border-[#FF4D97]/40 flex flex-col items-center justify-center text-center px-2">
+                          <span className="text-[10px] text-[#D9C9D0]">No selfie captured yet</span>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
 
-                {/* Bank & Payout Details */}
-                <div className="rounded-2xl bg-[#2E071D] border border-[#FFC928]/40 p-3.5 space-y-1.5">
-                  <p className="text-[11px] font-bold text-[#FFE36B] uppercase">Bank &amp; Payout Details</p>
-                  <div className="grid grid-cols-2 gap-2 text-[11px]">
-                    <div><span className="text-[#D9C9D0]">Account Holder:</span> <span className="text-white font-semibold">{creator.name}</span></div>
-                    <div><span className="text-[#D9C9D0]">Payout Method:</span> <span className="text-white font-semibold">{user?.email ? 'UPI / Bank Verified' : 'Pending Setup'}</span></div>
-                    <div><span className="text-[#D9C9D0]">UPI / Dest:</span> <span className="text-[#FFE36B] font-semibold">{creator.handle.replace(/^@/, '')}@okaxis</span></div>
-                    <div><span className="text-[#D9C9D0]">Wallet Balance:</span> <span className="text-[#FFC928] font-bold">{fmtInr(wallet?.earningsInrBalance ?? 0)}</span></div>
-                  </div>
-                </div>
+                {/* Bank & Payout Details (Strictly from real payout records) */}
+                {(() => {
+                  const latestPayout = (state.payouts ?? []).find(
+                    (p) => p.creatorId === creator.userId || p.creatorId === creator.id,
+                  );
+                  return (
+                    <div className="rounded-2xl bg-[#2E071D] border border-[#FFC928]/40 p-3.5 space-y-1.5">
+                      <p className="text-[11px] font-bold text-[#FFE36B] uppercase">Bank &amp; Payout Details</p>
+                      <div className="grid grid-cols-2 gap-2 text-[11px]">
+                        <div>
+                          <span className="text-[#D9C9D0]">Account Holder:</span>{' '}
+                          <span className="text-white font-semibold">{creator.name}</span>
+                        </div>
+                        <div>
+                          <span className="text-[#D9C9D0]">Payout Method:</span>{' '}
+                          <span className="text-white font-semibold">
+                            {latestPayout?.method ?? 'Not submitted yet'}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-[#D9C9D0]">UPI / Bank Dest:</span>{' '}
+                          <span className="text-[#FFE36B] font-semibold">
+                            {latestPayout?.destinationLabel ?? 'Not submitted yet'}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-[#D9C9D0]">Wallet Balance:</span>{' '}
+                          <span className="text-[#FFC928] font-bold">{fmtInr(wallet?.earningsInrBalance ?? 0)}</span>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 {/* Uploaded Photos */}
                 {creator.photos.length > 0 && (

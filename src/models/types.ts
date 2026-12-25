@@ -17,7 +17,9 @@ export interface Verification {
   dateOfBirth: string;
   idDocumentType: 'aadhaar' | 'pan' | 'passport' | 'driving_license';
   idDocumentUploaded: boolean;
+  idDocumentUrl?: string;
   selfieUploaded: boolean;
+  selfieUrl?: string;
   status: VerificationStatus;
   submittedAt: string;
   reviewedAt?: string;
