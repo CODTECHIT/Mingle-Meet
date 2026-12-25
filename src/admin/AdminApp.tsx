@@ -91,79 +91,130 @@ const LoginScreen: React.FC<{ onLogin: () => void }> = ({ onLogin }) => {
   };
 
   const field =
-    'w-full rounded-xl bg-[#0B0610] border border-white/10 px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-pink-400/70 focus:ring-2 focus:ring-pink-500/20';
+    'w-full rounded-xl bg-[#16040D] border border-[#FF2D7A]/55 px-4 py-3 text-sm text-white placeholder:text-[#9E8892] focus:outline-none focus:border-[#FFC928] focus:ring-2 focus:ring-[#FFC928]/25 transition';
 
   return (
     <div
-      className="min-h-dvh flex items-center justify-center p-6 bg-[#0A0206]"
+      className="min-h-dvh flex items-center justify-center p-4 sm:p-6 bg-[#0A0206]"
       style={{
         backgroundImage:
-          'radial-gradient(circle at 20% 10%, rgba(255,20,105,0.22), transparent 50%), radial-gradient(circle at 85% 90%, rgba(255,201,40,0.12), transparent 45%)',
+          'radial-gradient(circle at 18% 12%, rgba(255,20,105,0.34), transparent 52%), radial-gradient(circle at 85% 85%, rgba(255,201,40,0.2), transparent 48%), radial-gradient(circle at 50% 50%, rgba(168,14,76,0.18), transparent 65%)',
       }}
     >
-      <form
-        onSubmit={submit}
-        className="w-full max-w-md rounded-3xl bg-[#14081C]/90 border border-white/10 p-8 shadow-2xl backdrop-blur"
-      >
-        <img src={MINGLE_ASSETS.wordmark} alt="Mingle" className="h-20 mx-auto object-contain" />
-        <h1 className="text-center text-xl font-extrabold text-white mt-3">Admin Console</h1>
-        <p className="text-center text-sm text-slate-400 mt-1 mb-7">
-          Sign in to manage the Mingle platform
-        </p>
+      <div className="w-full max-w-4xl mingle-panel-pink light-streak-top light-streak-bottom rounded-3xl overflow-hidden grid md:grid-cols-12">
+        {/* Left Silk Showcase */}
+        <div className="md:col-span-5 mingle-banner-silk p-7 sm:p-8 flex flex-col justify-between gap-6 relative overflow-hidden">
+          <div>
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-[#1C0A0C]/85 border border-[#FFC928]/70 px-3 py-1 text-[11px] font-bold text-[#FFE36B] shadow-[0_0_14px_rgba(255,201,40,0.3)] mb-5">
+              <Crown size={13} className="text-[#FFC928]" fill="#FFC928" />
+              Mingle Command Center
+            </div>
+            <img
+              src={MINGLE_ASSETS.wordmark}
+              alt="Mingle"
+              className="h-14 w-auto object-contain drop-shadow-[0_4px_14px_rgba(255,20,105,0.6)]"
+            />
+            <h2 className="text-xl font-extrabold text-white mt-4 leading-snug">
+              Manage <span className="gold-text-gradient">Mingle</span> with Precision
+            </h2>
+            <p className="text-xs text-[#F1DDE6] mt-1.5 leading-relaxed">
+              Real-time platform operations, creator payouts, and safety controls in one elegant console.
+            </p>
+          </div>
 
-        <label className="block text-xs font-semibold text-slate-400 mb-1.5">Email</label>
-        <input
-          type="email"
-          autoComplete="username"
-          value={email}
-          onChange={(e) => {
-            setEmail(e.target.value);
-            setError('');
-          }}
-          placeholder="admin@mingle.app"
-          className={field}
-          required
-        />
-
-        <label className="block text-xs font-semibold text-slate-400 mb-1.5 mt-4">Password</label>
-        <div className="relative">
-          <input
-            type={show ? 'text' : 'password'}
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => {
-              setPassword(e.target.value);
-              setError('');
-            }}
-            placeholder="••••••••"
-            className={`${field} pr-12`}
-            required
-          />
-          <button
-            type="button"
-            onClick={() => setShow((s) => !s)}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white cursor-pointer"
-            aria-label="Toggle password visibility"
-          >
-            {show ? <EyeOff size={18} /> : <Eye size={18} />}
-          </button>
+          <div className="space-y-2.5 text-xs text-white">
+            {[
+              { icon: UserCheck, label: 'Creator Approvals & KYC' },
+              { icon: Wallet, label: 'Commissions & Withdrawals' },
+              { icon: Radio, label: 'Live Rooms, Calls & Support' },
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.label}
+                  className="flex items-center gap-2.5 rounded-xl bg-[#16040D]/65 border border-[#FF4D97]/40 px-3 py-2"
+                >
+                  <Icon size={15} className="text-[#FFC928] shrink-0" />
+                  <span className="font-semibold">{item.label}</span>
+                </div>
+              );
+            })}
+          </div>
         </div>
 
-        {error ? <div className="mt-3 text-sm text-rose-300">{error}</div> : null}
+        {/* Right Sign-In Form */}
+        <form onSubmit={submit} className="md:col-span-7 p-7 sm:p-10 flex flex-col justify-center">
+          <div className="flex items-center gap-2 mb-1">
+            <img src={MINGLE_ASSETS.icon} alt="Mingle" className="h-8 w-8 object-contain md:hidden" />
+            <span className="text-[11px] font-bold uppercase tracking-widest text-[#FFC928]">
+              Admin Access
+            </span>
+          </div>
+          <h1 className="text-2xl font-extrabold text-white">
+            Welcome Back, <span className="pink-text-gradient">Admin</span>
+          </h1>
+          <p className="text-xs text-[#D9C9D0] mt-1 mb-6">
+            Sign in to access the Mingle platform dashboard
+          </p>
 
-        <button
-          type="submit"
-          className="mt-6 w-full inline-flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-pink-500 to-rose-600 hover:opacity-90 cursor-pointer shadow-lg shadow-pink-900/40"
-        >
-          <Lock size={16} /> Sign in
-        </button>
-        <a
-          href="/"
-          className="block text-center text-xs text-slate-400 hover:text-white mt-5 transition-colors"
-        >
-          ← Back to Mingle
-        </a>
-      </form>
+          <label className="block text-xs font-semibold text-[#FFE36B] mb-1.5">Email Address</label>
+          <input
+            type="email"
+            autoComplete="username"
+            value={email}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              setError('');
+            }}
+            placeholder="admin@mingle.app"
+            className={field}
+            required
+          />
+
+          <label className="block text-xs font-semibold text-[#FFE36B] mb-1.5 mt-4">Password</label>
+          <div className="relative">
+            <input
+              type={show ? 'text' : 'password'}
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                setError('');
+              }}
+              placeholder="••••••••"
+              className={`${field} pr-12`}
+              required
+            />
+            <button
+              type="button"
+              onClick={() => setShow((s) => !s)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#D9C9D0] hover:text-white cursor-pointer"
+              aria-label="Toggle password visibility"
+            >
+              {show ? <EyeOff size={18} /> : <Eye size={18} />}
+            </button>
+          </div>
+
+          {error ? (
+            <div className="mt-3 rounded-xl bg-rose-500/15 border border-rose-500/40 px-3 py-2 text-xs font-semibold text-rose-200">
+              {error}
+            </div>
+          ) : null}
+
+          <button
+            type="submit"
+            className="mt-6 w-full inline-flex items-center justify-center gap-2 py-3 rounded-full text-sm font-bold text-white mingle-btn-pink cursor-pointer active:scale-[0.99] transition-transform"
+          >
+            <Lock size={16} /> Sign In to Admin Console
+          </button>
+          <a
+            href="/"
+            className="mt-4 block text-center text-xs font-semibold text-[#D9C9D0] hover:text-[#FFE36B] transition"
+          >
+            ← Back to Mingle App
+          </a>
+        </form>
+      </div>
     </div>
   );
 };
@@ -1593,6 +1644,7 @@ const Console: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
 
 const AdminGate: React.FC = () => {
   const [authed, setAuthed] = useState(() => sessionStorage.getItem(SESSION_KEY) === '1');
+  const [showSplash, setShowSplash] = useState(() => sessionStorage.getItem(SESSION_KEY) !== '1');
 
   useEffect(() => {
     document.title = 'Mingle Admin';
@@ -1604,6 +1656,47 @@ const AdminGate: React.FC = () => {
     }
     robots.content = 'noindex, nofollow';
   }, []);
+
+  useEffect(() => {
+    if (!showSplash) return;
+    const t = setTimeout(() => setShowSplash(false), 1200);
+    return () => clearTimeout(t);
+  }, [showSplash]);
+
+  if (!authed && showSplash) {
+    return (
+      <button
+        type="button"
+        onClick={() => setShowSplash(false)}
+        aria-label="Skip admin splash"
+        className="min-h-dvh w-full bg-[#0A0206] flex flex-col items-center justify-center p-6 text-center cursor-pointer"
+        style={{
+          backgroundImage:
+            'radial-gradient(circle at 50% 35%, rgba(255, 20, 105, 0.36), transparent 60%), radial-gradient(circle at 50% 78%, rgba(255, 201, 40, 0.2), transparent 55%)',
+        }}
+      >
+        <div className="mingle-panel-gold light-streak-top light-streak-bottom rounded-3xl px-10 py-8 flex flex-col items-center gap-4 max-w-sm w-full">
+          <img
+            src={MINGLE_ASSETS.icon}
+            alt="Mingle"
+            className="w-20 h-20 rounded-2xl object-contain animate-pulse drop-shadow-[0_0_24px_rgba(255,20,105,0.65)]"
+          />
+          <img
+            src={MINGLE_ASSETS.wordmark}
+            alt="Mingle Admin"
+            className="h-12 w-auto object-contain"
+          />
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#240614] border border-[#FFC928]/70 px-3.5 py-1 text-[11px] font-bold tracking-widest uppercase text-[#FFE36B]">
+            <Crown size={12} className="text-[#FFC928]" fill="#FFC928" />
+            Admin Command Center
+          </span>
+          <div className="w-40 h-1.5 rounded-full bg-[#16040D] border border-[#FF2D7A]/40 overflow-hidden mt-1">
+            <div className="h-full w-full bg-gradient-to-r from-[#FF1469] via-[#FF4D97] to-[#FFC928] animate-pulse" />
+          </div>
+        </div>
+      </button>
+    );
+  }
 
   if (!authed) return <LoginScreen onLogin={() => setAuthed(true)} />;
   return (
