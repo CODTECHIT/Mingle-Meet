@@ -634,25 +634,33 @@ export const AuditAndExportsPage: React.FC = () => {
             </p>
           </div>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {exportItems.map((item) => (
-            <div
-              key={item.title}
-              className="rounded-xl bg-[#2E071D]/90 border border-[#FF2D7A]/40 p-3.5 flex items-center justify-between gap-3"
-            >
-              <div>
-                <p className="text-xs font-bold text-white">{item.title}</p>
-                <p className="text-[11px] text-[#FFC928]">{item.count} records</p>
-              </div>
-              <button
-                type="button"
-                onClick={item.action}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl mingle-btn-pink text-[11px] font-bold text-white cursor-pointer"
-              >
-                <Download size={12} /> CSV
-              </button>
-            </div>
-          ))}
+        <div className="overflow-x-auto rounded-2xl border border-[#FF4D97]/40 bg-[#2E071D]/90">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-[#4B0B2E]/90 text-[#FFE36B] text-[11px] font-bold border-b border-[#FF4D97]/35">
+                <th className="px-3 py-2.5 uppercase">Dataset</th>
+                <th className="px-3 py-2.5 uppercase">Records</th>
+                <th className="px-3 py-2.5 uppercase text-right">Export</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#FF2D7A]/20">
+              {exportItems.map((item) => (
+                <tr key={item.title} className="hover:bg-[#FF1469]/10">
+                  <td className="px-3 py-2.5 text-xs font-bold text-white whitespace-nowrap">{item.title}</td>
+                  <td className="px-3 py-2.5 text-xs font-semibold text-[#FFC928] whitespace-nowrap">{item.count}</td>
+                  <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                    <button
+                      type="button"
+                      onClick={item.action}
+                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full mingle-btn-pink text-[11px] font-bold text-white cursor-pointer"
+                    >
+                      <Download size={12} /> CSV
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </div>
 
@@ -684,22 +692,39 @@ export const AuditAndExportsPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="space-y-2 max-h-[420px] overflow-y-auto pr-1">
-          {auditEvents.map((ev) => (
-            <div
-              key={ev.id}
-              className="rounded-xl bg-[#2E071D]/90 border border-[#FF2D7A]/35 p-3 flex flex-wrap items-center justify-between gap-3"
-            >
-              <div className="min-w-0">
-                <p className="text-xs font-bold text-white">{ev.title}</p>
-                <p className="text-[11px] text-[#D9C9D0]">{ev.detail}</p>
-              </div>
-              <div className="flex items-center gap-2.5 shrink-0">
-                <Badge value={ev.status} />
-                <span className="text-[10.5px] text-[#9E8892]">{fmtDate(ev.date)}</span>
-              </div>
-            </div>
-          ))}
+        <div className="overflow-x-auto rounded-2xl border border-[#FF4D97]/40 bg-[#2E071D]/90">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-[#4B0B2E]/90 text-[#FFE36B] text-[11px] font-bold border-b border-[#FF4D97]/35">
+                <th className="px-3 py-2.5 uppercase">Event</th>
+                <th className="px-3 py-2.5 uppercase">Details</th>
+                <th className="px-3 py-2.5 uppercase">Status</th>
+                <th className="px-3 py-2.5 uppercase">Date</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#FF2D7A]/20">
+              {auditEvents.length === 0 ? (
+                <tr>
+                  <td colSpan={4} className="py-10 text-center text-xs text-[#D9C9D0]">
+                    No audit events recorded yet.
+                  </td>
+                </tr>
+              ) : (
+                auditEvents.map((ev) => (
+                  <tr key={ev.id} className="hover:bg-[#FF1469]/10">
+                    <td className="px-3 py-2.5 text-xs font-bold text-white whitespace-nowrap">{ev.title}</td>
+                    <td className="px-3 py-2.5 text-xs text-[#D9C9D0] max-w-[240px] truncate">{ev.detail}</td>
+                    <td className="px-3 py-2.5 whitespace-nowrap">
+                      <Badge value={ev.status} />
+                    </td>
+                    <td className="px-3 py-2.5 text-[11px] text-[#D9C9D0] whitespace-nowrap">
+                      {fmtDate(ev.date)}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
         </div>
       </div>
     </div>
@@ -763,72 +788,99 @@ export const RatingsAndGiftsLogPage: React.FC = () => {
             Review creator star ratings submitted by members and adjust if suspicious.
           </p>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {(state.creators ?? []).map((c) => (
-            <div
-              key={c.id}
-              className="rounded-xl bg-[#2E071D]/90 border border-[#FF2D7A]/40 p-3.5 flex items-center justify-between gap-3"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <Avatar src={c.avatar} name={c.name} size={38} />
-                <div className="min-w-0">
-                  <p className="text-xs font-bold text-white truncate">{c.name}</p>
-                  <p className="text-[11px] text-[#FFE36B]">
-                    ★ {c.rating.toFixed(1)} ({c.ratingsCount.toLocaleString()} ratings)
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-1.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() =>
-                    adminUpsertCreator({
-                      ...c,
-                      rating: Math.min(5, Number((c.rating + 0.1).toFixed(1))),
-                    })
-                  }
-                  className="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-200 text-[11px] font-bold cursor-pointer"
-                >
-                  +0.1 ★
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    adminUpsertCreator({
-                      ...c,
-                      rating: Math.max(1, Number((c.rating - 0.1).toFixed(1))),
-                    })
-                  }
-                  className="px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-200 text-[11px] font-bold cursor-pointer"
-                >
-                  -0.1 ★
-                </button>
-              </div>
-            </div>
-          ))}
+        <div className="overflow-x-auto rounded-2xl border border-[#FF4D97]/40 bg-[#2E071D]/90">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-[#4B0B2E]/90 text-[#FFE36B] text-[11px] font-bold border-b border-[#FF4D97]/35">
+                <th className="px-3 py-2.5 uppercase">Creator</th>
+                <th className="px-3 py-2.5 uppercase">Rating</th>
+                <th className="px-3 py-2.5 uppercase">Count</th>
+                <th className="px-3 py-2.5 uppercase text-right">Adjust</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#FF2D7A]/20">
+              {(state.creators ?? []).map((c) => (
+                <tr key={c.id} className="hover:bg-[#FF1469]/10">
+                  <td className="px-3 py-2.5 whitespace-nowrap">
+                    <div className="flex items-center gap-2.5">
+                      <Avatar src={c.avatar} name={c.name} size={32} />
+                      <span className="text-xs font-bold text-white">{c.name}</span>
+                    </div>
+                  </td>
+                  <td className="px-3 py-2.5 text-xs font-bold text-[#FFE36B] whitespace-nowrap">
+                    ★ {c.rating.toFixed(1)}
+                  </td>
+                  <td className="px-3 py-2.5 text-xs text-[#D9C9D0] whitespace-nowrap">
+                    {c.ratingsCount.toLocaleString()}
+                  </td>
+                  <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                    <div className="inline-flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          adminUpsertCreator({
+                            ...c,
+                            rating: Math.min(5, Number((c.rating + 0.1).toFixed(1))),
+                          })
+                        }
+                        className="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-200 text-[11px] font-bold cursor-pointer"
+                      >
+                        +0.1 ★
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          adminUpsertCreator({
+                            ...c,
+                            rating: Math.max(1, Number((c.rating - 0.1).toFixed(1))),
+                          })
+                        }
+                        className="px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-200 text-[11px] font-bold cursor-pointer"
+                      >
+                        -0.1 ★
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </div>
 
       {/* Gift Transactions Log */}
       <div className="mingle-panel-gold light-streak-top light-streak-bottom rounded-2xl p-5 space-y-3">
         <h2 className="text-sm font-bold text-[#FFE36B]">Gift Transactions Log ({giftTxs.length})</h2>
-        {giftTxs.length === 0 ? (
-          <p className="text-xs text-[#D9C9D0] py-6 text-center">No gift transactions recorded yet.</p>
-        ) : (
-          <div className="divide-y divide-[#FF2D7A]/20">
-            {giftTxs.slice(0, 12).map((t) => (
-              <div key={`${t.userId}-${t.id}`} className="py-2.5 flex items-center justify-between gap-3 text-xs">
-                <div className="min-w-0">
-                  <p className="font-bold text-white truncate">{t.title}</p>
-                  <p className="text-[11px] text-[#D9C9D0] truncate">
-                    {t.counterpartyName ?? t.details} • {fmtDate(t.createdAt)}
-                  </p>
-                </div>
-                <span className="font-extrabold text-[#FFC928] shrink-0">{fmtInr(t.amountInr)}</span>
-              </div>
-            ))}
-          </div>
-        )}
+        <div className="overflow-x-auto rounded-2xl border border-[#FF4D97]/40 bg-[#2E071D]/90">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-[#4B0B2E]/90 text-[#FFE36B] text-[11px] font-bold border-b border-[#FF4D97]/35">
+                <th className="px-3 py-2.5 uppercase">Title</th>
+                <th className="px-3 py-2.5 uppercase">Details</th>
+                <th className="px-3 py-2.5 uppercase">Date</th>
+                <th className="px-3 py-2.5 uppercase text-right">Amount</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#FF2D7A]/20">
+              {giftTxs.length === 0 ? (
+                <tr>
+                  <td colSpan={4} className="py-8 text-center text-xs text-[#D9C9D0]">
+                    No gift transactions recorded yet.
+                  </td>
+                </tr>
+              ) : (
+                giftTxs.slice(0, 12).map((t) => (
+                  <tr key={`${t.userId}-${t.id}`} className="hover:bg-[#FF1469]/10">
+                    <td className="px-3 py-2.5 text-xs font-bold text-white whitespace-nowrap">{t.title}</td>
+                    <td className="px-3 py-2.5 text-xs text-[#D9C9D0] whitespace-nowrap">{t.counterpartyName ?? t.details}</td>
+                    <td className="px-3 py-2.5 text-[11px] text-[#D9C9D0] whitespace-nowrap">{fmtDate(t.createdAt)}</td>
+                    <td className="px-3 py-2.5 text-xs font-extrabold text-[#FFC928] text-right whitespace-nowrap">{fmtInr(t.amountInr)}</td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );
@@ -1010,65 +1062,79 @@ export const MeetupsOpsPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {creators.map((c) => {
-            const draftPrice = priceDrafts[c.id] ?? c.videoSessionPriceInr;
-            return (
-              <div
-                key={c.id}
-                className="rounded-2xl bg-[#2E071D]/90 border border-[#FF4D97]/40 p-4 space-y-3"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <Avatar src={c.avatar} name={c.name} size={38} />
-                    <div className="min-w-0">
-                      <p className="text-xs font-bold text-white truncate">{c.name}</p>
-                      <p className="text-[11px] text-[#D9C9D0]">{c.city}</p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      adminUpsertCreator({ ...c, fanRoomActivated: !c.fanRoomActivated })
-                    }
-                    className={`px-3 py-1 rounded-full text-[11px] font-bold cursor-pointer ${
-                      c.fanRoomActivated
-                        ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-500/45'
-                        : 'bg-rose-500/20 text-rose-200 border border-rose-500/45'
-                    }`}
-                  >
-                    {c.fanRoomActivated ? 'Meet-Ups Active' : 'Meet-Ups Paused'}
-                  </button>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <input
-                    type="number"
-                    min={500}
-                    step={500}
-                    value={draftPrice}
-                    onChange={(e) =>
-                      setPriceDrafts({
-                        ...priceDrafts,
-                        [c.id]: Math.max(500, Number(e.target.value) || 0),
-                      })
-                    }
-                    className="w-28 rounded-xl bg-[#380923] border border-[#FF4D97]/50 px-3 py-1.5 text-xs font-bold text-white focus:outline-none"
-                  />
-                  <span className="text-[11px] text-[#FFC928] font-semibold">INR / Meet</span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      adminUpsertCreator({ ...c, videoSessionPriceInr: draftPrice })
-                    }
-                    className="ml-auto px-3 py-1.5 rounded-full mingle-btn-gold text-[11px] font-extrabold text-[#380923] cursor-pointer"
-                  >
-                    Save Rate
-                  </button>
-                </div>
-              </div>
-            );
-          })}
+        <div className="overflow-x-auto rounded-2xl border border-[#FF4D97]/40 bg-[#2E071D]/90">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-[#4B0B2E]/90 text-[#FFE36B] text-[11px] font-bold border-b border-[#FF4D97]/35">
+                <th className="px-3 py-2.5 uppercase">Creator</th>
+                <th className="px-3 py-2.5 uppercase">City</th>
+                <th className="px-3 py-2.5 uppercase">Meet Rate (INR)</th>
+                <th className="px-3 py-2.5 uppercase">Status</th>
+                <th className="px-3 py-2.5 uppercase text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#FF2D7A]/20">
+              {creators.map((c) => {
+                const draftPrice = priceDrafts[c.id] ?? c.videoSessionPriceInr;
+                return (
+                  <tr key={c.id} className="hover:bg-[#FF1469]/10">
+                    <td className="px-3 py-2.5 whitespace-nowrap">
+                      <div className="flex items-center gap-2.5">
+                        <Avatar src={c.avatar} name={c.name} size={32} />
+                        <span className="text-xs font-bold text-white">{c.name}</span>
+                      </div>
+                    </td>
+                    <td className="px-3 py-2.5 text-xs text-[#F1DDE6] whitespace-nowrap">{c.city}</td>
+                    <td className="px-3 py-2.5 whitespace-nowrap">
+                      <div className="inline-flex items-center gap-1.5">
+                        <input
+                          type="number"
+                          min={500}
+                          step={500}
+                          value={draftPrice}
+                          onChange={(e) =>
+                            setPriceDrafts({
+                              ...priceDrafts,
+                              [c.id]: Math.max(500, Number(e.target.value) || 0),
+                            })
+                          }
+                          className="w-24 rounded-lg bg-[#380923] border border-[#FF4D97]/50 px-2.5 py-1 text-xs font-bold text-white"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => adminUpsertCreator({ ...c, videoSessionPriceInr: draftPrice })}
+                          className="px-2.5 py-1 rounded-full mingle-btn-gold text-[11px] font-extrabold text-[#380923] cursor-pointer"
+                        >
+                          Save
+                        </button>
+                      </div>
+                    </td>
+                    <td className="px-3 py-2.5 whitespace-nowrap">
+                      <Badge
+                        value={c.fanRoomActivated ? 'Active' : 'Paused'}
+                        tone={c.fanRoomActivated ? 'green' : 'red'}
+                      />
+                    </td>
+                    <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          adminUpsertCreator({ ...c, fanRoomActivated: !c.fanRoomActivated })
+                        }
+                        className={`px-3 py-1 rounded-full text-[11px] font-bold cursor-pointer ${
+                          c.fanRoomActivated
+                            ? 'bg-rose-500/20 text-rose-200 border border-rose-500/45'
+                            : 'bg-emerald-500/20 text-emerald-200 border border-emerald-500/45'
+                        }`}
+                      >
+                        {c.fanRoomActivated ? 'Pause' : 'Activate'}
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       </div>
     </div>

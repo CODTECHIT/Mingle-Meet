@@ -213,40 +213,49 @@ export const PricingAndRewardsPage: React.FC = () => {
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {state.coinPacks.map((pack) => (
-            <div
-              key={pack.id}
-              className="rounded-xl bg-[#2E071D] border border-[#661238] p-3.5 flex items-center justify-between gap-3"
-            >
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-bold text-white">{pack.coins} Coins</span>
-                  {pack.tag && <Badge value={pack.tag} tone="gold" />}
-                </div>
-                <p className="text-xs text-[#34D399] font-semibold">
-                  +{pack.bonus} Bonus • {fmtInr(pack.priceInr)}
-                </p>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setPackModal({ open: true, isNew: false, pack: { ...pack } })}
-                  className="px-2.5 py-1 rounded-lg bg-white/10 text-[11px] font-semibold text-white hover:bg-white/20 cursor-pointer"
-                >
-                  Edit
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDeletePackId(pack.id)}
-                  className="p-1.5 rounded-lg bg-red-500/15 text-red-400 hover:bg-red-500/25 cursor-pointer"
-                  aria-label="Delete package"
-                >
-                  <Trash2 size={13} />
-                </button>
-              </div>
-            </div>
-          ))}
+        <div className="overflow-x-auto rounded-2xl border border-[#FF4D97]/40 bg-[#2E071D]/90">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-[#4B0B2E]/90 text-[#FFE36B] text-[11px] font-bold border-b border-[#FF4D97]/35">
+                <th className="px-3 py-2.5 uppercase">Coins</th>
+                <th className="px-3 py-2.5 uppercase">Bonus</th>
+                <th className="px-3 py-2.5 uppercase">Price</th>
+                <th className="px-3 py-2.5 uppercase">Tag</th>
+                <th className="px-3 py-2.5 uppercase text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#FF2D7A]/20">
+              {state.coinPacks.map((pack) => (
+                <tr key={pack.id} className="hover:bg-[#FF1469]/10">
+                  <td className="px-3 py-2.5 text-xs font-bold text-white whitespace-nowrap">{pack.coins} Coins</td>
+                  <td className="px-3 py-2.5 text-xs font-semibold text-[#34D399] whitespace-nowrap">+{pack.bonus}</td>
+                  <td className="px-3 py-2.5 text-xs font-bold text-[#FFC928] whitespace-nowrap">{fmtInr(pack.priceInr)}</td>
+                  <td className="px-3 py-2.5 whitespace-nowrap">
+                    {pack.tag ? <Badge value={pack.tag} tone="gold" /> : <span className="text-xs text-[#9E8892]">—</span>}
+                  </td>
+                  <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                    <div className="inline-flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setPackModal({ open: true, isNew: false, pack: { ...pack } })}
+                        className="px-2.5 py-1 rounded-full bg-white/10 text-[11px] font-semibold text-white hover:bg-white/20 cursor-pointer"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeletePackId(pack.id)}
+                        className="p-1.5 rounded-full bg-red-500/15 text-red-400 hover:bg-red-500/25 cursor-pointer"
+                        aria-label="Delete package"
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </div>
 
@@ -380,84 +389,99 @@ export const SupportTicketsPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="space-y-3">
-          {tickets.length === 0 ? (
-            <p className="text-xs text-[#9E8892] py-6 text-center">
-              No support tickets match this filter.
-            </p>
-          ) : (
-            tickets.map((ticket) => (
-              <div
-                key={ticket.id}
-                className="rounded-xl bg-[#2E071D] border border-[#661238] p-4 space-y-2.5"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-white">{ticket.userName}</span>
-                    <Badge value={ticket.userRole} tone={ticket.userRole === 'female' ? 'pink' : 'gold'} />
-                    <Badge value={ticket.category} tone="gray" />
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <select
-                      value={ticket.status}
-                      onChange={(e) =>
-                        adminUpdateSupportTicket({
-                          ...ticket,
-                          status: e.target.value as SupportTicket['status'],
-                        })
-                      }
-                      className="rounded-lg bg-[#380923] border border-[#661238] px-2.5 py-1 text-[11px] text-white"
-                    >
-                      <option value="open">Open</option>
-                      <option value="in_progress">In Progress</option>
-                      <option value="resolved">Resolved</option>
-                      <option value="closed">Closed</option>
-                    </select>
-                    <button
-                      type="button"
-                      onClick={() => adminDeleteSupportTicket(ticket.id)}
-                      className="p-1.5 rounded-lg bg-red-500/15 text-red-400 hover:bg-red-500/25 cursor-pointer"
-                      aria-label="Delete ticket"
-                    >
-                      <Trash2 size={13} />
-                    </button>
-                  </div>
-                </div>
-
-                <div>
-                  <p className="text-xs font-bold text-[#FFC928]">{ticket.subject}</p>
-                  <p className="text-xs text-[#E6D6DD] mt-0.5">{ticket.message}</p>
-                </div>
-
-                <div className="flex flex-col sm:flex-row gap-2 pt-1">
-                  <input
-                    type="text"
-                    value={replyDrafts[ticket.id] ?? ticket.adminReply ?? ''}
-                    onChange={(e) =>
-                      setReplyDrafts({ ...replyDrafts, [ticket.id]: e.target.value })
-                    }
-                    placeholder="Write support reply..."
-                    className={inputCls}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const reply = (replyDrafts[ticket.id] ?? ticket.adminReply ?? '').trim();
-                      if (!reply) return;
-                      adminUpdateSupportTicket({
-                        ...ticket,
-                        adminReply: reply,
-                        status: ticket.status === 'open' ? 'resolved' : ticket.status,
-                      });
-                    }}
-                    className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#10B981]/20 border border-[#10B981]/40 text-xs font-bold text-[#34D399] hover:bg-[#10B981]/30 cursor-pointer"
-                  >
-                    <CheckCircle2 size={13} /> Send Reply
-                  </button>
-                </div>
-              </div>
-            ))
-          )}
+        <div className="overflow-x-auto rounded-2xl border border-[#FF4D97]/40 bg-[#2E071D]/90">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-[#4B0B2E]/90 text-[#FFE36B] text-[11px] font-bold border-b border-[#FF4D97]/35">
+                <th className="px-3 py-2.5 uppercase">User</th>
+                <th className="px-3 py-2.5 uppercase">Category</th>
+                <th className="px-3 py-2.5 uppercase">Subject &amp; Message</th>
+                <th className="px-3 py-2.5 uppercase">Reply</th>
+                <th className="px-3 py-2.5 uppercase">Status</th>
+                <th className="px-3 py-2.5 uppercase text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#FF2D7A]/20">
+              {tickets.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-10 text-center text-xs text-[#D9C9D0]">
+                    No support tickets match this filter.
+                  </td>
+                </tr>
+              ) : (
+                tickets.map((ticket) => (
+                  <tr key={ticket.id} className="hover:bg-[#FF1469]/10">
+                    <td className="px-3 py-2.5 whitespace-nowrap">
+                      <div className="text-xs font-bold text-white">{ticket.userName}</div>
+                      <Badge value={ticket.userRole} tone={ticket.userRole === 'female' ? 'pink' : 'gold'} />
+                    </td>
+                    <td className="px-3 py-2.5 whitespace-nowrap">
+                      <Badge value={ticket.category} tone="gray" />
+                    </td>
+                    <td className="px-3 py-2.5 max-w-[220px]">
+                      <p className="text-xs font-bold text-[#FFC928] truncate">{ticket.subject}</p>
+                      <p className="text-[11px] text-[#E6D6DD] truncate">{ticket.message}</p>
+                    </td>
+                    <td className="px-3 py-2.5 min-w-[200px]">
+                      <div className="flex gap-1.5">
+                        <input
+                          type="text"
+                          value={replyDrafts[ticket.id] ?? ticket.adminReply ?? ''}
+                          onChange={(e) =>
+                            setReplyDrafts({ ...replyDrafts, [ticket.id]: e.target.value })
+                          }
+                          placeholder="Write reply..."
+                          className="w-full rounded-lg bg-[#380923] border border-[#FF4D97]/45 px-2.5 py-1 text-[11px] text-white"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const reply = (replyDrafts[ticket.id] ?? ticket.adminReply ?? '').trim();
+                            if (!reply) return;
+                            adminUpdateSupportTicket({
+                              ...ticket,
+                              adminReply: reply,
+                              status: ticket.status === 'open' ? 'resolved' : ticket.status,
+                            });
+                          }}
+                          className="shrink-0 px-2.5 py-1 rounded-full bg-[#10B981]/20 border border-[#10B981]/40 text-[11px] font-bold text-[#34D399] cursor-pointer"
+                        >
+                          Send
+                        </button>
+                      </div>
+                    </td>
+                    <td className="px-3 py-2.5 whitespace-nowrap">
+                      <select
+                        value={ticket.status}
+                        onChange={(e) =>
+                          adminUpdateSupportTicket({
+                            ...ticket,
+                            status: e.target.value as SupportTicket['status'],
+                          })
+                        }
+                        className="rounded-lg bg-[#380923] border border-[#661238] px-2 py-1 text-[11px] text-white"
+                      >
+                        <option value="open">Open</option>
+                        <option value="in_progress">In Progress</option>
+                        <option value="resolved">Resolved</option>
+                        <option value="closed">Closed</option>
+                      </select>
+                    </td>
+                    <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => adminDeleteSupportTicket(ticket.id)}
+                        className="p-1.5 rounded-full bg-red-500/15 text-red-400 hover:bg-red-500/25 cursor-pointer"
+                        aria-label="Delete ticket"
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
         </div>
       </div>
     </div>
@@ -524,40 +548,49 @@ export const BannersOffersPage: React.FC = () => {
           </button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {state.banners.map((b) => (
-            <div
-              key={b.id}
-              className="rounded-xl bg-[#2E071D] border border-[#661238] p-3.5 flex items-center justify-between gap-3"
-            >
-              <div className="min-w-0">
-                <p className="text-xs font-bold text-white truncate">{b.title}</p>
-                <p className="text-[11px] text-[#D9C9D0] truncate">{b.subtitle}</p>
-                <p className="text-[10px] text-[#FFC928] mt-1">
-                  CTA: {b.cta} • Screen: {b.targetScreen}
-                </p>
-              </div>
-              <div className="flex items-center gap-1.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setBannerModal({ open: true, isNew: false, banner: { ...b } })
-                  }
-                  className="px-2.5 py-1 rounded-lg bg-white/10 text-[11px] font-semibold text-white hover:bg-white/20 cursor-pointer"
-                >
-                  Edit
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDeleteBannerId(b.id)}
-                  className="p-1.5 rounded-lg bg-red-500/15 text-red-400 hover:bg-red-500/25 cursor-pointer"
-                  aria-label="Delete banner"
-                >
-                  <Trash2 size={13} />
-                </button>
-              </div>
-            </div>
-          ))}
+        <div className="overflow-x-auto rounded-2xl border border-[#FF4D97]/40 bg-[#2E071D]/90">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-[#4B0B2E]/90 text-[#FFE36B] text-[11px] font-bold border-b border-[#FF4D97]/35">
+                <th className="px-3 py-2.5 uppercase">Title</th>
+                <th className="px-3 py-2.5 uppercase">Subtitle</th>
+                <th className="px-3 py-2.5 uppercase">CTA</th>
+                <th className="px-3 py-2.5 uppercase">Screen</th>
+                <th className="px-3 py-2.5 uppercase text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#FF2D7A]/20">
+              {state.banners.map((b) => (
+                <tr key={b.id} className="hover:bg-[#FF1469]/10">
+                  <td className="px-3 py-2.5 text-xs font-bold text-white whitespace-nowrap">{b.title}</td>
+                  <td className="px-3 py-2.5 text-xs text-[#D9C9D0] max-w-[220px] truncate">{b.subtitle}</td>
+                  <td className="px-3 py-2.5 text-xs font-semibold text-[#FFC928] whitespace-nowrap">{b.cta}</td>
+                  <td className="px-3 py-2.5 whitespace-nowrap">
+                    <Badge value={b.targetScreen} tone="pink" />
+                  </td>
+                  <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                    <div className="inline-flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setBannerModal({ open: true, isNew: false, banner: { ...b } })}
+                        className="px-2.5 py-1 rounded-full bg-white/10 text-[11px] font-semibold text-white hover:bg-white/20 cursor-pointer"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeleteBannerId(b.id)}
+                        className="p-1.5 rounded-full bg-red-500/15 text-red-400 hover:bg-red-500/25 cursor-pointer"
+                        aria-label="Delete banner"
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </div>
 
@@ -860,74 +893,85 @@ export const SubAdminsPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {filteredStaff.map((sub) => (
-            <div
-              key={sub.id}
-              className="rounded-xl bg-[#2E071D] border border-[#FF2D7A]/35 p-4 space-y-2.5"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <p className="text-xs font-bold text-white">{sub.name}</p>
-                    <Badge value={sub.status} tone={sub.status === 'active' ? 'green' : 'red'} />
-                  </div>
-                  <p className="text-[11px] text-[#D9C9D0]">
-                    {sub.email} •{' '}
-                    <span className="text-emerald-300 font-semibold">
-                      {sub.password ? 'Login Ready' : 'Set Password'}
-                    </span>
-                  </p>
-                  <p className="text-[10px] text-[#FFC928] font-semibold mt-0.5">
-                    Department: {sub.role} • {(sub.allowedSections ?? []).length} pages • Added {sub.createdAt}
-                  </p>
-                </div>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      adminUpsertSubAdmin({
-                        ...sub,
-                        status: sub.status === 'active' ? 'suspended' : 'active',
-                      })
-                    }
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer ${
-                      sub.status === 'active'
-                        ? 'bg-amber-400/15 text-amber-200 hover:bg-amber-400/25'
-                        : 'bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25'
-                    }`}
-                  >
-                    {sub.status === 'active' ? 'Suspend' : 'Activate'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setModal({ open: true, isNew: false, sub: { ...sub } })}
-                    className="px-2.5 py-1 rounded-lg bg-white/10 text-[11px] font-semibold text-white hover:bg-white/20 cursor-pointer"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setDeleteId(sub.id)}
-                    className="p-1.5 rounded-lg bg-red-500/15 text-red-400 hover:bg-red-500/25 cursor-pointer"
-                    aria-label="Delete staff member"
-                  >
-                    <Trash2 size={13} />
-                  </button>
-                </div>
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {sub.permissions.map((perm) => (
-                  <span
-                    key={perm}
-                    className="px-2 py-0.5 rounded-md bg-[#380923] border border-[#661238] text-[10px] text-[#E6D6DD]"
-                  >
-                    {perm}
-                  </span>
-                ))}
-              </div>
-            </div>
-          ))}
+        <div className="overflow-x-auto rounded-2xl border border-[#FF4D97]/40 bg-[#2E071D]/90">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-[#4B0B2E]/90 text-[#FFE36B] text-[11px] font-bold border-b border-[#FF4D97]/35">
+                <th className="px-3 py-2.5 uppercase">Staff</th>
+                <th className="px-3 py-2.5 uppercase">Department</th>
+                <th className="px-3 py-2.5 uppercase">Pages</th>
+                <th className="px-3 py-2.5 uppercase">Status</th>
+                <th className="px-3 py-2.5 uppercase">Added</th>
+                <th className="px-3 py-2.5 uppercase text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#FF2D7A]/20">
+              {filteredStaff.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-10 text-center text-xs text-[#D9C9D0]">
+                    No staff members added yet.
+                  </td>
+                </tr>
+              ) : (
+                filteredStaff.map((sub) => (
+                  <tr key={sub.id} className="hover:bg-[#FF1469]/10">
+                    <td className="px-3 py-2.5 whitespace-nowrap">
+                      <p className="text-xs font-bold text-white">{sub.name}</p>
+                      <p className="text-[11px] text-[#D9C9D0]">{sub.email}</p>
+                    </td>
+                    <td className="px-3 py-2.5 text-xs font-semibold text-[#FFC928] whitespace-nowrap">
+                      {sub.role}
+                    </td>
+                    <td className="px-3 py-2.5 text-xs text-[#F1DDE6] whitespace-nowrap">
+                      {(sub.allowedSections ?? []).length} pages
+                    </td>
+                    <td className="px-3 py-2.5 whitespace-nowrap">
+                      <Badge value={sub.status ?? 'active'} tone={sub.status === 'active' ? 'green' : 'red'} />
+                    </td>
+                    <td className="px-3 py-2.5 text-[11px] text-[#D9C9D0] whitespace-nowrap">
+                      {sub.createdAt}
+                    </td>
+                    <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            adminUpsertSubAdmin({
+                              ...sub,
+                              status: sub.status === 'active' ? 'suspended' : 'active',
+                              active: sub.status !== 'active',
+                            })
+                          }
+                          className={`px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer ${
+                            sub.status === 'active'
+                              ? 'bg-amber-400/15 text-amber-200'
+                              : 'bg-emerald-500/15 text-emerald-200'
+                          }`}
+                        >
+                          {sub.status === 'active' ? 'Suspend' : 'Activate'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setModal({ open: true, isNew: false, sub: { ...sub } })}
+                          className="px-2.5 py-1 rounded-full bg-white/10 text-[11px] font-semibold text-white hover:bg-white/20 cursor-pointer"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeleteId(sub.id)}
+                          className="p-1.5 rounded-full bg-red-500/15 text-red-400 hover:bg-red-500/25 cursor-pointer"
+                          aria-label="Delete staff member"
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
         </div>
       </div>
 

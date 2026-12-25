@@ -359,56 +359,68 @@ export const MediaModerationPage: React.FC = () => {
           No media items match this filter.
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          {items.map(({ creator, media }) => (
-            <div
-              key={media.id}
-              className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl overflow-hidden flex flex-col"
-            >
-              <div className="relative h-56 bg-[#0B0610]">
-                <img
-                  src={media.url}
-                  alt={media.caption || creator.name}
-                  className="w-full h-full object-cover object-top"
-                />
-                <div className="absolute top-2.5 left-2.5">
-                  <Badge
-                    value={media.locked ? `VIP (${media.requiredTier ?? 'premium'})` : 'Public'}
-                    tone={media.locked ? 'pink' : 'green'}
-                  />
-                </div>
-              </div>
-              <div className="p-3.5 flex-1 flex flex-col justify-between gap-3">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <Avatar src={creator.avatar} name={creator.name} size={26} />
-                    <span className="text-sm font-bold text-white truncate">{creator.name}</span>
-                  </div>
-                  {media.caption ? (
-                    <p className="text-xs text-slate-400 mt-1.5 line-clamp-2">{media.caption}</p>
-                  ) : null}
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => adminToggleMediaLock(creator.id, media.id)}
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-semibold bg-white/5 hover:bg-white/10 text-amber-300 border border-white/10 cursor-pointer"
-                  >
-                    {media.locked ? <Unlock size={13} /> : <Lock size={13} />}
-                    {media.locked ? 'Make Public' : 'Lock VIP'}
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Delete photo"
-                    onClick={() => setDeleting({ creatorId: creator.id, mediaId: media.id })}
-                    className="p-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 cursor-pointer"
-                  >
-                    <Trash2 size={15} />
-                  </button>
-                </div>
-              </div>
-            </div>
-          ))}
+        <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-[22px] sm:rounded-3xl p-3 sm:p-4">
+          <div className="overflow-x-auto rounded-2xl border border-[#FF4D97]/40 bg-[#2E071D]/90">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="bg-[#4B0B2E]/90 text-[#FFE36B] text-[11px] sm:text-xs font-bold border-b border-[#FF4D97]/35">
+                  <th className="px-3 py-2.5 uppercase">Media</th>
+                  <th className="px-3 py-2.5 uppercase">Creator</th>
+                  <th className="px-3 py-2.5 uppercase">Caption</th>
+                  <th className="px-3 py-2.5 uppercase">Visibility</th>
+                  <th className="px-3 py-2.5 uppercase text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#FF2D7A]/20">
+                {items.map(({ creator, media }) => (
+                  <tr key={media.id} className="hover:bg-[#FF1469]/10">
+                    <td className="px-3 py-2.5 whitespace-nowrap">
+                      <img
+                        src={media.url}
+                        alt={media.caption || creator.name}
+                        className="w-12 h-14 rounded-lg object-cover object-top border border-[#FF4D97]/40"
+                      />
+                    </td>
+                    <td className="px-3 py-2.5 whitespace-nowrap">
+                      <div className="flex items-center gap-2">
+                        <Avatar src={creator.avatar} name={creator.name} size={28} />
+                        <span className="text-xs font-bold text-white">{creator.name}</span>
+                      </div>
+                    </td>
+                    <td className="px-3 py-2.5 text-xs text-[#F1DDE6] max-w-[200px] truncate">
+                      {media.caption || '—'}
+                    </td>
+                    <td className="px-3 py-2.5 whitespace-nowrap">
+                      <Badge
+                        value={media.locked ? `VIP (${media.requiredTier ?? 'premium'})` : 'Public'}
+                        tone={media.locked ? 'pink' : 'green'}
+                      />
+                    </td>
+                    <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => adminToggleMediaLock(creator.id, media.id)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-400/15 text-amber-200 border border-amber-400/35 cursor-pointer"
+                        >
+                          {media.locked ? <Unlock size={12} /> : <Lock size={12} />}
+                          {media.locked ? 'Public' : 'Lock'}
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Delete photo"
+                          onClick={() => setDeleting({ creatorId: creator.id, mediaId: media.id })}
+                          className="p-1.5 rounded-full bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 cursor-pointer"
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
@@ -506,89 +518,85 @@ export const FemaleApprovalsPage: React.FC = () => {
           No female creator profiles match this filter.
         </div>
       ) : (
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-          {rows.map(({ creator, ver, status }) => (
-            <div
-              key={creator.id}
-              className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-5 flex flex-col justify-between gap-4"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-3.5 min-w-0">
-                  <Avatar src={creator.avatar} name={creator.name} size={52} />
-                  <div className="min-w-0">
-                    <div className="text-base font-bold text-white truncate">
-                      {creator.name}, {creator.age}
-                    </div>
-                    <div className="text-xs text-slate-400 truncate">
-                      @{creator.handle} · {creator.city || 'India'}
-                    </div>
-                  </div>
-                </div>
-                <Badge value={status} />
-              </div>
-
-              {creator.aboutMe ? (
-                <p className="text-xs text-slate-300 leading-relaxed line-clamp-2">
-                  {creator.aboutMe}
-                </p>
-              ) : null}
-
-              <div className="grid grid-cols-3 gap-2 text-center">
-                <div className="rounded-xl bg-[#0B0610] border border-white/10 p-2">
-                  <div className="text-[10px] text-slate-400">Video / min</div>
-                  <div className="text-xs font-bold text-amber-300">{creator.videoCallCoinsPerMin} coins</div>
-                </div>
-                <div className="rounded-xl bg-[#0B0610] border border-white/10 p-2">
-                  <div className="text-[10px] text-slate-400">Voice / min</div>
-                  <div className="text-xs font-bold text-amber-300">{creator.voiceCallCoinsPerMin} coins</div>
-                </div>
-                <div className="rounded-xl bg-[#0B0610] border border-white/10 p-2">
-                  <div className="text-[10px] text-slate-400">Private Room</div>
-                  <div className="text-xs font-bold text-amber-300">{creator.privateRoomCoinsPerMin} coins</div>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="inline-flex items-center gap-1 rounded-full bg-white/5 px-2.5 py-1 text-slate-300">
-                  <ShieldCheck size={13} className={ver?.idDocumentUploaded ? 'text-emerald-400' : 'text-amber-400'} />
-                  ID: {ver?.idDocumentType?.replace(/_/g, ' ') ?? 'aadhaar'}
-                </span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-white/5 px-2.5 py-1 text-slate-300">
-                  Selfie: {ver?.selfieUploaded ? 'Uploaded' : 'Pending'}
-                </span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-white/5 px-2.5 py-1 text-slate-300">
-                  Photos: {creator.photos.length}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2.5 pt-1 border-t border-white/10">
-                <button
-                  type="button"
-                  disabled={status === 'verified'}
-                  onClick={() => adminReviewFemaleProfile(creator.id, 'verified')}
-                  className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-bold border transition-colors ${
-                    status === 'verified'
-                      ? 'bg-emerald-500/10 text-emerald-300/60 border-emerald-500/20 cursor-default'
-                      : 'bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border-emerald-500/40 cursor-pointer'
-                  }`}
-                >
-                  <Check size={14} /> {status === 'verified' ? 'Approved' : 'Approve Profile'}
-                </button>
-                <button
-                  type="button"
-                  disabled={status === 'rejected'}
-                  onClick={() => adminReviewFemaleProfile(creator.id, 'rejected')}
-                  className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-bold border transition-colors ${
-                    status === 'rejected'
-                      ? 'bg-rose-500/10 text-rose-300/60 border-rose-500/20 cursor-default'
-                      : 'bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border-rose-500/40 cursor-pointer'
-                  }`}
-                >
-                  <X size={14} /> {status === 'rejected' ? 'Rejected' : 'Reject Profile'}
-                </button>
-              </div>
-            </div>
-          ))}
+        <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-[22px] sm:rounded-3xl p-3 sm:p-4">
+          <div className="overflow-x-auto rounded-2xl border border-[#FF4D97]/40 bg-[#2E071D]/90">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="bg-[#4B0B2E]/90 text-[#FFE36B] text-[11px] sm:text-xs font-bold border-b border-[#FF4D97]/35">
+                  <th className="px-3 py-2.5 uppercase">Creator</th>
+                  <th className="px-3 py-2.5 uppercase">City</th>
+                  <th className="px-3 py-2.5 uppercase">ID &amp; Selfie</th>
+                  <th className="px-3 py-2.5 uppercase">Meet Rate</th>
+                  <th className="px-3 py-2.5 uppercase">Status</th>
+                  <th className="px-3 py-2.5 uppercase text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#FF2D7A]/20">
+                {rows.map(({ creator, ver, status }) => (
+                  <tr key={creator.id} className="hover:bg-[#FF1469]/10">
+                    <td className="px-3 py-2.5 whitespace-nowrap">
+                      <div className="flex items-center gap-2.5">
+                        <Avatar src={creator.avatar} name={creator.name} size={34} />
+                        <div>
+                          <div className="text-xs sm:text-sm font-bold text-white">
+                            {creator.name}, {creator.age}
+                          </div>
+                          <div className="text-[11px] text-[#D9C9D0]">@{creator.handle}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-3 py-2.5 text-xs text-[#F1DDE6] whitespace-nowrap">
+                      {creator.city || 'India'}
+                    </td>
+                    <td className="px-3 py-2.5 text-xs text-[#F1DDE6] whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1 capitalize">
+                        <ShieldCheck
+                          size={13}
+                          className={ver?.idDocumentUploaded ? 'text-emerald-400' : 'text-amber-400'}
+                        />
+                        {ver?.idDocumentType?.replace(/_/g, ' ') ?? 'aadhaar'} •{' '}
+                        {ver?.selfieUploaded ? 'Selfie ✓' : 'Pending'}
+                      </span>
+                    </td>
+                    <td className="px-3 py-2.5 text-xs font-bold text-[#FFC928] whitespace-nowrap">
+                      {fmtInr(creator.videoSessionPriceInr)}
+                    </td>
+                    <td className="px-3 py-2.5 whitespace-nowrap">
+                      <Badge value={status} />
+                    </td>
+                    <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={status === 'verified'}
+                          onClick={() => adminReviewFemaleProfile(creator.id, 'verified')}
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border ${
+                            status === 'verified'
+                              ? 'bg-emerald-500/10 text-emerald-300/60 border-emerald-500/20 cursor-default'
+                              : 'bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border-emerald-500/40 cursor-pointer'
+                          }`}
+                        >
+                          <Check size={12} /> {status === 'verified' ? 'Approved' : 'Approve'}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={status === 'rejected'}
+                          onClick={() => adminReviewFemaleProfile(creator.id, 'rejected')}
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border ${
+                            status === 'rejected'
+                              ? 'bg-rose-500/10 text-rose-300/60 border-rose-500/20 cursor-default'
+                              : 'bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border-rose-500/40 cursor-pointer'
+                          }`}
+                        >
+                          <X size={12} /> {status === 'rejected' ? 'Rejected' : 'Reject'}
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>
@@ -697,28 +705,54 @@ export const AnnouncementsPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl divide-y divide-[#FF2D7A]/20">
-          {visible.map((n) => (
-            <div key={n.id} className="p-4 flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-sm font-bold text-white">{n.title}</span>
-                  <Badge value={n.role} tone={n.role === 'female' ? 'pink' : 'blue'} />
-                  <Badge value={n.type} tone="gold" />
-                </div>
-                <p className="text-xs text-slate-300 mt-1">{n.body}</p>
-                <p className="text-[11px] text-slate-500 mt-1">{n.timeLabel}</p>
-              </div>
-              <button
-                type="button"
-                aria-label="Delete notification"
-                onClick={() => adminDeleteNotification(n.id)}
-                className="p-2 rounded-lg text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 cursor-pointer shrink-0"
-              >
-                <Trash2 size={14} />
-              </button>
-            </div>
-          ))}
+        <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-[22px] sm:rounded-3xl p-3 sm:p-4">
+          <div className="overflow-x-auto rounded-2xl border border-[#FF4D97]/40 bg-[#2E071D]/90">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="bg-[#4B0B2E]/90 text-[#FFE36B] text-[11px] sm:text-xs font-bold border-b border-[#FF4D97]/35">
+                  <th className="px-3 py-2.5 uppercase">Title</th>
+                  <th className="px-3 py-2.5 uppercase">Message</th>
+                  <th className="px-3 py-2.5 uppercase">Target</th>
+                  <th className="px-3 py-2.5 uppercase">Type</th>
+                  <th className="px-3 py-2.5 uppercase">Time</th>
+                  <th className="px-3 py-2.5 uppercase text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#FF2D7A]/20">
+                {visible.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="py-10 text-center text-xs text-[#D9C9D0]">
+                      No notifications sent yet.
+                    </td>
+                  </tr>
+                ) : (
+                  visible.map((n) => (
+                    <tr key={n.id} className="hover:bg-[#FF1469]/10">
+                      <td className="px-3 py-2.5 text-xs font-bold text-white whitespace-nowrap">{n.title}</td>
+                      <td className="px-3 py-2.5 text-xs text-[#F1DDE6] max-w-[220px] truncate">{n.body}</td>
+                      <td className="px-3 py-2.5 whitespace-nowrap">
+                        <Badge value={n.role} tone={n.role === 'female' ? 'pink' : 'blue'} />
+                      </td>
+                      <td className="px-3 py-2.5 whitespace-nowrap">
+                        <Badge value={n.type} tone="gold" />
+                      </td>
+                      <td className="px-3 py-2.5 text-[11px] text-[#D9C9D0] whitespace-nowrap">{n.timeLabel}</td>
+                      <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                        <button
+                          type="button"
+                          aria-label="Delete notification"
+                          onClick={() => adminDeleteNotification(n.id)}
+                          className="p-1.5 rounded-full text-rose-300 bg-rose-500/15 hover:bg-rose-500/25 cursor-pointer"
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
     </div>
