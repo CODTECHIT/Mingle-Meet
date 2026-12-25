@@ -26,7 +26,6 @@ import {
   RefreshCw,
   RotateCcw,
   Shield,
-  ShieldCheck,
   Sparkles,
   UserCheck,
   Users as UsersIcon,
@@ -178,7 +177,6 @@ type SectionId =
   | 'males'
   | 'creators'
   | 'female_approvals'
-  | 'verifications'
   | 'leaderboard'
   | 'finances'
   | 'pricing'
@@ -210,7 +208,6 @@ const NAV: { group: string; items: { id: SectionId; label: string; icon: React.R
       { id: 'males', label: 'Male Customers', icon: <UsersIcon size={18} /> },
       { id: 'creators', label: 'Female Creators', icon: <Sparkles size={18} /> },
       { id: 'female_approvals', label: 'Female Profile Approvals', icon: <UserCheck size={18} /> },
-      { id: 'verifications', label: '18+ Verification', icon: <ShieldCheck size={18} /> },
       { id: 'leaderboard', label: 'Leaderboard & Funnel', icon: <Award size={18} /> },
     ],
   },
@@ -361,7 +358,13 @@ const Dashboard: React.FC<{ go: (s: SectionId) => void }> = ({ go }) => {
   const maxPlan = Math.max(1, ...Object.values(data.byPlan));
 
   const attention = [
-    { n: data.pendingKyc, text: 'verifications waiting for review', to: 'verifications' as SectionId },
+    {
+      n: state.creators.filter(
+        (c) => (state.verifications[c.userId]?.status ?? (c.verified ? 'verified' : 'pending')) === 'pending'
+      ).length,
+      text: 'female profiles waiting for approval',
+      to: 'female_approvals' as SectionId,
+    },
     { n: data.pendingPayouts.length, text: 'payout requests processing', to: 'payouts' as SectionId },
     { n: data.openReports, text: 'open safety reports', to: 'reports' as SectionId },
     { n: data.pendingBookings, text: 'booking requests to confirm', to: 'bookings' as SectionId },
@@ -797,54 +800,6 @@ const useSections = (): Partial<Record<SectionId, SectionConfig>> => {
       onDelete: (r) => app.adminDeleteCreator(r.id),
     },
 
-    verifications: {
-      title: '18+ Verification',
-      subtitle: 'Review age and ID checks. Approve genuine members, reject the rest.',
-      rows: Object.values(state.verifications).map((v) => ({ ...v, _user: userById(v.userId) })),
-      getId: (r) => r.userId,
-      search: (r) => `${r._user?.fullName ?? ''} ${r.userId} ${r.idDocumentType}`,
-      filterBy: (r) => r.status,
-      cols: [
-        {
-          label: 'User',
-          render: (r) => (
-            <PersonCell
-              avatar={r._user?.avatar}
-              name={r._user?.fullName ?? r.userId}
-              sub={r._user?.email}
-            />
-          ),
-        },
-        { label: 'Document', render: (r) => <span className="capitalize">{String(r.idDocumentType).replace(/_/g, ' ')}</span> },
-        { label: 'ID uploaded', render: (r) => <Badge value={r.idDocumentUploaded ? 'yes' : 'no'} tone={r.idDocumentUploaded ? 'green' : 'red'} /> },
-        { label: 'Selfie', render: (r) => <Badge value={r.selfieUploaded ? 'yes' : 'no'} tone={r.selfieUploaded ? 'green' : 'red'} /> },
-        { label: 'Submitted', render: (r) => fmtDate(r.submittedAt) },
-        { label: 'Status', render: (r) => <Badge value={r.status} /> },
-      ],
-      selects: {
-        status: ['pending', 'verified', 'rejected'],
-        idDocumentType: ['aadhaar', 'pan', 'passport', 'driving_license'],
-      },
-      quick: [
-        {
-          label: 'Approve',
-          tone: 'green',
-          show: (r) => r.status !== 'verified',
-          run: (r) =>
-            app.adminUpsertVerification({ ...clean(r), status: 'verified', reviewedAt: new Date().toISOString() } as never),
-        },
-        {
-          label: 'Reject',
-          tone: 'red',
-          show: (r) => r.status !== 'rejected',
-          run: (r) =>
-            app.adminUpsertVerification({ ...clean(r), status: 'rejected', reviewedAt: new Date().toISOString() } as never),
-        },
-      ],
-      onSave: (r) => app.adminUpsertVerification(clean(r) as never),
-      onDelete: (r) => app.adminDeleteVerification(r.userId),
-    },
-
     live: {
       title: 'Live Streams',
       subtitle: 'Monitor streaming rooms. End a stream or put it back live in one click.',
@@ -1181,7 +1136,6 @@ const Console: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
     female_approvals: state.creators.filter(
       (c) => (state.verifications[c.userId]?.status ?? (c.verified ? 'verified' : 'pending')) === 'pending'
     ).length,
-    verifications: Object.values(state.verifications).filter((v) => v.status === 'pending').length,
     payouts: state.payouts.filter((p) => p.status === 'processing').length,
     bookings: state.bookings.filter((b) => b.status === 'requested').length,
     support: state.supportTickets.filter((t) => t.status === 'open').length,
