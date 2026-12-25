@@ -888,7 +888,16 @@ const useSections = (): Partial<Record<SectionId, SectionConfig>> => {
       ],
       selects: {
         status: ['requested', 'confirmed', 'completed', 'cancelled'],
-        sessionType: ['Private Live', 'Video Call', 'Voice Call', 'Group Room'],
+        sessionType: [
+          'Private Live',
+          'Video Call',
+          'Voice Call',
+          'Group Room',
+          '1 Night',
+          'Dinner Date',
+          'Evening Meetup',
+          'Custom Date',
+        ],
       },
       quick: [
         { label: 'Confirm', tone: 'green', show: (r) => r.status === 'requested', run: (r) => app.adminUpsertBooking({ ...clean(r), status: 'confirmed' } as never) },

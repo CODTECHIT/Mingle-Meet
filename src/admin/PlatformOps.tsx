@@ -110,14 +110,6 @@ export const PricingAndRewardsPage: React.FC = () => {
             setPricing({ ...pricing, chatCoinsPerMsg: v }),
             'coins/msg',
           )}
-          {numField('Female Call Share', pricing.femaleCallSharePct, (v) =>
-            setPricing({ ...pricing, femaleCallSharePct: Math.min(100, v) }),
-            '%',
-          )}
-          {numField('Female Gift Share', pricing.femaleGiftSharePct, (v) =>
-            setPricing({ ...pricing, femaleGiftSharePct: Math.min(100, v) }),
-            '%',
-          )}
           {numField('Min Withdrawal Limit', pricing.minWithdrawalInr, (v) =>
             setPricing({ ...pricing, minWithdrawalInr: v }),
             'INR',

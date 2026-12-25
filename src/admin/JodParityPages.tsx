@@ -9,9 +9,7 @@ import {
   Phone,
   Search,
   Shuffle,
-  Sparkles,
   Star,
-  TrendingUp,
   Users,
   Video,
   X,
@@ -281,16 +279,27 @@ export const CallsAndChatsPage: React.FC = () => {
 };
 
 /* -------------------------------------------------------------------------- */
-/*  2. Creator Leaderboard, Featured Profiles & KYC Funnel (Jod A10, A73, A74)*/
+/*  2. Creator Leaderboard & Onboarding/KYC Funnel (Jod A73, A74)             */
 /* -------------------------------------------------------------------------- */
 
 export const LeaderboardAndFunnelPage: React.FC = () => {
-  const { state, adminUpsertCreator } = useApp();
+  const { state } = useApp();
   const [sortBy, setSortBy] = useState<'earnings' | 'rating' | 'followers'>('earnings');
 
+  const creatorEarningsMap = useMemo(() => {
+    const map: Record<string, number> = {};
+    state.creatorTransactions
+      .filter((t) => t.direction === 'credit')
+      .forEach((t) => {
+        map[t.userId] = (map[t.userId] ?? 0) + t.amountInr;
+      });
+    return map;
+  }, [state.creatorTransactions]);
+
   const funnel = useMemo(() => {
-    const totalMales = state.maleUsers.length;
-    const paidSubs = state.maleUsers.filter((u) => u.subscriptionPlan !== 'free').length;
+    const males = state.registeredUsers.filter((u) => u.role === 'male');
+    const totalMales = males.length;
+    const paidSubs = males.filter((u) => u.planTier !== 'free').length;
     const totalCreators = state.creators.length;
     const verifiedCreators = state.creators.filter(
       (c) => (state.verifications[c.userId]?.status ?? (c.verified ? 'verified' : 'pending')) === 'verified',
@@ -299,15 +308,23 @@ export const LeaderboardAndFunnelPage: React.FC = () => {
       (c) => (state.verifications[c.userId]?.status ?? (c.verified ? 'verified' : 'pending')) === 'pending',
     ).length;
     return { totalMales, paidSubs, totalCreators, verifiedCreators, pendingCreators };
-  }, [state.maleUsers, state.creators, state.verifications]);
+  }, [state.registeredUsers, state.creators, state.verifications]);
 
   const rankedCreators = useMemo(() => {
-    return [...state.creators].sort((a, b) => {
-      if (sortBy === 'rating') return b.rating - a.rating;
-      if (sortBy === 'followers') return b.followersCount - a.followersCount;
-      return b.totalEarningsInr - a.totalEarningsInr;
-    });
-  }, [state.creators, sortBy]);
+    return [...state.creators]
+      .map((c) => ({
+        ...c,
+        earnedInr:
+          (creatorEarningsMap[c.userId] ?? 0) +
+          (creatorEarningsMap[c.id] ?? 0) +
+          (state.wallets[c.userId]?.earningsInrBalance ?? 0),
+      }))
+      .sort((a, b) => {
+        if (sortBy === 'rating') return b.rating - a.rating;
+        if (sortBy === 'followers') return b.followersCount - a.followersCount;
+        return b.earnedInr - a.earnedInr;
+      });
+  }, [state.creators, state.wallets, creatorEarningsMap, sortBy]);
 
   return (
     <div className="space-y-6">
@@ -342,15 +359,15 @@ export const LeaderboardAndFunnelPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Creator Leaderboard & Featured Controls */}
+      {/* Creator Leaderboard */}
       <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Award size={18} className="text-[#FFC928]" />
             <div>
-              <h2 className="text-sm font-bold text-white">Creator Leaderboard &amp; Featured Profiles</h2>
+              <h2 className="text-sm font-bold text-white">Creator Leaderboard</h2>
               <p className="text-xs text-[#D9C9D0]">
-                Rank creators and toggle VIP Featured / Online status.
+                Top-performing verified creators ranked by earnings, rating, or followers.
               </p>
             </div>
           </div>
@@ -384,7 +401,6 @@ export const LeaderboardAndFunnelPage: React.FC = () => {
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-bold text-white truncate">{c.name}</span>
-                    {c.featured && <Badge value="Featured" tone="gold" />}
                     <Badge value={c.status} />
                   </div>
                   <p className="text-[11px] text-[#D9C9D0] flex items-center gap-2 mt-0.5">
@@ -399,20 +415,8 @@ export const LeaderboardAndFunnelPage: React.FC = () => {
 
               <div className="flex items-center gap-2.5">
                 <span className="text-sm font-extrabold text-[#FFC928] tabular-nums">
-                  {fmtInr(c.totalEarningsInr)}
+                  {fmtInr(c.earnedInr)}
                 </span>
-                <button
-                  type="button"
-                  onClick={() => adminUpsertCreator({ ...c, featured: !c.featured })}
-                  className={`px-3 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer ${
-                    c.featured
-                      ? 'mingle-btn-gold text-[#1A050E]'
-                      : 'bg-white/10 text-white hover:bg-white/20'
-                  }`}
-                >
-                  <Sparkles size={11} className="inline mr-1" />
-                  {c.featured ? 'Featured' : 'Feature'}
-                </button>
               </div>
             </div>
           ))}
@@ -438,7 +442,7 @@ export const AuditAndExportsPage: React.FC = () => {
         id: `aud-p-${p.id}`,
         group: 'finance',
         title: `Withdrawal ${p.status} — ${p.creatorName}`,
-        detail: `${fmtInr(p.amountInr)} via ${p.method}`,
+        detail: `${fmtInr(p.amountInr)} via ${p.destinationLabel}`,
         status: p.status,
         date: p.requestedAt,
       });
@@ -471,7 +475,7 @@ export const AuditAndExportsPage: React.FC = () => {
         id: `aud-v-${v.userId}`,
         group: 'users',
         title: `18+ KYC Verification — ${v.userId}`,
-        detail: v.documentType,
+        detail: v.idDocumentType,
         status: v.status,
         date: v.submittedAt,
       });
@@ -480,6 +484,8 @@ export const AuditAndExportsPage: React.FC = () => {
     return events.filter((e) => filter === 'all' || e.group === filter);
   }, [state.payouts, state.reports, state.supportTickets, state.verifications, filter]);
 
+  const maleUsers = state.registeredUsers.filter((u) => u.role === 'male');
+
   const exportItems = [
     {
       title: 'Female Creators Directory',
@@ -487,18 +493,35 @@ export const AuditAndExportsPage: React.FC = () => {
       action: () =>
         downloadCsv(
           'mingle-creators.csv',
-          ['ID', 'Name', 'Age', 'City', 'Verified', 'Status', 'Rating', 'Earnings INR'],
-          state.creators.map((c) => [c.id, c.name, c.age, c.city, c.verified, c.status, c.rating, c.totalEarningsInr]),
+          ['ID', 'Name', 'Age', 'City', 'Verified', 'Status', 'Rating', 'Wallet INR'],
+          state.creators.map((c) => [
+            c.id,
+            c.name,
+            c.age,
+            c.city,
+            c.verified,
+            c.status,
+            c.rating,
+            state.wallets[c.userId]?.earningsInrBalance ?? 0,
+          ]),
         ),
     },
     {
       title: 'Male Customers Directory',
-      count: state.maleUsers.length,
+      count: maleUsers.length,
       action: () =>
         downloadCsv(
           'mingle-males.csv',
           ['ID', 'Name', 'Email', 'City', 'Plan', 'Coins', 'Verified'],
-          state.maleUsers.map((u) => [u.id, u.name, u.email, u.city, u.subscriptionPlan, u.coinBalance, u.verified]),
+          maleUsers.map((u) => [
+            u.id,
+            u.fullName,
+            u.email,
+            u.city,
+            u.planTier,
+            state.wallets[u.id]?.coinsBalance ?? 0,
+            u.verified,
+          ]),
         ),
     },
     {
@@ -507,8 +530,8 @@ export const AuditAndExportsPage: React.FC = () => {
       action: () =>
         downloadCsv(
           'mingle-payouts.csv',
-          ['ID', 'Creator', 'Amount INR', 'Method', 'Status', 'Requested At'],
-          state.payouts.map((p) => [p.id, p.creatorName, p.amountInr, p.method, p.status, p.requestedAt]),
+          ['ID', 'Creator', 'Amount INR', 'Destination', 'Status', 'Requested At'],
+          state.payouts.map((p) => [p.id, p.creatorName, p.amountInr, p.destinationLabel, p.status, p.requestedAt]),
         ),
     },
     {
