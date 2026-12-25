@@ -243,7 +243,7 @@ const FOOTER_LABELS: Record<SectionId, string> = {
   support: 'Support & Banners',
   reports: 'Reports',
   blocks: 'Blocked Users',
-  subadmins: 'Sub-Admins & Roles',
+  subadmins: 'Staff Management',
   audit_exports: 'Audit Log & Exports',
   settings: 'Settings',
 };
@@ -287,7 +287,7 @@ const NAV: { group: string; items: { id: SectionId; label: string; icon: React.R
   {
     group: 'System',
     items: [
-      { id: 'subadmins', label: 'Sub-Admins & Roles', icon: <Shield size={18} /> },
+      { id: 'subadmins', label: 'Staff Management', icon: <Shield size={18} /> },
       { id: 'audit_exports', label: 'Audit Log & Exports', icon: <Activity size={18} /> },
       { id: 'settings', label: 'Settings', icon: <RotateCcw size={18} /> },
     ],

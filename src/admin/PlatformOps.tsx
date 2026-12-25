@@ -695,6 +695,8 @@ const ALL_PERMS = [
 
 export const SubAdminsPage: React.FC = () => {
   const { state, adminUpsertSubAdmin, adminDeleteSubAdmin } = useApp();
+  const [roleFilter, setRoleFilter] = useState<'All' | SubAdmin['role']>('All');
+  const [staffQuery, setStaffQuery] = useState('');
   const [modal, setModal] = useState<{ open: boolean; isNew: boolean; sub: SubAdmin }>({
     open: false,
     isNew: true,
@@ -723,8 +725,43 @@ export const SubAdminsPage: React.FC = () => {
     });
   };
 
+  const allStaff = state.subAdmins ?? [];
+  const activeCount = allStaff.filter((s) => s.status === 'active').length;
+  const suspendedCount = allStaff.filter((s) => s.status === 'suspended').length;
+  const departmentsCovered = new Set(allStaff.map((s) => s.role)).size;
+  const filteredStaff = allStaff.filter((s) => {
+    if (roleFilter !== 'All' && s.role !== roleFilter) return false;
+    const q = staffQuery.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      s.name.toLowerCase().includes(q) ||
+      s.email.toLowerCase().includes(q) ||
+      s.role.toLowerCase().includes(q)
+    );
+  });
+
   return (
     <div className="space-y-6">
+      {/* Staff Summary KPIs */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-4">
+          <p className="text-[11px] font-semibold text-[#F1DDE6]">Total Staff</p>
+          <p className="text-2xl font-extrabold text-white mt-0.5">{allStaff.length}</p>
+        </div>
+        <div className="mingle-panel-gold light-streak-top light-streak-bottom rounded-2xl p-4">
+          <p className="text-[11px] font-semibold text-[#FFE36B]">Active Access</p>
+          <p className="text-2xl font-extrabold text-emerald-300 mt-0.5">{activeCount}</p>
+        </div>
+        <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-4">
+          <p className="text-[11px] font-semibold text-[#F1DDE6]">Suspended</p>
+          <p className="text-2xl font-extrabold text-rose-300 mt-0.5">{suspendedCount}</p>
+        </div>
+        <div className="mingle-panel-gold light-streak-top light-streak-bottom rounded-2xl p-4">
+          <p className="text-[11px] font-semibold text-[#FFE36B]">Departments</p>
+          <p className="text-2xl font-extrabold text-[#FFC928] mt-0.5">{departmentsCovered} / 4</p>
+        </div>
+      </div>
+
       <div className={cardCls}>
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div className="flex items-center gap-2.5">
@@ -733,10 +770,10 @@ export const SubAdminsPage: React.FC = () => {
             </div>
             <div>
               <h2 className="text-sm font-bold text-white">
-                Sub-Admin Staff &amp; Role Permissions ({(state.subAdmins ?? []).length})
+                Staff Management ({filteredStaff.length})
               </h2>
               <p className="text-xs text-[#D9C9D0]">
-                Manage operations, finance, moderation, and support staff access.
+                Manage operations, finance, moderation, and support team members &amp; permissions.
               </p>
             </div>
           </div>
@@ -757,30 +794,73 @@ export const SubAdminsPage: React.FC = () => {
                 },
               })
             }
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#FF1469] to-[#E10B57] text-xs font-bold text-white cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl mingle-btn-pink text-xs font-bold text-white cursor-pointer"
           >
-            <UserPlus size={14} /> Add Sub-Admin
+            <UserPlus size={14} /> Add Staff Member
           </button>
         </div>
 
+        {/* Search & Department Filter */}
+        <div className="flex flex-col sm:flex-row gap-3 mb-4">
+          <input
+            type="text"
+            value={staffQuery}
+            onChange={(e) => setStaffQuery(e.target.value)}
+            placeholder="Search staff by name, email, or department..."
+            className={inputCls}
+          />
+          <div className="flex flex-wrap gap-1.5 shrink-0">
+            {(['All', 'Operations', 'Finance', 'Moderation', 'Support'] as const).map((r) => (
+              <button
+                key={r}
+                type="button"
+                onClick={() => setRoleFilter(r)}
+                className={`px-3 py-1.5 rounded-full text-[11px] font-bold cursor-pointer ${
+                  roleFilter === r
+                    ? 'mingle-chip-active text-white'
+                    : 'mingle-chip-idle text-[#D9C9D0]'
+                }`}
+              >
+                {r}
+              </button>
+            ))}
+          </div>
+        </div>
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {(state.subAdmins ?? []).map((sub) => (
+          {filteredStaff.map((sub) => (
             <div
               key={sub.id}
-              className="rounded-xl bg-[#0F0208] border border-[#661238] p-4 space-y-2.5"
+              className="rounded-xl bg-[#0F0208] border border-[#FF2D7A]/35 p-4 space-y-2.5"
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <p className="text-xs font-bold text-white">{sub.name}</p>
                     <Badge value={sub.status} tone={sub.status === 'active' ? 'green' : 'red'} />
                   </div>
                   <p className="text-[11px] text-[#D9C9D0]">{sub.email}</p>
                   <p className="text-[10px] text-[#FFC928] font-semibold mt-0.5">
-                    Role: {sub.role}
+                    Department: {sub.role} • Added {sub.createdAt}
                   </p>
                 </div>
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      adminUpsertSubAdmin({
+                        ...sub,
+                        status: sub.status === 'active' ? 'suspended' : 'active',
+                      })
+                    }
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer ${
+                      sub.status === 'active'
+                        ? 'bg-amber-400/15 text-amber-200 hover:bg-amber-400/25'
+                        : 'bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25'
+                    }`}
+                  >
+                    {sub.status === 'active' ? 'Suspend' : 'Activate'}
+                  </button>
                   <button
                     type="button"
                     onClick={() => setModal({ open: true, isNew: false, sub: { ...sub } })}
@@ -792,7 +872,7 @@ export const SubAdminsPage: React.FC = () => {
                     type="button"
                     onClick={() => setDeleteId(sub.id)}
                     className="p-1.5 rounded-lg bg-red-500/15 text-red-400 hover:bg-red-500/25 cursor-pointer"
-                    aria-label="Delete sub-admin"
+                    aria-label="Delete staff member"
                   >
                     <Trash2 size={13} />
                   </button>
@@ -813,13 +893,13 @@ export const SubAdminsPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Sub-Admin Modal */}
+      {/* Staff Member Modal */}
       {modal.open && (
         <div className="fixed inset-0 z-50 bg-[#1B0410]/65 backdrop-blur-md flex items-center justify-center p-4">
           <div className="w-full max-w-md rounded-3xl mingle-panel-pink light-streak-top light-streak-bottom p-5 space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-white">
-                {modal.isNew ? 'Add Sub-Admin' : 'Edit Sub-Admin'}
+                {modal.isNew ? 'Add Staff Member' : 'Edit Staff Member'}
               </h3>
               <button
                 type="button"
