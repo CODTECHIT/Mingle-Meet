@@ -27,6 +27,7 @@ import {
   RotateCcw,
   Shield,
   Sparkles,
+  Star,
   UserCheck,
   Users as UsersIcon,
   Wallet,
@@ -49,6 +50,8 @@ import {
   AuditAndExportsPage,
   CallsAndChatsPage,
   LeaderboardAndFunnelPage,
+  RatingsAndGiftsLogPage,
+  SuspendedAccountsPage,
 } from './JodParityPages';
 import {
   Avatar,
@@ -203,12 +206,14 @@ type SectionId =
   | 'creators'
   | 'female_approvals'
   | 'leaderboard'
+  | 'suspended'
   | 'finances'
   | 'pricing'
   | 'payouts'
   | 'transactions'
   | 'plans'
   | 'gifts'
+  | 'ratings_gifts'
   | 'calls_chat'
   | 'live'
   | 'group_rooms'
@@ -229,11 +234,13 @@ const FOOTER_LABELS: Record<SectionId, string> = {
   female_approvals: 'Female Profile Approvals',
   payouts: 'Withdrawals',
   leaderboard: 'Leaderboard & Funnel',
+  suspended: 'Suspended Accounts',
   finances: 'Finances & Commissions',
   pricing: 'Pricing, Coins & Rewards',
   transactions: 'Transactions',
   plans: 'Plans',
   gifts: 'Gifts',
+  ratings_gifts: 'Ratings & Gifts Log',
   calls_chat: 'Calls & Chat Log',
   live: 'Live Streams',
   group_rooms: 'Group Rooms',
@@ -253,6 +260,7 @@ const NAV: { group: string; items: { id: SectionId; label: string; icon: React.R
     group: 'Customers & Creators',
     items: [
       { id: 'leaderboard', label: 'Leaderboard & Funnel', icon: <Award size={18} /> },
+      { id: 'suspended', label: 'Suspended Accounts', icon: <Ban size={18} /> },
     ],
   },
   {
@@ -263,6 +271,7 @@ const NAV: { group: string; items: { id: SectionId; label: string; icon: React.R
       { id: 'transactions', label: 'Transactions', icon: <Receipt size={18} /> },
       { id: 'plans', label: 'Plans', icon: <Crown size={18} /> },
       { id: 'gifts', label: 'Gifts', icon: <GiftIcon size={18} /> },
+      { id: 'ratings_gifts', label: 'Ratings & Gifts Log', icon: <Star size={18} /> },
     ],
   },
   {
@@ -1551,8 +1560,10 @@ const Console: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
           {section === 'dashboard' ? <Dashboard go={go} /> : null}
           {section === 'female_approvals' ? <FemaleApprovalsPage /> : null}
           {section === 'leaderboard' ? <LeaderboardAndFunnelPage /> : null}
+          {section === 'suspended' ? <SuspendedAccountsPage /> : null}
           {section === 'finances' ? <FinancesPage /> : null}
           {section === 'pricing' ? <PricingAndRewardsPage /> : null}
+          {section === 'ratings_gifts' ? <RatingsAndGiftsLogPage /> : null}
           {section === 'calls_chat' ? <CallsAndChatsPage /> : null}
           {section === 'media' ? <MediaModerationPage /> : null}
           {section === 'announcements' ? <AnnouncementsPage /> : null}

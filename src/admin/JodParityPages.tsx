@@ -659,3 +659,263 @@ export const AuditAndExportsPage: React.FC = () => {
     </div>
   );
 };
+
+/* -------------------------------------------------------------------------- */
+/*  4. Ratings Moderation & Gift/Reward Claims Log (Jod A34, A39, A52)        */
+/* -------------------------------------------------------------------------- */
+
+export const RatingsAndGiftsLogPage: React.FC = () => {
+  const { state, adminUpsertCreator } = useApp();
+
+  const giftTxs = useMemo(() => {
+    return [...(state.creatorTransactions ?? []), ...(state.memberTransactions ?? [])]
+      .filter((t) => t.category === 'fan_gifts')
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }, [state.creatorTransactions, state.memberTransactions]);
+
+  const totalGiftValue = giftTxs.reduce((s, t) => s + t.amountInr, 0);
+
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-4">
+          <p className="text-xs font-semibold text-[#F1DDE6]">Total Gift Transfers</p>
+          <p className="text-2xl font-extrabold text-white mt-1">{giftTxs.length}</p>
+          <p className="text-[11px] text-[#FF8BB3] mt-1">{fmtInr(totalGiftValue)} total volume</p>
+        </div>
+        <div className="mingle-panel-gold light-streak-top light-streak-bottom rounded-2xl p-4">
+          <p className="text-xs font-semibold text-[#FFE36B]">Free Talk Time Balance</p>
+          <p className="text-2xl font-extrabold text-white mt-1">
+            {state.freeTalkMinutes ?? 0} mins
+          </p>
+          <p className="text-[11px] text-[#FFC928] mt-1">
+            Last Check-In: {state.lastDailyCheckIn ?? 'Not claimed yet'}
+          </p>
+        </div>
+        <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-4">
+          <p className="text-xs font-semibold text-[#F1DDE6]">Avg Creator Rating</p>
+          <p className="text-2xl font-extrabold text-[#FFE36B] mt-1">
+            {(
+              (state.creators ?? []).reduce((s, c) => s + c.rating, 0) /
+              Math.max(1, (state.creators ?? []).length)
+            ).toFixed(2)}{' '}
+            ★
+          </p>
+          <p className="text-[11px] text-[#D9C9D0] mt-1">
+            Across {(state.creators ?? []).length} creators
+          </p>
+        </div>
+      </div>
+
+      {/* Creator Ratings Moderation */}
+      <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-5 space-y-4">
+        <div>
+          <h2 className="text-sm font-bold text-white flex items-center gap-2">
+            <Star size={16} className="text-[#FFC928]" fill="#FFC928" /> Creator Ratings Moderation
+          </h2>
+          <p className="text-xs text-[#D9C9D0]">
+            Review creator star ratings submitted by members and adjust if suspicious.
+          </p>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {(state.creators ?? []).map((c) => (
+            <div
+              key={c.id}
+              className="rounded-xl bg-[#2E071D]/90 border border-[#FF2D7A]/40 p-3.5 flex items-center justify-between gap-3"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <Avatar src={c.avatar} name={c.name} size={38} />
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-white truncate">{c.name}</p>
+                  <p className="text-[11px] text-[#FFE36B]">
+                    ★ {c.rating.toFixed(1)} ({c.ratingsCount.toLocaleString()} ratings)
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() =>
+                    adminUpsertCreator({
+                      ...c,
+                      rating: Math.min(5, Number((c.rating + 0.1).toFixed(1))),
+                    })
+                  }
+                  className="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-200 text-[11px] font-bold cursor-pointer"
+                >
+                  +0.1 ★
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    adminUpsertCreator({
+                      ...c,
+                      rating: Math.max(1, Number((c.rating - 0.1).toFixed(1))),
+                    })
+                  }
+                  className="px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-200 text-[11px] font-bold cursor-pointer"
+                >
+                  -0.1 ★
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Gift Transactions Log */}
+      <div className="mingle-panel-gold light-streak-top light-streak-bottom rounded-2xl p-5 space-y-3">
+        <h2 className="text-sm font-bold text-[#FFE36B]">Gift Transactions Log ({giftTxs.length})</h2>
+        {giftTxs.length === 0 ? (
+          <p className="text-xs text-[#D9C9D0] py-6 text-center">No gift transactions recorded yet.</p>
+        ) : (
+          <div className="divide-y divide-[#FF2D7A]/20">
+            {giftTxs.slice(0, 12).map((t) => (
+              <div key={`${t.userId}-${t.id}`} className="py-2.5 flex items-center justify-between gap-3 text-xs">
+                <div className="min-w-0">
+                  <p className="font-bold text-white truncate">{t.title}</p>
+                  <p className="text-[11px] text-[#D9C9D0] truncate">
+                    {t.counterpartyName ?? t.details} • {fmtDate(t.createdAt)}
+                  </p>
+                </div>
+                <span className="font-extrabold text-[#FFC928] shrink-0">{fmtInr(t.amountInr)}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+/* -------------------------------------------------------------------------- */
+/*  5. Suspended & Restricted Accounts (Jod A11)                              */
+/* -------------------------------------------------------------------------- */
+
+export const SuspendedAccountsPage: React.FC = () => {
+  const { state, adminUpsertUser, adminUpsertCreator } = useApp();
+  const [query, setQuery] = useState('');
+
+  const creators = (state.creators ?? []).filter(
+    (c) => !query.trim() || c.name.toLowerCase().includes(query.toLowerCase()) || c.city.toLowerCase().includes(query.toLowerCase()),
+  );
+  const males = (state.registeredUsers ?? []).filter(
+    (u) =>
+      u.role === 'male' &&
+      (!query.trim() ||
+        u.fullName.toLowerCase().includes(query.toLowerCase()) ||
+        u.email.toLowerCase().includes(query.toLowerCase())),
+  );
+
+  return (
+    <div className="space-y-6">
+      <div className="mingle-panel-pink light-streak-top rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-sm font-bold text-white">Account Restrictions &amp; Suspensions</h2>
+          <p className="text-xs text-[#D9C9D0]">
+            Temporarily restrict or restore Male Customer and Female Creator accounts.
+          </p>
+        </div>
+        <div className="relative min-w-[220px] flex-1 sm:flex-initial">
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#FF6B9D]" />
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search member or creator..."
+            className="w-full rounded-xl bg-[#2E071D] border border-[#FF4D97]/50 pl-8 pr-3 py-2 text-xs text-white focus:outline-none"
+          />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        {/* Female Creators */}
+        <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-5 space-y-3">
+          <h3 className="text-sm font-bold text-white">Female Creators ({creators.length})</h3>
+          <div className="space-y-2.5">
+            {creators.map((c) => {
+              const suspended = c.status === 'offline';
+              return (
+                <div
+                  key={c.id}
+                  className="rounded-xl bg-[#2E071D]/90 border border-[#FF2D7A]/35 p-3 flex items-center justify-between gap-3"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <Avatar src={c.avatar} name={c.name} size={34} />
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-white truncate">{c.name}</p>
+                      <p className="text-[10.5px] text-[#D9C9D0]">{c.city}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <Badge value={c.status} />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        adminUpsertCreator({
+                          ...c,
+                          status: suspended ? 'online' : 'offline',
+                        })
+                      }
+                      className={`px-3 py-1 rounded-full text-[11px] font-bold cursor-pointer ${
+                        suspended
+                          ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-500/40'
+                          : 'bg-rose-500/20 text-rose-200 border border-rose-500/40'
+                      }`}
+                    >
+                      {suspended ? 'Restore' : 'Restrict'}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Male Customers */}
+        <div className="mingle-panel-gold light-streak-top light-streak-bottom rounded-2xl p-5 space-y-3">
+          <h3 className="text-sm font-bold text-[#FFE36B]">Male Customers ({males.length})</h3>
+          <div className="space-y-2.5">
+            {males.map((u) => {
+              const restricted = u.verificationStatus === 'rejected';
+              return (
+                <div
+                  key={u.id}
+                  className="rounded-xl bg-[#2E071D]/90 border border-[#FF2D7A]/35 p-3 flex items-center justify-between gap-3"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <Avatar src={u.avatar} name={u.fullName} size={34} />
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-white truncate">{u.fullName}</p>
+                      <p className="text-[10.5px] text-[#D9C9D0] truncate">{u.email}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <Badge value={u.verificationStatus} />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        adminUpsertUser({
+                          ...u,
+                          verificationStatus: restricted ? 'verified' : 'rejected',
+                          verified: restricted,
+                        })
+                      }
+                      className={`px-3 py-1 rounded-full text-[11px] font-bold cursor-pointer ${
+                        restricted
+                          ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-500/40'
+                          : 'bg-rose-500/20 text-rose-200 border border-rose-500/40'
+                      }`}
+                    >
+                      {restricted ? 'Restore' : 'Suspend'}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

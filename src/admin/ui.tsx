@@ -431,13 +431,26 @@ const PILL_TONE: Record<string, string> = {
 export const DataSection: React.FC<{ config: SectionConfig }> = ({ config }) => {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all');
+  const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<{ row: Row; isNew: boolean } | null>(null);
   const [viewing, setViewing] = useState<Row | null>(null);
   const [deleting, setDeleting] = useState<Row | null>(null);
+  const pageSize = 8;
 
   const filterValues = useMemo(() => {
     if (!config.filterBy) return [];
     return Array.from(new Set(config.rows.map((r) => config.filterBy!(r)))).filter(Boolean);
+  }, [config]);
+
+  const filterCounts = useMemo(() => {
+    const map: Record<string, number> = { all: config.rows.length };
+    if (config.filterBy) {
+      config.rows.forEach((r) => {
+        const k = config.filterBy!(r);
+        map[k] = (map[k] ?? 0) + 1;
+      });
+    }
+    return map;
   }, [config]);
 
   const visible = useMemo(() => {
@@ -447,6 +460,10 @@ export const DataSection: React.FC<{ config: SectionConfig }> = ({ config }) => 
       return !q || config.search(r).toLowerCase().includes(q);
     });
   }, [config, query, filter]);
+
+  const totalPages = Math.max(1, Math.ceil(visible.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const pagedRows = visible.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   const exportCsv = () => {
     if (visible.length === 0) return;
@@ -528,14 +545,17 @@ export const DataSection: React.FC<{ config: SectionConfig }> = ({ config }) => 
               <button
                 key={f}
                 type="button"
-                onClick={() => setFilter(f)}
-                className={`px-3.5 py-2 rounded-full text-xs font-semibold capitalize border cursor-pointer transition-all ${
+                onClick={() => {
+                  setFilter(f);
+                  setPage(1);
+                }}
+                className={`px-3.5 py-2 rounded-full text-xs font-bold capitalize border cursor-pointer transition-all ${
                   filter === f
-                    ? 'bg-gradient-to-r from-[#FF3D8B] to-[#C8004F] text-white border-pink-400 shadow-[0_0_16px_rgba(255,20,105,0.35)]'
-                    : 'bg-white/5 text-slate-300 border-white/10 hover:bg-white/10'
+                    ? 'mingle-chip-active text-white'
+                    : 'mingle-chip-idle text-[#F1DDE6] hover:border-[#FF4D97]'
                 }`}
               >
-                {f.replace(/_/g, ' ')}
+                {f.replace(/_/g, ' ')} ({filterCounts[f] ?? 0})
               </button>
             ))}
           </div>
@@ -561,7 +581,7 @@ export const DataSection: React.FC<{ config: SectionConfig }> = ({ config }) => 
               </tr>
             </thead>
             <tbody>
-              {visible.map((r) => (
+              {pagedRows.map((r) => (
                 <tr
                   key={config.getId(r)}
                   className="border-b border-white/5 last:border-0 hover:bg-[#FF1469]/[0.05] transition-colors"
@@ -580,35 +600,34 @@ export const DataSection: React.FC<{ config: SectionConfig }> = ({ config }) => 
                             key={a.label}
                             type="button"
                             onClick={() => a.run(r)}
-                            className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer whitespace-nowrap ${BTN_TONE[a.tone]}`}
+                            className={`px-2.5 py-1.5 rounded-full text-xs font-semibold border cursor-pointer whitespace-nowrap ${BTN_TONE[a.tone]}`}
                           >
                             {a.label}
                           </button>
                         ))}
                       <button
                         type="button"
-                        title="View details"
                         onClick={() => setViewing(r)}
-                        className="p-2 rounded-lg text-slate-300 bg-white/5 hover:bg-white/10 hover:text-white cursor-pointer"
+                        className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold text-white mingle-btn-pink cursor-pointer"
                       >
-                        <Eye size={15} />
+                        <Eye size={13} /> View
                       </button>
                       <button
                         type="button"
                         title="Edit"
                         onClick={() => setEditing({ row: r, isNew: false })}
-                        className="p-2 rounded-lg text-amber-200 bg-amber-400/10 hover:bg-amber-400/20 cursor-pointer"
+                        className="p-2 rounded-full text-amber-200 bg-amber-400/15 hover:bg-amber-400/25 cursor-pointer"
                       >
-                        <Pencil size={15} />
+                        <Pencil size={14} />
                       </button>
                       {config.onDelete ? (
                         <button
                           type="button"
                           title="Delete"
                           onClick={() => setDeleting(r)}
-                          className="p-2 rounded-lg text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 cursor-pointer"
+                          className="p-2 rounded-full text-rose-300 bg-rose-500/15 hover:bg-rose-500/25 cursor-pointer"
                         >
-                          <Trash2 size={15} />
+                          <Trash2 size={14} />
                         </button>
                       ) : null}
                     </div>
@@ -619,14 +638,50 @@ export const DataSection: React.FC<{ config: SectionConfig }> = ({ config }) => 
           </table>
         </div>
         {visible.length === 0 ? (
-          <div className="py-14 text-center text-sm text-slate-400">
+          <div className="py-14 text-center text-sm text-[#D9C9D0]">
             {config.emptyText ?? 'Nothing to show here yet.'}
           </div>
         ) : null}
       </div>
-      <div className="text-xs text-slate-400">
-        Showing <span className="font-semibold text-white">{visible.length}</span> of{' '}
-        <span className="font-semibold text-white">{config.rows.length}</span> records
+      <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-[#D9C9D0]">
+        <div>
+          Showing <span className="font-semibold text-white">{pagedRows.length}</span> of{' '}
+          <span className="font-semibold text-white">{visible.length}</span> matching records
+        </div>
+        {totalPages > 1 && (
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              disabled={safePage <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              className="px-3 py-1 rounded-full bg-[#2E071D] border border-[#FF4D97]/45 text-white font-bold disabled:opacity-40 cursor-pointer"
+            >
+              Prev
+            </button>
+            {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
+              <button
+                key={p}
+                type="button"
+                onClick={() => setPage(p)}
+                className={`w-7 h-7 rounded-full font-bold cursor-pointer ${
+                  p === safePage
+                    ? 'mingle-btn-pink text-white'
+                    : 'bg-[#2E071D] border border-[#FF4D97]/35 text-[#D9C9D0]'
+                }`}
+              >
+                {p}
+              </button>
+            ))}
+            <button
+              type="button"
+              disabled={safePage >= totalPages}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              className="px-3 py-1 rounded-full bg-[#2E071D] border border-[#FF4D97]/45 text-white font-bold disabled:opacity-40 cursor-pointer"
+            >
+              Next
+            </button>
+          </div>
+        )}
       </div>
 
       {viewing ? (
