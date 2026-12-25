@@ -192,21 +192,23 @@ export const ChatDetailScreen: React.FC = () => {
         >
           <Video size={16} />
         </button>
-        <button
-          type="button"
-          aria-label="Report or Block"
-          onClick={() =>
-            openReportBlock({
-              userId: conv.participantId,
-              name: conv.participantName,
-              avatar: conv.participantAvatar,
-              context: 'chat',
-            })
-          }
-          className="w-8 h-8 rounded-full flex items-center justify-center text-[#D9C9D0] cursor-pointer"
-        >
-          <MoreVertical size={17} />
-        </button>
+        {state.currentUser?.role === 'female' && (
+          <button
+            type="button"
+            aria-label="Safety Actions"
+            onClick={() =>
+              openReportBlock({
+                userId: conv.participantId,
+                name: conv.participantName,
+                avatar: conv.participantAvatar,
+                context: 'chat',
+              })
+            }
+            className="w-8 h-8 rounded-full flex items-center justify-center text-[#D9C9D0] hover:text-white cursor-pointer"
+          >
+            <MoreVertical size={17} />
+          </button>
+        )}
       </div>
 
       {/* Messages Thread */}

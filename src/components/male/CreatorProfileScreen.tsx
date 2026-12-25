@@ -67,23 +67,16 @@ export const CreatorProfileScreen: React.FC = () => {
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[#0A0206] via-[#0A0206]/25 to-black/30" />
 
-        {/* Top Left Status & Top Right Report/Block Menu */}
+        {/* Top Left Status & Top Right Share Menu */}
         <div className="absolute top-3 left-3 right-3 flex items-center justify-between">
           <StatusBadge status={creator.status} />
           <button
             type="button"
-            aria-label="Report or Block"
-            onClick={() =>
-              openReportBlock({
-                userId: creator.id,
-                name: creator.name,
-                avatar: creator.avatar,
-                context: 'profile',
-              })
-            }
+            aria-label="Share creator profile"
+            onClick={() => showToast(`Shared ${creator.name}'s profile link!`, 'pink')}
             className="w-9 h-9 rounded-full bg-black/55 border border-white/30 flex items-center justify-center text-white cursor-pointer"
           >
-            <MoreVertical size={18} />
+            <Share2 size={16} />
           </button>
         </div>
 

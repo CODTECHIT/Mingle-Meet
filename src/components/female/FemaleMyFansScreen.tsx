@@ -14,6 +14,7 @@ import {
   HeartHandshake,
   Info,
   MapPin,
+  MoreVertical,
   Settings,
   UserPlus,
   Users,
@@ -43,6 +44,7 @@ export const FemaleMyFansScreen: React.FC = () => {
     activateFanRoom,
     updateAvailability,
     respondToBooking,
+    openReportBlock,
     startCall,
   } = useApp();
 
@@ -500,6 +502,21 @@ export const FemaleMyFansScreen: React.FC = () => {
                         ★ Verified
                       </span>
                     )}
+                    <button
+                      type="button"
+                      aria-label={`Safety actions for ${bk.memberName}`}
+                      onClick={() =>
+                        openReportBlock({
+                          userId: bk.memberId,
+                          name: bk.memberName,
+                          avatar: bk.memberAvatar,
+                          context: 'profile',
+                        })
+                      }
+                      className="p-1 rounded-full text-[#D9C9D0] hover:text-white cursor-pointer"
+                    >
+                      <MoreVertical size={13} />
+                    </button>
                   </div>
                   <p className="text-[11px] text-[#FFE36B] font-medium">Meet Up Request</p>
                   <p className="text-[10px] text-[#D9C9D0] flex items-center gap-1.5 mt-0.5 truncate">

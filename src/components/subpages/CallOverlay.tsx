@@ -88,20 +88,22 @@ export const CallOverlay: React.FC = () => {
             {activeCall.coinsPerMin > 0 ? `${activeCall.coinsPerMin} coins/min` : 'Subscription Included ✓'}
           </span>
 
-          <button
-            type="button"
-            onClick={() =>
-              openReportBlock({
-                userId: partnerUserId,
-                name: activeCall.partnerName,
-                avatar: activeCall.partnerAvatar,
-                context: 'call',
-              })
-            }
-            className="inline-flex items-center gap-1 rounded-full bg-[#3A0C12]/90 border border-[#E5383B]/75 px-3 py-1 text-xs font-semibold text-[#FF9CA0] cursor-pointer"
-          >
-            <ShieldAlert size={13} /> Report / Block
-          </button>
+          {state.currentUser?.role === 'female' && (
+            <button
+              type="button"
+              onClick={() =>
+                openReportBlock({
+                  userId: partnerUserId,
+                  name: activeCall.partnerName,
+                  avatar: activeCall.partnerAvatar,
+                  context: 'call',
+                })
+              }
+              className="inline-flex items-center gap-1 rounded-full bg-[#3A0C12]/90 border border-[#E5383B]/75 px-3 py-1 text-xs font-semibold text-[#FF9CA0] cursor-pointer"
+            >
+              <ShieldAlert size={13} /> Report / Block
+            </button>
+          )}
         </div>
 
         {/* Center Identity / Status */}

@@ -330,23 +330,7 @@ export const MaleChatsScreen: React.FC = () => {
               }}
               className="w-full py-2.5 px-3 rounded-xl bg-white/5 hover:bg-white/10 text-left text-xs font-semibold text-white flex items-center gap-2.5 cursor-pointer"
             >
-              <Video size={15} className="text-[#FF4D97]" /> Video Call (60 coins/min)
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                const c = rowMenuConv;
-                setRowMenuConv(null);
-                openReportBlock({
-                  userId: c.participantId,
-                  name: c.participantName,
-                  avatar: c.participantAvatar,
-                  context: 'chat',
-                });
-              }}
-              className="w-full py-2.5 px-3 rounded-xl bg-[#3A0C12] border border-[#E5383B]/60 text-left text-xs font-semibold text-[#FF9CA0] flex items-center gap-2.5 cursor-pointer"
-            >
-              <Ban size={15} /> Report or Block User
+              <Video size={15} className="text-[#FF4D97]" /> Video Call
             </button>
           </div>
         </div>
