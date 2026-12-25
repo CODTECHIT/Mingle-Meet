@@ -17,9 +17,10 @@ export const RandomConnectScreen: React.FC = () => {
     visibleCreators,
     openChatWithCreator,
     startCall,
-    openReportBlock,
     showToast,
   } = useApp();
+
+  const rcCfg = state.randomConnectConfig ?? { enabled: true, allowText: true, allowAudio: true, allowVideo: true };
 
   const [mode, setMode] = useState<'text' | 'audio' | 'video'>('video');
   const [matchIdx, setMatchIdx] = useState(0);
@@ -46,6 +47,18 @@ export const RandomConnectScreen: React.FC = () => {
   };
 
   const connectNow = () => {
+    if (!rcCfg.enabled) {
+      showToast('Random Connect is currently paused by Admin.', 'gold');
+      return;
+    }
+    if (
+      (mode === 'text' && !rcCfg.allowText) ||
+      (mode === 'audio' && !rcCfg.allowAudio) ||
+      (mode === 'video' && !rcCfg.allowVideo)
+    ) {
+      showToast(`${mode.toUpperCase()} Random Connect is currently disabled by Admin.`, 'gold');
+      return;
+    }
     if (!matched) return;
     if (mode === 'text') {
       openChatWithCreator(matched);
@@ -118,21 +131,6 @@ export const RandomConnectScreen: React.FC = () => {
             />
             <div className="absolute top-3 left-3 right-3 flex items-center justify-between">
               <StatusBadge status={matched.status} />
-              <button
-                type="button"
-                aria-label="Report user"
-                onClick={() =>
-                  openReportBlock({
-                    userId: matched.id,
-                    name: matched.name,
-                    avatar: matched.avatar,
-                    context: 'call',
-                  })
-                }
-                className="w-8 h-8 rounded-full bg-black/60 border border-white/20 flex items-center justify-center text-[#FF8A8E] cursor-pointer"
-              >
-                <Flag size={14} />
-              </button>
             </div>
             {searching && (
               <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/50">

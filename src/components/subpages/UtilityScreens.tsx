@@ -606,12 +606,12 @@ export const HelpSupportScreen: React.FC = () => {
 };
 
 export const LegalDocScreen: React.FC = () => {
-  const { legalDocType } = useApp();
-  const copy: Record<typeof legalDocType, { title: string; points: string[] }> = {
+  const { state, legalDocType } = useApp();
+  const fallback: Record<typeof legalDocType, { title: string; points: string[] }> = {
     about: {
       title: 'About Mingle',
       points: [
-        'Mingle (Meet • Talk • Connect) is an 18+ online social community for live streaming, private chat, voice calls, video calls, and creator gifting.',
+        'Mingle (Meet • Talk • Connect) is an 18+ social community for live streaming, private chat, voice calls, video calls, and creator gifting.',
         'All members and creators complete 18+ age & identity verification prior to calling, streaming, or withdrawing earnings.',
       ],
     },
@@ -619,28 +619,26 @@ export const LegalDocScreen: React.FC = () => {
       title: 'Terms & Conditions',
       points: [
         'Users must be 18 years or older with valid identity verification.',
-        'All interactions on Mingle are 100% online. Arranging in-person meetups, escorting, or off-platform payments is strictly prohibited.',
-        'Virtual coins and subscriptions follow platform digital billing rules and are calculated server-side in production.',
+        'Access to creator calls, chats, and live streams is governed by active subscription plans and platform rules.',
       ],
     },
     privacy: {
       title: 'Privacy Policy',
       points: [
-        'Exact GPS coordinates are never exposed to other users. City or approximate distance is displayed only if you explicitly opt in.',
+        'Exact GPS coordinates are never exposed to other users. Approximate distance is displayed only when enabled.',
         'Identity verification documents are encrypted and used solely for 18+ age and safety verification.',
       ],
     },
     guidelines: {
       title: '18+ Community Guidelines',
       points: [
-        'Zero tolerance for sexually explicit content, nudity, harassment, or underage accounts.',
-        'Every profile, chat, active call, and live room includes instant Report and Block controls.',
-        'All uploads and live broadcasts are subject to automated and human moderation.',
+        'Zero tolerance for harassment, underage accounts, or non-consensual behavior.',
+        'Female creators have instant Report and Block controls across chats, calls, and meet-up requests.',
       ],
     },
   };
 
-  const doc = copy[legalDocType];
+  const doc = state.legalDocs?.[legalDocType] ?? fallback[legalDocType];
   return (
     <div className="px-4 pt-4 pb-6 space-y-3">
       <h1 className="text-xl font-bold italic gold-text-gradient">{doc.title}</h1>

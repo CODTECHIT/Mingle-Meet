@@ -10,9 +10,11 @@ import {
   Crown,
   Eye,
   EyeOff,
+  FileText,
   Flag,
   Gift as GiftIcon,
   Headphones,
+  HeartHandshake,
   Image as ImageIcon,
   LayoutDashboard,
   Lock,
@@ -50,6 +52,8 @@ import {
   AuditAndExportsPage,
   CallsAndChatsPage,
   LeaderboardAndFunnelPage,
+  LegalCmsPage,
+  MeetupsOpsPage,
   RatingsAndGiftsLogPage,
   SuspendedAccountsPage,
 } from './JodParityPages';
@@ -269,9 +273,11 @@ type SectionId =
   | 'live'
   | 'group_rooms'
   | 'bookings'
+  | 'meetups_ops'
   | 'media'
   | 'announcements'
   | 'support'
+  | 'legal_cms'
   | 'reports'
   | 'blocks'
   | 'subadmins'
@@ -296,9 +302,11 @@ const FOOTER_LABELS: Record<SectionId, string> = {
   live: 'Live Streams',
   group_rooms: 'Group Rooms',
   bookings: 'Bookings',
+  meetups_ops: 'Meet-Up Profiles',
   media: 'Media & Posts',
   announcements: 'Announcements',
   support: 'Support & Banners',
+  legal_cms: 'Legal & Policy Pages',
   reports: 'Reports',
   blocks: 'Blocked Users',
   subadmins: 'Staff Management',
@@ -332,6 +340,7 @@ const NAV: { group: string; items: { id: SectionId; label: string; icon: React.R
       { id: 'live', label: 'Live Streams', icon: <Radio size={18} /> },
       { id: 'group_rooms', label: 'Group Rooms', icon: <MessageSquare size={18} /> },
       { id: 'bookings', label: 'Bookings', icon: <CalendarCheck size={18} /> },
+      { id: 'meetups_ops', label: 'Meet-Up Profiles', icon: <HeartHandshake size={18} /> },
       { id: 'media', label: 'Media & Posts', icon: <ImageIcon size={18} /> },
     ],
   },
@@ -340,6 +349,7 @@ const NAV: { group: string; items: { id: SectionId; label: string; icon: React.R
     items: [
       { id: 'announcements', label: 'Announcements', icon: <Bell size={18} /> },
       { id: 'support', label: 'Support & Banners', icon: <Headphones size={18} /> },
+      { id: 'legal_cms', label: 'Legal & Policy Pages', icon: <FileText size={18} /> },
       { id: 'reports', label: 'Reports', icon: <Flag size={18} /> },
       { id: 'blocks', label: 'Blocked Users', icon: <Ban size={18} /> },
     ],
@@ -1640,9 +1650,11 @@ const Console: React.FC<{ session: AdminSession; onLogout: () => void }> = ({ se
           {section === 'pricing' ? <PricingAndRewardsPage /> : null}
           {section === 'ratings_gifts' ? <RatingsAndGiftsLogPage /> : null}
           {section === 'calls_chat' ? <CallsAndChatsPage /> : null}
+          {section === 'meetups_ops' ? <MeetupsOpsPage /> : null}
           {section === 'media' ? <MediaModerationPage /> : null}
           {section === 'announcements' ? <AnnouncementsPage /> : null}
           {section === 'support' ? <SupportAndBannersPage /> : null}
+          {section === 'legal_cms' ? <LegalCmsPage /> : null}
           {section === 'subadmins' ? <SubAdminsPage /> : null}
           {section === 'audit_exports' ? <AuditAndExportsPage /> : null}
           {section === 'settings' ? <SettingsPage /> : null}

@@ -94,6 +94,8 @@ export interface PersistedAppState {
   subAdmins: SubAdmin[];
   lastDailyCheckIn: string | null;
   freeTalkMinutes: number;
+  legalDocs?: Record<'about' | 'terms' | 'privacy' | 'guidelines', { title: string; points: string[] }>;
+  randomConnectConfig?: { enabled: boolean; allowText: boolean; allowAudio: boolean; allowVideo: boolean };
 }
 
 export const DEFAULT_COMMISSION_RATES: CommissionRates = {
@@ -973,6 +975,37 @@ export function buildInitialState(): PersistedAppState {
     ],
     lastDailyCheckIn: null,
     freeTalkMinutes: 5,
+    legalDocs: {
+      about: {
+        title: 'About Mingle',
+        points: [
+          'Mingle (Meet • Talk • Connect) is an 18+ social community for live streaming, private chat, voice calls, video calls, and creator gifting.',
+          'All members and creators complete 18+ age & identity verification prior to calling, streaming, or withdrawing earnings.',
+        ],
+      },
+      terms: {
+        title: 'Terms & Conditions',
+        points: [
+          'Users must be 18 years or older with valid identity verification.',
+          'Access to creator calls, chats, and live streams is governed by active subscription plans and platform rules.',
+        ],
+      },
+      privacy: {
+        title: 'Privacy Policy',
+        points: [
+          'Exact GPS coordinates are never exposed to other users. Approximate distance is displayed only when enabled.',
+          'Identity verification documents are encrypted and used solely for 18+ age and safety verification.',
+        ],
+      },
+      guidelines: {
+        title: '18+ Community Guidelines',
+        points: [
+          'Zero tolerance for harassment, underage accounts, or non-consensual behavior.',
+          'Female creators have instant Report and Block controls across chats, calls, and meet-up requests.',
+        ],
+      },
+    },
+    randomConnectConfig: { enabled: true, allowText: true, allowAudio: true, allowVideo: true },
     maleConversations: mapConversations(activitySeed.maleConversations),
     femaleConversations: mapConversations(activitySeed.femaleConversations),
     creatorTransactions: activitySeed.creatorTransactions as Transaction[],
@@ -1093,6 +1126,8 @@ export const MingleRepository = {
         subAdmins: parsed.subAdmins?.length ? parsed.subAdmins : fallback.subAdmins,
         lastDailyCheckIn: parsed.lastDailyCheckIn ?? null,
         freeTalkMinutes: parsed.freeTalkMinutes ?? fallback.freeTalkMinutes,
+        legalDocs: parsed.legalDocs ?? fallback.legalDocs,
+        randomConnectConfig: parsed.randomConnectConfig ?? fallback.randomConnectConfig,
       };
     } catch {
       return buildInitialState();

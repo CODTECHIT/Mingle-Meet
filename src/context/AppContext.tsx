@@ -197,6 +197,8 @@ interface AppContextValue {
   adminDeleteBanner: (bannerId: string) => void;
   adminUpsertSubAdmin: (sub: SubAdmin, isNew?: boolean) => void;
   adminDeleteSubAdmin: (subId: string) => void;
+  adminUpdateLegalDocs: (docs: NonNullable<PersistedAppState['legalDocs']>) => void;
+  adminUpdateRandomConnectConfig: (cfg: NonNullable<PersistedAppState['randomConnectConfig']>) => void;
   resetDemoData: () => void;
 }
 
@@ -2268,6 +2270,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         adminDeleteBanner,
         adminUpsertSubAdmin,
         adminDeleteSubAdmin,
+        adminUpdateLegalDocs: (docs) => {
+          setState((prev) => ({ ...prev, legalDocs: docs }));
+          showToast('Legal & policy document updated!', 'green');
+        },
+        adminUpdateRandomConnectConfig: (cfg) => {
+          setState((prev) => ({ ...prev, randomConnectConfig: cfg }));
+          showToast('Random Connect settings saved!', 'green');
+        },
         resetDemoData,
       }}
     >

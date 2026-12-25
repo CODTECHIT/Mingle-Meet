@@ -35,10 +35,11 @@ function downloadCsv(filename: string, headers: string[], rows: (string | number
 /* -------------------------------------------------------------------------- */
 
 export const CallsAndChatsPage: React.FC = () => {
-  const { state } = useApp();
+  const { state, adminUpdateRandomConnectConfig } = useApp();
   const [callFilter, setCallFilter] = useState<'all' | 'voice' | 'video'>('all');
   const [query, setQuery] = useState('');
   const [openChat, setOpenChat] = useState<ChatThread | null>(null);
+  const rcCfg = state.randomConnectConfig ?? { enabled: true, allowText: true, allowAudio: true, allowVideo: true };
 
   const filteredCalls = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -81,6 +82,46 @@ export const CallsAndChatsPage: React.FC = () => {
           </p>
           <p className="text-lg font-extrabold text-[#FFE36B] mt-1">Subscription Plans</p>
           <p className="text-[11px] text-[#D9C9D0] mt-0.5">0 coins/min for calls, chats &amp; live</p>
+        </div>
+      </div>
+
+      {/* Random Connect Controls */}
+      <div className="mingle-panel-gold light-streak-top light-streak-bottom rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-xs font-bold text-[#FFE36B] flex items-center gap-1.5">
+            <Shuffle size={14} className="text-[#FF4F93]" /> Random Connect Controls
+          </p>
+          <p className="text-[11px] text-[#D9C9D0]">
+            Enable or restrict Text, Audio, and Video random matching in the Male App.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {(
+            [
+              { key: 'enabled', label: 'Random Connect' },
+              { key: 'allowText', label: 'Text' },
+              { key: 'allowAudio', label: 'Audio' },
+              { key: 'allowVideo', label: 'Video' },
+            ] as const
+          ).map((item) => {
+            const on = rcCfg[item.key];
+            return (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() =>
+                  adminUpdateRandomConnectConfig({ ...rcCfg, [item.key]: !on })
+                }
+                className={`px-3 py-1.5 rounded-full text-[11px] font-bold border cursor-pointer transition ${
+                  on
+                    ? 'bg-emerald-500/20 text-emerald-200 border-emerald-500/45'
+                    : 'bg-[#2E071D] text-[#D9C9D0] border-[#FF2D7A]/40'
+                }`}
+              >
+                {item.label}: {on ? 'ON' : 'OFF'}
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -918,6 +959,216 @@ export const SuspendedAccountsPage: React.FC = () => {
                 </div>
               );
             })}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* -------------------------------------------------------------------------- */
+/*  6. Meet-Up Profiles & Availability Oversight                              */
+/* -------------------------------------------------------------------------- */
+
+export const MeetupsOpsPage: React.FC = () => {
+  const { state, adminUpsertCreator } = useApp();
+  const [priceDrafts, setPriceDrafts] = useState<Record<string, number>>({});
+  const creators = state.creators ?? [];
+
+  const activeCount = creators.filter((c) => c.fanRoomActivated).length;
+  const totalMeetBookings = (state.bookings ?? []).length;
+
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+        <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-4">
+          <p className="text-xs font-semibold text-[#F1DDE6]">Activated Meet-Up Profiles</p>
+          <p className="text-2xl font-extrabold text-white mt-1">
+            {activeCount} / {creators.length}
+          </p>
+        </div>
+        <div className="mingle-panel-gold light-streak-top light-streak-bottom rounded-2xl p-4">
+          <p className="text-xs font-semibold text-[#FFE36B]">Total Meet-Up Bookings</p>
+          <p className="text-2xl font-extrabold text-white mt-1">{totalMeetBookings}</p>
+        </div>
+        <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-4 col-span-2 sm:col-span-1">
+          <p className="text-xs font-semibold text-[#F1DDE6]">Avg Meet-Up Rate</p>
+          <p className="text-2xl font-extrabold text-[#FFC928] mt-1">
+            {fmtInr(
+              creators.reduce((s, c) => s + c.videoSessionPriceInr, 0) /
+                Math.max(1, creators.length),
+            )}
+          </p>
+        </div>
+      </div>
+
+      <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-[22px] sm:rounded-3xl p-3.5 sm:p-5 space-y-3">
+        <div>
+          <h2 className="text-sm font-bold text-white">Creator Meet-Up Profiles &amp; Rates</h2>
+          <p className="text-xs text-[#D9C9D0]">
+            Toggle Meet-Up activation and manage per-meet pricing shown in Private Space.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {creators.map((c) => {
+            const draftPrice = priceDrafts[c.id] ?? c.videoSessionPriceInr;
+            return (
+              <div
+                key={c.id}
+                className="rounded-2xl bg-[#2E071D]/90 border border-[#FF4D97]/40 p-4 space-y-3"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <Avatar src={c.avatar} name={c.name} size={38} />
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-white truncate">{c.name}</p>
+                      <p className="text-[11px] text-[#D9C9D0]">{c.city}</p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      adminUpsertCreator({ ...c, fanRoomActivated: !c.fanRoomActivated })
+                    }
+                    className={`px-3 py-1 rounded-full text-[11px] font-bold cursor-pointer ${
+                      c.fanRoomActivated
+                        ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-500/45'
+                        : 'bg-rose-500/20 text-rose-200 border border-rose-500/45'
+                    }`}
+                  >
+                    {c.fanRoomActivated ? 'Meet-Ups Active' : 'Meet-Ups Paused'}
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <input
+                    type="number"
+                    min={500}
+                    step={500}
+                    value={draftPrice}
+                    onChange={(e) =>
+                      setPriceDrafts({
+                        ...priceDrafts,
+                        [c.id]: Math.max(500, Number(e.target.value) || 0),
+                      })
+                    }
+                    className="w-28 rounded-xl bg-[#380923] border border-[#FF4D97]/50 px-3 py-1.5 text-xs font-bold text-white focus:outline-none"
+                  />
+                  <span className="text-[11px] text-[#FFC928] font-semibold">INR / Meet</span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      adminUpsertCreator({ ...c, videoSessionPriceInr: draftPrice })
+                    }
+                    className="ml-auto px-3 py-1.5 rounded-full mingle-btn-gold text-[11px] font-extrabold text-[#380923] cursor-pointer"
+                  >
+                    Save Rate
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* -------------------------------------------------------------------------- */
+/*  7. Legal & Policy Pages CMS                                               */
+/* -------------------------------------------------------------------------- */
+
+export const LegalCmsPage: React.FC = () => {
+  const { state, adminUpdateLegalDocs } = useApp();
+  const [activeDoc, setActiveDoc] = useState<'about' | 'terms' | 'privacy' | 'guidelines'>('about');
+
+  const defaults = state.legalDocs ?? {
+    about: { title: 'About Mingle', points: ['Mingle (Meet • Talk • Connect) 18+ community.'] },
+    terms: { title: 'Terms & Conditions', points: ['Users must be 18 years or older.'] },
+    privacy: { title: 'Privacy Policy', points: ['Identity verification documents are encrypted.'] },
+    guidelines: { title: '18+ Community Guidelines', points: ['Zero tolerance for harassment.'] },
+  };
+
+  const [draft, setDraft] = useState(defaults);
+  const current = draft[activeDoc];
+
+  return (
+    <div className="space-y-5">
+      <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-bold text-white">Legal &amp; Safety Policy Pages</h2>
+            <p className="text-xs text-[#D9C9D0]">
+              Edit About Mingle, Terms, Privacy Policy, and Community Guidelines shown in the app.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => adminUpdateLegalDocs(draft)}
+            className="px-4 py-2 rounded-full mingle-btn-pink text-xs font-bold text-white cursor-pointer"
+          >
+            Save All Policies
+          </button>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          {(
+            [
+              { id: 'about', label: 'About Mingle' },
+              { id: 'terms', label: 'Terms & Conditions' },
+              { id: 'privacy', label: 'Privacy Policy' },
+              { id: 'guidelines', label: '18+ Guidelines' },
+            ] as const
+          ).map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setActiveDoc(t.id)}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-bold cursor-pointer ${
+                activeDoc === t.id ? 'mingle-chip-active text-white' : 'mingle-chip-idle text-[#D9C9D0]'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="space-y-3">
+          <div>
+            <label className="block text-[11px] font-semibold text-[#FFE36B] mb-1">
+              Document Title
+            </label>
+            <input
+              type="text"
+              value={current.title}
+              onChange={(e) =>
+                setDraft({
+                  ...draft,
+                  [activeDoc]: { ...current, title: e.target.value },
+                })
+              }
+              className="w-full rounded-xl bg-[#2E071D] border border-[#FF4D97]/50 px-3 py-2 text-xs text-white focus:outline-none"
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] font-semibold text-[#FFE36B] mb-1">
+              Policy Bullet Points (one paragraph per line)
+            </label>
+            <textarea
+              rows={6}
+              value={current.points.join('\n')}
+              onChange={(e) =>
+                setDraft({
+                  ...draft,
+                  [activeDoc]: {
+                    ...current,
+                    points: e.target.value.split('\n'),
+                  },
+                })
+              }
+              className="w-full rounded-xl bg-[#2E071D] border border-[#FF4D97]/50 p-3 text-xs text-white focus:outline-none"
+            />
           </div>
         </div>
       </div>
