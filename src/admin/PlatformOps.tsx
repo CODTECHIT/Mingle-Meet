@@ -324,18 +324,16 @@ export const PricingAndRewardsPage: React.FC = () => {
         </div>
       )}
 
-      <ConfirmDialog
-        open={!!deletePackId}
-        title="Delete Coin Package"
-        message="Remove this recharge package from the member wallet?"
-        confirmLabel="Delete"
-        danger
-        onCancel={() => setDeletePackId(null)}
-        onConfirm={() => {
-          if (deletePackId) adminDeleteCoinPack(deletePackId);
-          setDeletePackId(null);
-        }}
-      />
+      {deletePackId && (
+        <ConfirmDialog
+          message="Remove this recharge package from the member wallet?"
+          onClose={() => setDeletePackId(null)}
+          onConfirm={() => {
+            adminDeleteCoinPack(deletePackId);
+            setDeletePackId(null);
+          }}
+        />
+      )}
     </div>
   );
 };
@@ -673,18 +671,16 @@ export const SupportAndBannersPage: React.FC = () => {
         </div>
       )}
 
-      <ConfirmDialog
-        open={!!deleteBannerId}
-        title="Delete Banner"
-        message="Remove this banner from the Member Home carousel?"
-        confirmLabel="Delete"
-        danger
-        onCancel={() => setDeleteBannerId(null)}
-        onConfirm={() => {
-          if (deleteBannerId) adminDeleteBanner(deleteBannerId);
-          setDeleteBannerId(null);
-        }}
-      />
+      {deleteBannerId && (
+        <ConfirmDialog
+          message="Remove this banner from the Member Home carousel?"
+          onClose={() => setDeleteBannerId(null)}
+          onConfirm={() => {
+            adminDeleteBanner(deleteBannerId);
+            setDeleteBannerId(null);
+          }}
+        />
+      )}
     </div>
   );
 };
@@ -737,7 +733,7 @@ export const SubAdminsPage: React.FC = () => {
             </div>
             <div>
               <h2 className="text-sm font-bold text-white">
-                Sub-Admin Staff &amp; Role Permissions ({state.subAdmins.length})
+                Sub-Admin Staff &amp; Role Permissions ({(state.subAdmins ?? []).length})
               </h2>
               <p className="text-xs text-[#D9C9D0]">
                 Manage operations, finance, moderation, and support staff access.
@@ -768,7 +764,7 @@ export const SubAdminsPage: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {state.subAdmins.map((sub) => (
+          {(state.subAdmins ?? []).map((sub) => (
             <div
               key={sub.id}
               className="rounded-xl bg-[#0F0208] border border-[#661238] p-4 space-y-2.5"
@@ -932,18 +928,16 @@ export const SubAdminsPage: React.FC = () => {
         </div>
       )}
 
-      <ConfirmDialog
-        open={!!deleteId}
-        title="Remove Sub-Admin"
-        message="Revoke this staff member's admin console access?"
-        confirmLabel="Remove"
-        danger
-        onCancel={() => setDeleteId(null)}
-        onConfirm={() => {
-          if (deleteId) adminDeleteSubAdmin(deleteId);
-          setDeleteId(null);
-        }}
-      />
+      {deleteId && (
+        <ConfirmDialog
+          message="Revoke this staff member's admin console access?"
+          onClose={() => setDeleteId(null)}
+          onConfirm={() => {
+            adminDeleteSubAdmin(deleteId);
+            setDeleteId(null);
+          }}
+        />
+      )}
     </div>
   );
 };
