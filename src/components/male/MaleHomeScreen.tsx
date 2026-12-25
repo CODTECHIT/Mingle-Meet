@@ -378,7 +378,7 @@ export const MaleHomeScreen: React.FC = () => {
 
       {/* Filter Bottom Sheet */}
       {filterSheetOpen && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#1B0410]/65 backdrop-blur-md">
           <div className="w-full max-w-[430px] mingle-panel-pink rounded-t-3xl p-5">
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-base font-bold text-white">Filter Creators</h3>

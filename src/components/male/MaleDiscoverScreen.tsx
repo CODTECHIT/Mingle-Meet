@@ -240,7 +240,7 @@ export const MaleDiscoverScreen: React.FC = () => {
 
       {/* Discover Filter & Sort Sheet */}
       {filterSheetOpen && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-3">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#1B0410]/65 backdrop-blur-md p-3">
           <div className="w-full max-w-[410px] mingle-panel-pink rounded-3xl p-5 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-white">Filter &amp; Sort Creators</h3>

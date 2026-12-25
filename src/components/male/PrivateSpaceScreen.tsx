@@ -100,8 +100,14 @@ export const PrivateSpaceScreen: React.FC = () => {
     },
   ];
 
-  const cardDistances = ['0.8 km away', '1.2 km away', '2.1 km away', '3.4 km away', '4.1 km away', '6.3 km away'];
-  const cardBasePrices = [14999, 16999, 12999, 15999, 17999, 13999];
+  const calcDistanceKm = (creatorId: string, maxKm: number) => {
+    let hash = 0;
+    for (let i = 0; i < creatorId.length; i++) {
+      hash = (hash * 31 + creatorId.charCodeAt(i)) % 1000;
+    }
+    const km = ((hash % Math.max(20, maxKm * 7)) / 10 + 0.6).toFixed(1);
+    return `${km} km away`;
+  };
   const activeOptionObj = meetOptions.find((m) => m.id === selectedMeetOption) ?? meetOptions[0];
 
   // --- SUBSCRIBED PRIVATE SPACE VIEW (Exact Luxury Silk Layout) ---
@@ -223,14 +229,14 @@ export const PrivateSpaceScreen: React.FC = () => {
 
         {/* 3-Column Girls Grid */}
         <div className="grid grid-cols-3 gap-2">
-          {displayedCreators.map((creator, idx) => {
+          {displayedCreators.map((creator) => {
             const liked = state.likedCreatorIds.includes(creator.id);
-            const rawPrice = cardBasePrices[idx % cardBasePrices.length];
+            const rawPrice = creator.videoSessionPriceInr;
             const displayPrice =
               selectedMeetOption === '1 Night'
                 ? rawPrice
-                : Math.round((rawPrice * activeOptionObj.priceFactor) / 500) * 500;
-            const distance = cardDistances[idx % cardDistances.length];
+                : Math.round((rawPrice * activeOptionObj.priceFactor) / 100) * 100;
+            const distance = calcDistanceKm(creator.id, radiusKm);
 
             return (
               <div
@@ -369,8 +375,8 @@ export const PrivateSpaceScreen: React.FC = () => {
 
         {/* Booking Request Sheet */}
         {bookingCreator && (
-          <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-3">
-            <div className="w-full max-w-[400px] mingle-panel-pink rounded-3xl p-5">
+          <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#1B0410]/65 backdrop-blur-md p-3">
+            <div className="w-full max-w-[400px] mingle-panel-pink light-streak-top light-streak-bottom rounded-3xl p-5">
               <h3 className="text-base font-bold text-white mb-1">
                 Book {selectedMeetOption} with {bookingCreator.name}
               </h3>
@@ -387,9 +393,9 @@ export const PrivateSpaceScreen: React.FC = () => {
                 }}
                 className="w-full rounded-xl bg-[#13030A] border border-[#8A1A4C] px-3 py-2.5 text-xs text-white mb-3"
               >
-                {visibleCreators.map((c, idx) => (
+                {visibleCreators.map((c) => (
                   <option key={c.id} value={c.id} className="bg-[#1A050E]">
-                    {c.name}, {c.age} — ₹{formatInr(cardBasePrices[idx % cardBasePrices.length])}
+                    {c.name}, {c.age} — ₹{formatInr(c.videoSessionPriceInr)}
                   </option>
                 ))}
               </select>
@@ -434,8 +440,8 @@ export const PrivateSpaceScreen: React.FC = () => {
 
         {/* Manage Subscription Plan Sheet */}
         {managePlanOpen && (
-          <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-3">
-            <div className="w-full max-w-[400px] mingle-panel-pink rounded-3xl p-5 space-y-3.5">
+          <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#1B0410]/65 backdrop-blur-md p-3">
+            <div className="w-full max-w-[400px] mingle-panel-pink light-streak-top light-streak-bottom rounded-3xl p-5 space-y-3.5">
               <div className="flex items-center justify-between">
                 <h3 className="text-base font-bold text-white flex items-center gap-1.5">
                   <Crown size={17} className="text-[#FFC928]" fill="#FFC928" />
@@ -518,8 +524,6 @@ export const PrivateSpaceScreen: React.FC = () => {
     { id: 'locations', label: 'Real Locations', icon: <MapPin size={16} className="text-[#FFC928]" /> },
     { id: 'discreet', label: '100% Discreet', icon: <Lock size={16} className="text-[#FFC928]" /> },
   ];
-
-  const nearbyDistances = ['1.2 km away', '2.5 km away', '4.1 km away', '6.3 km away'];
 
   return (
     <div className="px-2.5 pt-2 pb-5 space-y-3.5">
@@ -743,7 +747,7 @@ export const PrivateSpaceScreen: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-4 gap-1.5">
-          {visibleCreators.slice(0, 4).map((c, idx) => (
+          {visibleCreators.slice(0, 4).map((c) => (
             <button
               key={c.id}
               type="button"
@@ -770,7 +774,7 @@ export const PrivateSpaceScreen: React.FC = () => {
 
                 <div className="mt-2 inline-flex items-center gap-0.5 rounded-full bg-[#16040D]/90 border border-[#FF3D8B]/50 px-1.5 py-0.5 text-[7.5px] font-semibold text-white">
                   <MapPin size={8} className="text-[#FF3D8B] shrink-0" />
-                  <span className="truncate">{nearbyDistances[idx] ?? '3.5 km away'}</span>
+                  <span className="truncate">{calcDistanceKm(c.id, radiusKm)}</span>
                 </div>
               </div>
             </button>

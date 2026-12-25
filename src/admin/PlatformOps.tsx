@@ -261,8 +261,8 @@ export const PricingAndRewardsPage: React.FC = () => {
 
       {/* Pack Modal */}
       {packModal.open && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md rounded-2xl bg-[#1A050E] border border-[#8A1A4C] p-5 space-y-4">
+        <div className="fixed inset-0 z-50 bg-[#1B0410]/65 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-3xl mingle-panel-pink light-streak-top light-streak-bottom p-5 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-white">
                 {packModal.isNew ? 'Add Coin Package' : 'Edit Coin Package'}
@@ -568,8 +568,8 @@ export const SupportAndBannersPage: React.FC = () => {
 
       {/* Banner Modal */}
       {bannerModal.open && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md rounded-2xl bg-[#1A050E] border border-[#8A1A4C] p-5 space-y-3">
+        <div className="fixed inset-0 z-50 bg-[#1B0410]/65 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-3xl mingle-panel-pink light-streak-top light-streak-bottom p-5 space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-white">
                 {bannerModal.isNew ? 'Add Home Banner' : 'Edit Home Banner'}
@@ -819,8 +819,8 @@ export const SubAdminsPage: React.FC = () => {
 
       {/* Sub-Admin Modal */}
       {modal.open && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md rounded-2xl bg-[#1A050E] border border-[#8A1A4C] p-5 space-y-3">
+        <div className="fixed inset-0 z-50 bg-[#1B0410]/65 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-3xl mingle-panel-pink light-streak-top light-streak-bottom p-5 space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-white">
                 {modal.isNew ? 'Add Sub-Admin' : 'Edit Sub-Admin'}

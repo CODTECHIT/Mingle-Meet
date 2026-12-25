@@ -275,7 +275,7 @@ export const MaleChatsScreen: React.FC = () => {
 
       {/* Per-Conversation Quick Actions Sheet */}
       {rowMenuConv && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-3">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#1B0410]/65 backdrop-blur-md p-3">
           <div className="w-full max-w-[400px] mingle-panel-pink rounded-3xl p-4 space-y-2">
             <div className="flex items-center justify-between pb-2 border-b border-white/10">
               <div className="flex items-center gap-2.5">

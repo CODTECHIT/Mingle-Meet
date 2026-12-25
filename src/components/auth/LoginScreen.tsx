@@ -218,7 +218,7 @@ export const LoginScreen: React.FC = () => {
 
       {/* Google Account Chooser Modal */}
       {googleChooserOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1B0410]/65 backdrop-blur-md p-4">
           <div className="w-full max-w-[360px] mingle-panel-pink rounded-3xl p-5">
             <h3 className="text-base font-bold text-white mb-1">Choose Google Account</h3>
             <p className="text-xs text-[#D9C9D0] mb-4">Sign in instantly to Mingle</p>

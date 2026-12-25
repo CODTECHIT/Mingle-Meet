@@ -212,9 +212,9 @@ const EditModal: React.FC<{
   };
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-0 sm:p-6">
-      <div className="w-full sm:max-w-2xl max-h-[92vh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-[#16061A] border border-[#FF3D8B]/40 shadow-[0_0_50px_rgba(255,20,105,0.22)]">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-white/10">
+    <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-[#1B0410]/65 backdrop-blur-md p-0 sm:p-6">
+      <div className="w-full sm:max-w-2xl max-h-[92vh] flex flex-col rounded-t-3xl sm:rounded-3xl mingle-panel-pink light-streak-top light-streak-bottom overflow-hidden">
+        <div className="mingle-banner-silk flex items-center justify-between px-6 py-4 border-b border-[#FF2D7A]/40">
           <h3 className="text-lg font-bold text-white">{title}</h3>
           <button
             type="button"
@@ -329,7 +329,7 @@ const DetailModal: React.FC<{ title: string; row: Row; onClose: () => void; onEd
 }) => {
   const entries = Object.entries(row).filter(([k]) => !k.startsWith('_'));
   return (
-    <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-6">
+    <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-[#1B0410]/65 backdrop-blur-md p-0 sm:p-6">
       <div className="w-full sm:max-w-xl max-h-[88vh] flex flex-col rounded-t-3xl sm:rounded-3xl mingle-panel-gold light-streak-top light-streak-bottom overflow-hidden">
         <div className="mingle-banner-silk flex items-center justify-between px-6 py-4 border-b border-[#FF2D7A]/40">
           <h3 className="text-lg font-bold text-white">{title} Details</h3>
@@ -389,8 +389,8 @@ export const ConfirmDialog: React.FC<{
   onConfirm: () => void;
   onClose: () => void;
 }> = ({ message, onConfirm, onClose }) => (
-  <div className="fixed inset-0 z-[75] flex items-center justify-center bg-black/75 backdrop-blur-sm p-6">
-    <div className="w-full max-w-sm rounded-3xl bg-[#16061A] border border-rose-500/40 p-6 text-center shadow-2xl">
+  <div className="fixed inset-0 z-[75] flex items-center justify-center bg-[#1B0410]/65 backdrop-blur-md p-6">
+    <div className="w-full max-w-sm rounded-3xl mingle-panel-pink light-streak-top light-streak-bottom p-6 text-center">
       <div className="mx-auto mb-4 h-12 w-12 rounded-full bg-rose-500/15 flex items-center justify-center text-rose-300">
         <Trash2 size={22} />
       </div>

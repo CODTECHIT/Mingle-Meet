@@ -196,7 +196,7 @@ export const FemaleGoLiveScreen: React.FC = () => {
                         <Play size={10} fill="currentColor" />
                       </span>
                     </span>
-                    <span className="absolute bottom-0.5 right-0.5 rounded bg-black/80 px-1 text-[8px] font-semibold text-white tabular-nums">
+                    <span className="absolute bottom-0.5 right-0.5 rounded bg-[#1B0410]/65 backdrop-blur-md px-1 text-[8px] font-semibold text-white tabular-nums">
                       {stream.durationLabel}
                     </span>
                   </div>
@@ -237,7 +237,7 @@ export const FemaleGoLiveScreen: React.FC = () => {
 
       {/* Stream Details Modal */}
       {selectedStream && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1B0410]/65 backdrop-blur-md p-4">
           <div className="w-full max-w-[360px] mingle-panel-pink rounded-3xl p-5">
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-sm font-bold text-white">Stream Summary</h3>

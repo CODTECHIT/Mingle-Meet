@@ -430,23 +430,40 @@ const Dashboard: React.FC<{ go: (s: SectionId) => void }> = ({ go }) => {
       byPlan[u.planTier] = (byPlan[u.planTier] ?? 0) + 1;
     });
 
-    const baseTotal = Math.max(12000, creatorEarnings);
-    const dayWeights = [0.11, 0.13, 0.12, 0.15, 0.16, 0.18, 0.15];
-    const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    const fullDays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-    const chartDays = dayNames.map((day, idx) => {
-      const total = Math.round(baseTotal * dayWeights[idx] * tfMultiplier);
-      return {
-        day,
-        fullDay: fullDays[idx],
-        total,
-        video: Math.round(total * 0.42),
-        audio: Math.round(total * 0.18),
-        chat: Math.round(total * 0.15),
-        live: Math.round(total * 0.14),
-        gifts: Math.round(total * 0.11),
-      };
-    });
+    const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const fullDays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const orderedDayIdxs = [1, 2, 3, 4, 5, 6, 0];
+
+    const buckets = orderedDayIdxs.map((dow) => ({
+      day: dayNames[dow],
+      fullDay: fullDays[dow],
+      total: 0,
+      video: 0,
+      audio: 0,
+      chat: 0,
+      live: 0,
+      gifts: 0,
+      platform: 0,
+    }));
+
+    creatorTxs
+      .filter((t) => t.direction === 'credit')
+      .forEach((t, idx) => {
+        const dt = new Date(t.createdAt);
+        const dow = Number.isNaN(dt.getTime()) ? orderedDayIdxs[idx % 7] : dt.getDay();
+        const b = buckets[orderedDayIdxs.indexOf(dow)] ?? buckets[0];
+        const amt = Math.round(t.amountInr * tfMultiplier);
+        b.total += amt;
+        if (t.category === 'video_call') b.video += amt;
+        else if (t.category === 'voice_call') b.audio += amt;
+        else if (t.category === 'paid_chat') b.chat += amt;
+        else if (t.category === 'live_stream') b.live += amt;
+        else if (t.category === 'fan_gifts') b.gifts += amt;
+        const pct = (state.commissionRates as unknown as Record<string, number>)?.[t.category] ?? 25;
+        b.platform += Math.round((amt * pct) / 100);
+      });
+
+    const chartDays = buckets;
 
     const feed = [
       ...pendingPayouts.map((p) => ({
@@ -692,7 +709,7 @@ const Dashboard: React.FC<{ go: (s: SectionId) => void }> = ({ go }) => {
                 ['Chat', selectedDay.chat],
                 ['Live', selectedDay.live],
                 ['Gifts', selectedDay.gifts],
-                ['Platform', Math.round(selectedDay.total * 0.25)],
+                ['Platform', selectedDay.platform],
               ].map(([lbl, val]) => (
                 <div
                   key={String(lbl)}
@@ -1383,8 +1400,8 @@ const useSections = (): Partial<Record<SectionId, SectionConfig>> => {
         id: `room-${Date.now()}`,
         title: 'Late Night Lounge',
         topic: 'Chill & Music',
-        hostName: 'Priya Sharma',
-        hostAvatar: '/assets/avatars/priya.jpg',
+        hostName: creators[0]?.name ?? 'Verified Host',
+        hostAvatar: creators[0]?.avatar ?? MINGLE_ASSETS.portraits.ananya,
         mode: 'audio',
         entryCoins: 0,
         participants: 1,

@@ -217,7 +217,7 @@ export const PrivateFeedScreen: React.FC = () => {
 
       {/* Full Post Preview Modal */}
       {previewPost && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1B0410]/65 backdrop-blur-md p-4">
           <div className="w-full max-w-[390px] mingle-panel-pink light-streak-top light-streak-bottom rounded-3xl overflow-hidden">
             <div className="relative h-[340px]">
               <SafeImage

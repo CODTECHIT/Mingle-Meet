@@ -235,8 +235,8 @@ export const CallsAndChatsPage: React.FC = () => {
 
       {/* Chat Transcript Modal */}
       {openChat && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-lg mingle-panel-pink light-streak-top rounded-3xl p-5 space-y-4">
+        <div className="fixed inset-0 z-50 bg-[#1B0410]/65 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="w-full max-w-lg mingle-panel-pink light-streak-top light-streak-bottom rounded-3xl p-5 space-y-4">
             <div className="flex items-center justify-between border-b border-[#FF2D7A]/30 pb-3">
               <div className="flex items-center gap-2.5">
                 <Avatar src={openChat.creatorAvatar} name={openChat.creatorName} size={34} />

@@ -13,7 +13,7 @@ export const ReportBlockModal: React.FC = () => {
   if (!reportTarget) return null;
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-3">
+    <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-[#1B0410]/65 backdrop-blur-md p-3">
       <div className="w-full max-w-[400px] mingle-panel-pink light-streak-top light-streak-bottom rounded-3xl p-5 text-white">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">

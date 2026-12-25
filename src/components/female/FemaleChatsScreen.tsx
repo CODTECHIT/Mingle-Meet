@@ -245,7 +245,7 @@ export const FemaleChatsScreen: React.FC = () => {
 
       {/* Chat Filter Options Sheet */}
       {filterOpen && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-3">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#1B0410]/65 backdrop-blur-md p-3">
           <div className="w-full max-w-[400px] mingle-panel-pink rounded-3xl p-5 space-y-3.5">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-white">Filter Fan Chats</h3>
@@ -302,7 +302,7 @@ export const FemaleChatsScreen: React.FC = () => {
 
       {/* Per-Row Quick Actions Sheet */}
       {rowMenuConv && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-3">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#1B0410]/65 backdrop-blur-md p-3">
           <div className="w-full max-w-[400px] mingle-panel-pink rounded-3xl p-4 space-y-2">
             <div className="flex items-center justify-between pb-2 border-b border-white/10">
               <span className="text-sm font-bold text-white">{rowMenuConv.participantName}</span>

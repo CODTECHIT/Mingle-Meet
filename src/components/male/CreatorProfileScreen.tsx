@@ -231,10 +231,10 @@ export const CreatorProfileScreen: React.FC = () => {
 
             <div className="grid grid-cols-2 gap-2">
               {[
-                { id: '1 Night' as const, sub: 'Stay & Meet', price: 14999, icon: BedDouble },
-                { id: 'Dinner Date' as const, sub: '2–4 Hours', price: 6999, icon: Utensils },
-                { id: 'Evening Meetup' as const, sub: '3–6 Hours', price: 8999, icon: Wine },
-                { id: 'Custom Date' as const, sub: 'Your Choice', price: 11999, icon: Calendar },
+                { id: '1 Night' as const, sub: 'Stay & Meet', price: creator.videoSessionPriceInr, icon: BedDouble },
+                { id: 'Dinner Date' as const, sub: '2–4 Hours', price: Math.round((creator.videoSessionPriceInr * 0.45) / 100) * 100, icon: Utensils },
+                { id: 'Evening Meetup' as const, sub: '3–6 Hours', price: Math.round((creator.videoSessionPriceInr * 0.6) / 100) * 100, icon: Wine },
+                { id: 'Custom Date' as const, sub: 'Your Choice', price: Math.round((creator.videoSessionPriceInr * 0.8) / 100) * 100, icon: Calendar },
               ].map((opt) => {
                 const Icon = opt.icon;
                 const active = selectedMeet === opt.id;
@@ -416,8 +416,8 @@ export const CreatorProfileScreen: React.FC = () => {
 
       {/* View All Gallery Modal */}
       {galleryOpen && (
-        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-[400px] mingle-panel-pink rounded-3xl p-4 max-h-[82vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-[#1B0410]/65 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="w-full max-w-[400px] mingle-panel-pink light-streak-top light-streak-bottom rounded-3xl p-4 max-h-[82vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-sm font-bold text-white">{creator.name}&apos;s Gallery</h3>
               <button
@@ -459,7 +459,7 @@ export const CreatorProfileScreen: React.FC = () => {
 
       {/* Rating Modal */}
       {ratingOpen && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-[#1B0410]/65 backdrop-blur-md flex items-center justify-center p-4">
           <div className="w-full max-w-[360px] mingle-panel-pink light-streak-top light-streak-bottom rounded-3xl p-5 space-y-4 text-center">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-white">Rate {creator.name}</h3>

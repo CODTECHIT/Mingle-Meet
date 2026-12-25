@@ -85,7 +85,7 @@ export const SideDrawer: React.FC = () => {
           type="button"
           aria-label="Close menu backdrop"
           onClick={() => setDrawerOpen(false)}
-          className="absolute inset-0 bg-black/70 backdrop-blur-[2px]"
+          className="absolute inset-0 bg-[#1B0410]/65 backdrop-blur-md backdrop-blur-[2px]"
         />
 
         {/* Drawer Panel */}

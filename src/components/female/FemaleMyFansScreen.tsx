@@ -579,7 +579,7 @@ export const FemaleMyFansScreen: React.FC = () => {
 
       {/* Meet Up Location Picker Modal */}
       {locationModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-3">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#1B0410]/65 backdrop-blur-md p-3">
           <div className="w-full max-w-[400px] mingle-panel-pink light-streak-top rounded-3xl p-5 space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-white flex items-center gap-1.5">

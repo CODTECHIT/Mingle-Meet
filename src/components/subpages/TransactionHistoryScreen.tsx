@@ -132,7 +132,7 @@ export const TransactionHistoryScreen: React.FC = () => {
 
       {/* Receipt Modal */}
       {selectedTx && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1B0410]/65 backdrop-blur-md p-4">
           <div className="w-full max-w-[360px] mingle-panel-gold light-streak-top light-streak-bottom rounded-3xl p-5 space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-bold text-[#FFE36B] flex items-center gap-1.5">

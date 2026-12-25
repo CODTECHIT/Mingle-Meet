@@ -106,7 +106,7 @@ export const GroupRoomsScreen: React.FC = () => {
                   {room.mode === 'video' ? <Video size={9} /> : <Mic size={9} />}
                   {room.mode.toUpperCase()}
                 </span>
-                <span className="rounded-full bg-black/70 px-2 py-0.5 text-[9px] font-semibold text-white">
+                <span className="rounded-full bg-[#1B0410]/65 backdrop-blur-md px-2 py-0.5 text-[9px] font-semibold text-white">
                   {room.participantsCount}/{room.maxParticipants}
                 </span>
               </div>
@@ -138,7 +138,7 @@ export const GroupRoomsScreen: React.FC = () => {
 
       {/* Active Room Modal */}
       {activeRoom && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1B0410]/65 backdrop-blur-md p-4">
           <div className="w-full max-w-[390px] mingle-panel-pink light-streak-top light-streak-bottom rounded-3xl p-5 space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
@@ -199,7 +199,7 @@ export const GroupRoomsScreen: React.FC = () => {
 
       {/* Create Group Room Modal (Female) */}
       {createOpen && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-3">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#1B0410]/65 backdrop-blur-md p-3">
           <form onSubmit={handleCreate} className="w-full max-w-[400px] mingle-panel-pink light-streak-top rounded-3xl p-5 space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-white">Create Group Room</h3>

@@ -183,7 +183,7 @@ export const LiveBroadcasterScreen: React.FC = () => {
                   value={noteInput}
                   onChange={(e) => setNoteInput(e.target.value)}
                   placeholder="Pin a welcome note for viewers..."
-                  className="flex-1 h-10 rounded-full bg-black/75 border border-[#FFC928]/70 px-3.5 text-xs text-white placeholder-[#D9C9D0]/60 focus:outline-none"
+                  className="flex-1 h-10 rounded-full bg-[#1B0410]/65 backdrop-blur-md border border-[#FFC928]/70 px-3.5 text-xs text-white placeholder-[#D9C9D0]/60 focus:outline-none"
                 />
                 <button
                   type="submit"
@@ -259,7 +259,7 @@ export const LiveBroadcasterScreen: React.FC = () => {
 
       {/* Live Safety & Moderation Sheet */}
       {safetySheetOpen && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-3">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#1B0410]/65 backdrop-blur-md p-3">
           <div className="w-full max-w-[400px] mingle-panel-pink rounded-3xl p-5 space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-white flex items-center gap-1.5">

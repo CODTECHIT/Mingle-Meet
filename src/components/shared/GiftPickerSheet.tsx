@@ -23,7 +23,7 @@ export const GiftPickerSheet: React.FC<GiftPickerSheetProps> = ({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[65] flex items-end justify-center bg-black/70 backdrop-blur-xs">
+    <div className="fixed inset-0 z-[65] flex items-end justify-center bg-[#1B0410]/65 backdrop-blur-md">
       <div className="w-full max-w-[430px] mingle-panel-pink light-streak-top rounded-t-3xl p-4 pb-6">
         <div className="w-10 h-1 rounded-full bg-white/30 mx-auto mb-3" />
         <div className="flex items-center justify-between mb-3">
