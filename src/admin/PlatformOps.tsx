@@ -329,36 +329,17 @@ export const PricingAndRewardsPage: React.FC = () => {
   );
 };
 
-export const SupportAndBannersPage: React.FC = () => {
+export const SupportTicketsPage: React.FC = () => {
   const {
     state,
     adminUpdateSupportTicket,
     adminDeleteSupportTicket,
-    adminUpsertBanner,
-    adminDeleteBanner,
   } = useApp();
 
   const [statusFilter, setStatusFilter] = useState<'all' | SupportTicket['status']>('all');
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
-  const [bannerModal, setBannerModal] = useState<{
-    open: boolean;
-    isNew: boolean;
-    banner: BannerSlide;
-  }>({
-    open: false,
-    isNew: true,
-    banner: {
-      id: '',
-      title: '',
-      subtitle: '',
-      imageUrl: '',
-      cta: 'Explore Now',
-      targetScreen: 'discover',
-    },
-  });
-  const [deleteBannerId, setDeleteBannerId] = useState<string | null>(null);
 
-  const tickets = state.supportTickets.filter(
+  const tickets = (state.supportTickets ?? []).filter(
     (t) => statusFilter === 'all' || t.status === statusFilter,
   );
 
@@ -479,7 +460,32 @@ export const SupportAndBannersPage: React.FC = () => {
           )}
         </div>
       </div>
+    </div>
+  );
+};
 
+export const BannersOffersPage: React.FC = () => {
+  const { state, adminUpsertBanner, adminDeleteBanner } = useApp();
+  const [bannerModal, setBannerModal] = useState<{
+    open: boolean;
+    isNew: boolean;
+    banner: BannerSlide;
+  }>({
+    open: false,
+    isNew: true,
+    banner: {
+      id: '',
+      title: '',
+      subtitle: '',
+      imageUrl: '',
+      cta: 'Explore Now',
+      targetScreen: 'discover',
+    },
+  });
+  const [deleteBannerId, setDeleteBannerId] = useState<string | null>(null);
+
+  return (
+    <div className="space-y-6">
       {/* Banners & Offers */}
       <div className={cardCls}>
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
@@ -678,30 +684,36 @@ export const SupportAndBannersPage: React.FC = () => {
 
 const ALL_ADMIN_PAGES: { id: string; label: string }[] = [
   { id: 'dashboard', label: 'Dashboard' },
+  { id: 'all_users', label: 'All Users' },
   { id: 'males', label: 'Male Customers' },
   { id: 'creators', label: 'Female Creators' },
   { id: 'female_approvals', label: 'Female Profile Approvals' },
   { id: 'payouts', label: 'Withdrawals' },
+  { id: 'audio_calls', label: 'Audio Calls' },
+  { id: 'video_calls', label: 'Video Calls' },
+  { id: 'chats', label: 'Chats' },
+  { id: 'live', label: 'Live Streams' },
+  { id: 'random_connect', label: 'Random Connect' },
+  { id: 'group_rooms', label: 'Group Rooms' },
+  { id: 'gifts', label: 'Virtual Gifts' },
+  { id: 'ratings_gifts', label: 'Ratings & Gifts Log' },
+  { id: 'bookings', label: 'Bookings' },
+  { id: 'meetups_ops', label: 'Meet-Up Profiles' },
+  { id: 'media', label: 'Media & Posts' },
+  { id: 'wallets', label: 'Wallet Management' },
+  { id: 'revenue', label: 'Revenue Management' },
+  { id: 'female_earnings', label: 'Female Earnings' },
   { id: 'finances', label: 'Finances & Commissions' },
   { id: 'pricing', label: 'Pricing, Coins & Rewards' },
   { id: 'transactions', label: 'Transactions' },
   { id: 'plans', label: 'Plans' },
-  { id: 'gifts', label: 'Gifts' },
-  { id: 'ratings_gifts', label: 'Ratings & Gifts Log' },
-  { id: 'calls_chat', label: 'Calls & Chat Log' },
-  { id: 'live', label: 'Live Streams' },
-  { id: 'group_rooms', label: 'Group Rooms' },
-  { id: 'bookings', label: 'Bookings' },
-  { id: 'meetups_ops', label: 'Meet-Up Profiles' },
-  { id: 'media', label: 'Media & Posts' },
-  { id: 'announcements', label: 'Announcements' },
-  { id: 'support', label: 'Support & Banners' },
-  { id: 'legal_cms', label: 'Legal & Policy Pages' },
-  { id: 'reports', label: 'Reports' },
+  { id: 'banners', label: 'Banners & Offers' },
+  { id: 'announcements', label: 'Notifications' },
+  { id: 'reports', label: 'Reports & Complaints' },
+  { id: 'support', label: 'Customer Support' },
   { id: 'blocks', label: 'Blocked Users' },
-  { id: 'leaderboard', label: 'Leaderboard & Funnel' },
-  { id: 'suspended', label: 'Suspended Accounts' },
-  { id: 'audit_exports', label: 'Audit Log & Exports' },
+  { id: 'legal_cms', label: 'Legal & Policy Pages' },
+  { id: 'audit_exports', label: 'Download Reports' },
   { id: 'settings', label: 'Settings' },
 ];
 

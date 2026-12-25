@@ -20,6 +20,7 @@ import {
   Lock,
   LogOut,
   Menu,
+  MessageCircle,
   MessageSquare,
   Percent,
   Phone,
@@ -28,10 +29,13 @@ import {
   RefreshCw,
   RotateCcw,
   Shield,
+  Shuffle,
   Sparkles,
   Star,
+  TrendingUp,
   UserCheck,
   Users as UsersIcon,
+  Video,
   Wallet,
   ExternalLink,
 } from 'lucide-react';
@@ -44,19 +48,27 @@ import {
   MediaModerationPage,
 } from './FinancesAndMedia';
 import {
+  BannersOffersPage,
   PricingAndRewardsPage,
   SubAdminsPage,
-  SupportAndBannersPage,
+  SupportTicketsPage,
 } from './PlatformOps';
 import {
   AuditAndExportsPage,
-  CallsAndChatsPage,
-  LeaderboardAndFunnelPage,
   LegalCmsPage,
   MeetupsOpsPage,
   RatingsAndGiftsLogPage,
-  SuspendedAccountsPage,
 } from './JodParityPages';
+import {
+  AllUsersPage,
+  AudioCallsPage,
+  ChatsDirectoryPage,
+  FemaleEarningsPage,
+  RandomConnectAdminPage,
+  RevenueManagementPage,
+  VideoCallsPage,
+  WalletManagementPage,
+} from './JodDedicatedPages';
 import {
   Avatar,
   Badge,
@@ -257,108 +269,121 @@ const LoginScreen: React.FC<{ onLogin: (s: AdminSession) => void }> = ({ onLogin
 
 type SectionId =
   | 'dashboard'
+  | 'all_users'
   | 'males'
   | 'creators'
   | 'female_approvals'
-  | 'leaderboard'
-  | 'suspended'
+  | 'audio_calls'
+  | 'video_calls'
+  | 'chats'
+  | 'live'
+  | 'random_connect'
+  | 'group_rooms'
+  | 'gifts'
+  | 'ratings_gifts'
+  | 'bookings'
+  | 'meetups_ops'
+  | 'media'
+  | 'wallets'
+  | 'revenue'
+  | 'female_earnings'
   | 'finances'
   | 'pricing'
   | 'payouts'
   | 'transactions'
   | 'plans'
-  | 'gifts'
-  | 'ratings_gifts'
-  | 'calls_chat'
-  | 'live'
-  | 'group_rooms'
-  | 'bookings'
-  | 'meetups_ops'
-  | 'media'
+  | 'banners'
   | 'announcements'
   | 'support'
-  | 'legal_cms'
   | 'reports'
   | 'blocks'
+  | 'legal_cms'
   | 'subadmins'
   | 'audit_exports'
   | 'settings';
 
 const FOOTER_LABELS: Record<SectionId, string> = {
   dashboard: 'Dashboard',
+  all_users: 'All Users',
   males: 'Male Customers',
   creators: 'Female Creators',
   female_approvals: 'Female Profile Approvals',
-  payouts: 'Withdrawals',
-  leaderboard: 'Leaderboard & Funnel',
-  suspended: 'Suspended Accounts',
-  finances: 'Finances & Commissions',
-  pricing: 'Pricing, Coins & Rewards',
-  transactions: 'Transactions',
-  plans: 'Plans',
-  gifts: 'Gifts',
+  audio_calls: 'Audio Calls',
+  video_calls: 'Video Calls',
+  chats: 'Chats',
+  live: 'Live Streaming',
+  random_connect: 'Random Connect',
+  group_rooms: 'Groups & Community',
+  gifts: 'Virtual Gifts',
   ratings_gifts: 'Ratings & Gifts Log',
-  calls_chat: 'Calls & Chat Log',
-  live: 'Live Streams',
-  group_rooms: 'Group Rooms',
   bookings: 'Bookings',
   meetups_ops: 'Meet-Up Profiles',
   media: 'Media & Posts',
-  announcements: 'Announcements',
-  support: 'Support & Banners',
-  legal_cms: 'Legal & Policy Pages',
-  reports: 'Reports',
+  wallets: 'Wallet Management',
+  revenue: 'Revenue Management',
+  female_earnings: 'Female Earnings',
+  finances: 'Commission Rules',
+  pricing: 'Pricing, Coins & Rewards',
+  payouts: 'Withdrawals',
+  transactions: 'Transactions',
+  plans: 'Plans',
+  banners: 'Banners & Offers',
+  announcements: 'Notifications',
+  support: 'Customer Support',
+  reports: 'Reports & Complaints',
   blocks: 'Blocked Users',
+  legal_cms: 'Legal & Policy Pages',
   subadmins: 'Staff Management',
-  audit_exports: 'Audit Log & Exports',
+  audit_exports: 'Download Reports',
   settings: 'Settings',
 };
 
 const NAV: { group: string; items: { id: SectionId; label: string; icon: React.ReactNode }[] }[] = [
   {
-    group: 'Customers & Creators',
+    group: 'User Management',
     items: [
-      { id: 'leaderboard', label: 'Leaderboard & Funnel', icon: <Award size={18} /> },
-      { id: 'suspended', label: 'Suspended Accounts', icon: <Ban size={18} /> },
+      { id: 'all_users', label: 'All Users', icon: <UsersIcon size={18} /> },
     ],
   },
   {
-    group: 'Money & Commissions',
+    group: 'Service Management',
     items: [
-      { id: 'finances', label: 'Finances & Commissions', icon: <Percent size={18} /> },
-      { id: 'pricing', label: 'Pricing, Coins & Rewards', icon: <Coins size={18} /> },
-      { id: 'transactions', label: 'Transactions', icon: <Receipt size={18} /> },
-      { id: 'plans', label: 'Plans', icon: <Crown size={18} /> },
-      { id: 'gifts', label: 'Gifts', icon: <GiftIcon size={18} /> },
+      { id: 'audio_calls', label: 'Audio Calls', icon: <Phone size={18} /> },
+      { id: 'video_calls', label: 'Video Calls', icon: <Video size={18} /> },
+      { id: 'chats', label: 'Chats', icon: <MessageCircle size={18} /> },
+      { id: 'live', label: 'Live Streaming', icon: <Radio size={18} /> },
+      { id: 'random_connect', label: 'Random Connect', icon: <Shuffle size={18} /> },
+      { id: 'group_rooms', label: 'Groups & Community', icon: <MessageSquare size={18} /> },
+      { id: 'gifts', label: 'Virtual Gifts', icon: <GiftIcon size={18} /> },
       { id: 'ratings_gifts', label: 'Ratings & Gifts Log', icon: <Star size={18} /> },
-    ],
-  },
-  {
-    group: 'Activity & Content',
-    items: [
-      { id: 'calls_chat', label: 'Calls & Chat Log', icon: <Phone size={18} /> },
-      { id: 'live', label: 'Live Streams', icon: <Radio size={18} /> },
-      { id: 'group_rooms', label: 'Group Rooms', icon: <MessageSquare size={18} /> },
       { id: 'bookings', label: 'Bookings', icon: <CalendarCheck size={18} /> },
       { id: 'meetups_ops', label: 'Meet-Up Profiles', icon: <HeartHandshake size={18} /> },
       { id: 'media', label: 'Media & Posts', icon: <ImageIcon size={18} /> },
     ],
   },
   {
-    group: 'Safety & Broadcast',
+    group: 'Finance Management',
     items: [
-      { id: 'announcements', label: 'Announcements', icon: <Bell size={18} /> },
-      { id: 'support', label: 'Support & Banners', icon: <Headphones size={18} /> },
-      { id: 'legal_cms', label: 'Legal & Policy Pages', icon: <FileText size={18} /> },
-      { id: 'reports', label: 'Reports', icon: <Flag size={18} /> },
-      { id: 'blocks', label: 'Blocked Users', icon: <Ban size={18} /> },
+      { id: 'wallets', label: 'Wallet Management', icon: <Wallet size={18} /> },
+      { id: 'revenue', label: 'Revenue Management', icon: <TrendingUp size={18} /> },
+      { id: 'female_earnings', label: 'Female Earnings', icon: <Coins size={18} /> },
+      { id: 'finances', label: 'Commission Rules', icon: <Percent size={18} /> },
+      { id: 'pricing', label: 'Pricing & Rewards', icon: <Coins size={18} /> },
+      { id: 'transactions', label: 'Transactions', icon: <Receipt size={18} /> },
+      { id: 'plans', label: 'Plans', icon: <Crown size={18} /> },
     ],
   },
   {
-    group: 'System',
+    group: 'Platform Management',
     items: [
+      { id: 'banners', label: 'Banners & Offers', icon: <ImageIcon size={18} /> },
+      { id: 'announcements', label: 'Notifications', icon: <Bell size={18} /> },
+      { id: 'reports', label: 'Reports & Complaints', icon: <Flag size={18} /> },
+      { id: 'support', label: 'Customer Support', icon: <Headphones size={18} /> },
+      { id: 'blocks', label: 'Blocked Users', icon: <Ban size={18} /> },
+      { id: 'legal_cms', label: 'Legal & Policy Pages', icon: <FileText size={18} /> },
+      { id: 'audit_exports', label: 'Download Reports', icon: <Activity size={18} /> },
       { id: 'subadmins', label: 'Staff Management', icon: <Shield size={18} /> },
-      { id: 'audit_exports', label: 'Audit Log & Exports', icon: <Activity size={18} /> },
       { id: 'settings', label: 'Settings', icon: <RotateCcw size={18} /> },
     ],
   },
@@ -680,7 +705,7 @@ const Dashboard: React.FC<{ go: (s: SectionId) => void }> = ({ go }) => {
           hint={`${(state.chats ?? []).length} active chat threads`}
           accent="linear-gradient(135deg,#B45CFF,#7C3AED)"
           icon={<Phone size={18} />}
-          onClick={() => go('calls_chat')}
+          onClick={() => go('audio_calls')}
         />
         <StatCard
           label="Support & Reports"
@@ -1643,17 +1668,23 @@ const Console: React.FC<{ session: AdminSession; onLogout: () => void }> = ({ se
 
         <main className="flex-1 min-h-0 overflow-y-auto px-3.5 sm:px-8 py-5 max-w-[1400px] w-full">
           {section === 'dashboard' ? <Dashboard go={go} /> : null}
+          {section === 'all_users' ? <AllUsersPage /> : null}
           {section === 'female_approvals' ? <FemaleApprovalsPage /> : null}
-          {section === 'leaderboard' ? <LeaderboardAndFunnelPage /> : null}
-          {section === 'suspended' ? <SuspendedAccountsPage /> : null}
+          {section === 'audio_calls' ? <AudioCallsPage /> : null}
+          {section === 'video_calls' ? <VideoCallsPage /> : null}
+          {section === 'chats' ? <ChatsDirectoryPage /> : null}
+          {section === 'random_connect' ? <RandomConnectAdminPage /> : null}
+          {section === 'wallets' ? <WalletManagementPage /> : null}
+          {section === 'revenue' ? <RevenueManagementPage /> : null}
+          {section === 'female_earnings' ? <FemaleEarningsPage /> : null}
           {section === 'finances' ? <FinancesPage /> : null}
           {section === 'pricing' ? <PricingAndRewardsPage /> : null}
           {section === 'ratings_gifts' ? <RatingsAndGiftsLogPage /> : null}
-          {section === 'calls_chat' ? <CallsAndChatsPage /> : null}
           {section === 'meetups_ops' ? <MeetupsOpsPage /> : null}
           {section === 'media' ? <MediaModerationPage /> : null}
+          {section === 'banners' ? <BannersOffersPage /> : null}
           {section === 'announcements' ? <AnnouncementsPage /> : null}
-          {section === 'support' ? <SupportAndBannersPage /> : null}
+          {section === 'support' ? <SupportTicketsPage /> : null}
           {section === 'legal_cms' ? <LegalCmsPage /> : null}
           {section === 'subadmins' ? <SubAdminsPage /> : null}
           {section === 'audit_exports' ? <AuditAndExportsPage /> : null}
