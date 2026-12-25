@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Eye,
   Gift as GiftIcon,
@@ -31,6 +31,7 @@ export const LiveViewerScreen: React.FC = () => {
   const [commentInput, setCommentInput] = useState('');
   const [giftOpen, setGiftOpen] = useState(false);
   const [floatingGift, setFloatingGift] = useState<string | null>(null);
+  const commentsListRef = useRef<HTMLDivElement | null>(null);
   const [comments, setComments] = useState<LiveComment[]>([
     {
       id: 'lc_1',
@@ -48,6 +49,13 @@ export const LiveViewerScreen: React.FC = () => {
       createdAt: '',
     },
   ]);
+
+  useEffect(() => {
+    const el = commentsListRef.current;
+    if (el) {
+      el.scrollTop = el.scrollHeight;
+    }
+  }, [comments.length]);
 
   const handleComment = (e: React.FormEvent) => {
     e.preventDefault();
@@ -164,7 +172,10 @@ export const LiveViewerScreen: React.FC = () => {
 
       {/* Comments Feed + Composer */}
       <div className="relative z-10 mt-auto px-3 pb-4 space-y-2.5">
-        <div className="max-h-44 overflow-y-auto space-y-1.5 no-scrollbar">
+        <div
+          ref={commentsListRef}
+          className="max-h-44 overflow-y-auto flex flex-col items-start gap-1.5 no-scrollbar scroll-smooth"
+        >
           {comments.map((c) => (
             <div
               key={c.id}
