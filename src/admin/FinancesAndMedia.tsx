@@ -177,7 +177,7 @@ export const FinancesPage: React.FC = () => {
 
       {/* Commission Settings + Category Breakdown */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-        <form onSubmit={saveRates} className="rounded-2xl border border-[#FF2D7A]/25 bg-[#15071B]/90 p-5 space-y-4 shadow-[0_8px_32px_rgba(0,0,0,0.4)]">
+        <form onSubmit={saveRates} className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-5 space-y-4">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-base font-bold text-white">Commission Rates (% Charged to Females)</h3>
@@ -225,7 +225,7 @@ export const FinancesPage: React.FC = () => {
           </button>
         </form>
 
-        <div className="rounded-2xl border border-white/10 bg-[#120818] p-5">
+        <div className="mingle-panel-gold light-streak-top light-streak-bottom rounded-2xl p-5">
           <h3 className="text-base font-bold text-white mb-4">Commission Earned by Category</h3>
           <div className="space-y-3">
             {RATE_LABELS.map((item) => {
@@ -253,7 +253,7 @@ export const FinancesPage: React.FC = () => {
       </div>
 
       {/* Per-Creator Commission Breakdown */}
-      <div className="rounded-2xl border border-[#FF2D7A]/25 bg-[#15071B]/90 shadow-[0_12px_40px_rgba(0,0,0,0.45)] overflow-hidden">
+      <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl overflow-hidden">
         <div className="px-5 py-4 border-b border-white/10">
           <h3 className="text-base font-bold text-white">Female Creator Commission &amp; Payout Breakdown</h3>
         </div>
@@ -357,7 +357,7 @@ export const MediaModerationPage: React.FC = () => {
       </div>
 
       {items.length === 0 ? (
-        <div className="rounded-2xl border border-white/10 bg-[#120818] py-14 text-center text-sm text-slate-400">
+        <div className="mingle-panel-pink light-streak-top rounded-2xl py-14 text-center text-sm text-[#D9C9D0]">
           No media items match this filter.
         </div>
       ) : (
@@ -365,7 +365,7 @@ export const MediaModerationPage: React.FC = () => {
           {items.map(({ creator, media }) => (
             <div
               key={media.id}
-              className="rounded-2xl border border-white/10 bg-[#120818] overflow-hidden flex flex-col"
+              className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl overflow-hidden flex flex-col"
             >
               <div className="relative h-56 bg-[#0B0610]">
                 <img
@@ -504,7 +504,7 @@ export const FemaleApprovalsPage: React.FC = () => {
       </div>
 
       {rows.length === 0 ? (
-        <div className="rounded-2xl border border-white/10 bg-[#120818] py-14 text-center text-sm text-slate-400">
+        <div className="mingle-panel-pink light-streak-top rounded-2xl py-14 text-center text-sm text-[#D9C9D0]">
           No female creator profiles match this filter.
         </div>
       ) : (
@@ -512,7 +512,7 @@ export const FemaleApprovalsPage: React.FC = () => {
           {rows.map(({ creator, ver, status }) => (
             <div
               key={creator.id}
-              className="rounded-2xl border border-white/10 bg-[#120818] p-5 flex flex-col justify-between gap-4"
+              className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-5 flex flex-col justify-between gap-4"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3.5 min-w-0">
@@ -630,7 +630,7 @@ export const AnnouncementsPage: React.FC = () => {
 
       <form
         onSubmit={submit}
-        className="rounded-2xl border border-[#FF2D7A]/30 bg-[#15071B]/90 p-5 space-y-4 shadow-[0_8px_32px_rgba(0,0,0,0.4)]"
+        className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-5 space-y-4"
       >
         <div className="text-base font-bold text-white">Send New Announcement</div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -699,7 +699,7 @@ export const AnnouncementsPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[#FF2D7A]/25 bg-[#15071B]/90 divide-y divide-white/5">
+        <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl divide-y divide-[#FF2D7A]/20">
           {visible.map((n) => (
             <div key={n.id} className="p-4 flex items-start justify-between gap-3">
               <div className="min-w-0">

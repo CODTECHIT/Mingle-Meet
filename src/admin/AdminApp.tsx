@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  Activity,
   AlertTriangle,
+  Award,
   Ban,
   Bell,
   CalendarCheck,
@@ -18,6 +20,7 @@ import {
   Menu,
   MessageSquare,
   Percent,
+  Phone,
   Radio,
   Receipt,
   RefreshCw,
@@ -43,6 +46,11 @@ import {
   SubAdminsPage,
   SupportAndBannersPage,
 } from './PlatformOps';
+import {
+  AuditAndExportsPage,
+  CallsAndChatsPage,
+  LeaderboardAndFunnelPage,
+} from './JodParityPages';
 import {
   Avatar,
   Badge,
@@ -171,12 +179,14 @@ type SectionId =
   | 'creators'
   | 'female_approvals'
   | 'verifications'
+  | 'leaderboard'
   | 'finances'
   | 'pricing'
   | 'payouts'
   | 'transactions'
   | 'plans'
   | 'gifts'
+  | 'calls_chat'
   | 'live'
   | 'group_rooms'
   | 'bookings'
@@ -186,6 +196,7 @@ type SectionId =
   | 'reports'
   | 'blocks'
   | 'subadmins'
+  | 'audit_exports'
   | 'settings';
 
 const NAV: { group: string; items: { id: SectionId; label: string; icon: React.ReactNode }[] }[] = [
@@ -200,6 +211,7 @@ const NAV: { group: string; items: { id: SectionId; label: string; icon: React.R
       { id: 'creators', label: 'Female Creators', icon: <Sparkles size={18} /> },
       { id: 'female_approvals', label: 'Female Profile Approvals', icon: <UserCheck size={18} /> },
       { id: 'verifications', label: '18+ Verification', icon: <ShieldCheck size={18} /> },
+      { id: 'leaderboard', label: 'Leaderboard & Funnel', icon: <Award size={18} /> },
     ],
   },
   {
@@ -216,6 +228,7 @@ const NAV: { group: string; items: { id: SectionId; label: string; icon: React.R
   {
     group: 'Activity & Content',
     items: [
+      { id: 'calls_chat', label: 'Calls & Chat Log', icon: <Phone size={18} /> },
       { id: 'live', label: 'Live Streams', icon: <Radio size={18} /> },
       { id: 'group_rooms', label: 'Group Rooms', icon: <MessageSquare size={18} /> },
       { id: 'bookings', label: 'Bookings', icon: <CalendarCheck size={18} /> },
@@ -235,6 +248,7 @@ const NAV: { group: string; items: { id: SectionId; label: string; icon: React.R
     group: 'System',
     items: [
       { id: 'subadmins', label: 'Sub-Admins & Roles', icon: <Shield size={18} /> },
+      { id: 'audit_exports', label: 'Audit Log & Exports', icon: <Activity size={18} /> },
       { id: 'settings', label: 'Settings', icon: <RotateCcw size={18} /> },
     ],
   },
@@ -261,7 +275,7 @@ const StatCard: React.FC<{
   <button
     type="button"
     onClick={onClick}
-    className="text-left rounded-2xl border border-[#FF2D7A]/25 bg-[#15071B]/90 p-5 hover:border-[#FFC928]/50 hover:-translate-y-0.5 transition-all cursor-pointer shadow-[0_8px_32px_rgba(0,0,0,0.4)]"
+    className="text-left mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-5 hover:border-[#FFC928]/80 hover:-translate-y-0.5 transition-all cursor-pointer"
   >
     <div
       className="h-11 w-11 rounded-xl flex items-center justify-center text-white mb-4 shadow-lg"
@@ -355,7 +369,7 @@ const Dashboard: React.FC<{ go: (s: SectionId) => void }> = ({ go }) => {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-3xl border border-[#FF2D7A]/35 bg-gradient-to-r from-[#24071B]/95 via-[#18071D]/95 to-[#221208]/95 p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-[0_12px_40px_rgba(255,20,105,0.16)]">
+      <div className="mingle-banner-silk light-streak-top light-streak-bottom rounded-3xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-2 rounded-full bg-emerald-500/15 border border-emerald-500/35 px-3 py-0.5 text-[11px] font-bold text-emerald-300 mb-2">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
@@ -1107,10 +1121,10 @@ const useSections = (): Partial<Record<SectionId, SectionConfig>> => {
       cols: [
         { label: 'Room', render: (r) => <span className="font-semibold text-white">{r.title}</span> },
         { label: 'Host', render: (r) => <PersonCell avatar={r.hostAvatar} name={r.hostName} /> },
-        { label: 'Mode', render: (r) => <Badge tone={r.mode === 'video' ? 'pink' : 'gold'}>{r.mode}</Badge> },
+        { label: 'Mode', render: (r) => <Badge value={r.mode} tone={r.mode === 'video' ? 'pink' : 'gold'} /> },
         { label: 'Participants', render: (r) => `${r.participants}/${r.maxParticipants}` },
         { label: 'Entry Coins', render: (r) => (r.entryCoins === 0 ? 'Free' : `${r.entryCoins} coins`) },
-        { label: 'Status', render: (r) => <Badge tone={r.status === 'live' ? 'green' : 'neutral'}>{r.status}</Badge> },
+        { label: 'Status', render: (r) => <Badge value={r.status} tone={r.status === 'live' ? 'green' : 'gray'} /> },
       ],
       fields: [
         { key: 'title', label: 'Room title', required: true },
@@ -1179,8 +1193,14 @@ const Console: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
   };
 
   const sidebar = (
-    <div className="h-full flex flex-col bg-[#110416] border-r border-[#FF2D7A]/20">
-      <div className="px-5 py-5 flex items-center gap-3 border-b border-[#FF2D7A]/20 bg-gradient-to-r from-[#24071B]/60 to-transparent">
+    <div
+      className="h-full flex flex-col bg-[#16040D] border-r border-[#FF2D7A]/40 shadow-[6px_0_32px_rgba(255,20,105,0.18)]"
+      style={{
+        backgroundImage:
+          'radial-gradient(ellipse 90% 28% at 30% 0%, rgba(255, 20, 105, 0.28) 0%, transparent 70%), radial-gradient(ellipse 80% 22% at 50% 100%, rgba(255, 201, 40, 0.12) 0%, transparent 70%)',
+      }}
+    >
+      <div className="px-5 py-5 flex items-center gap-3 border-b border-[#FF2D7A]/35 bg-gradient-to-r from-[#36071E]/80 to-transparent">
         <img src={MINGLE_ASSETS.icon} alt="Mingle" className="h-10 w-12 object-contain" />
         <div>
           <div className="text-base font-extrabold text-white leading-tight">Mingle</div>
@@ -1248,7 +1268,7 @@ const Console: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
       className="min-h-dvh bg-[#0A0206] text-white"
       style={{
         backgroundImage:
-          'radial-gradient(circle at 22% 0%, rgba(255, 20, 105, 0.14), transparent 45%), radial-gradient(circle at 88% 12%, rgba(255, 201, 40, 0.08), transparent 40%)',
+          'radial-gradient(circle at 20% 0%, rgba(255, 20, 105, 0.24), transparent 50%), radial-gradient(circle at 86% 12%, rgba(255, 201, 40, 0.14), transparent 45%), radial-gradient(circle at 50% 100%, rgba(255, 20, 105, 0.14), transparent 55%)',
       }}
     >
       <aside className="hidden lg:block fixed inset-y-0 left-0 w-64 z-30">{sidebar}</aside>
@@ -1266,7 +1286,7 @@ const Console: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
       ) : null}
 
       <div className="lg:pl-64">
-        <header className="sticky top-0 z-20 flex items-center justify-between gap-3 px-4 sm:px-8 py-3.5 bg-[#0A0206]/85 backdrop-blur-md border-b border-[#FF2D7A]/20">
+        <header className="sticky top-0 z-20 flex items-center justify-between gap-3 px-4 sm:px-8 py-3.5 bg-[#16040D]/90 backdrop-blur-md border-b border-[#FF2D7A]/35 shadow-[0_4px_24px_rgba(255,20,105,0.14)]">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -1298,12 +1318,15 @@ const Console: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
         <main className="px-4 sm:px-8 py-6 pb-16 max-w-[1400px]">
           {section === 'dashboard' ? <Dashboard go={go} /> : null}
           {section === 'female_approvals' ? <FemaleApprovalsPage /> : null}
+          {section === 'leaderboard' ? <LeaderboardAndFunnelPage /> : null}
           {section === 'finances' ? <FinancesPage /> : null}
           {section === 'pricing' ? <PricingAndRewardsPage /> : null}
+          {section === 'calls_chat' ? <CallsAndChatsPage /> : null}
           {section === 'media' ? <MediaModerationPage /> : null}
           {section === 'announcements' ? <AnnouncementsPage /> : null}
           {section === 'support' ? <SupportAndBannersPage /> : null}
           {section === 'subadmins' ? <SubAdminsPage /> : null}
+          {section === 'audit_exports' ? <AuditAndExportsPage /> : null}
           {section === 'settings' ? <SettingsPage /> : null}
           {config ? <DataSection key={section} config={config} /> : null}
         </main>

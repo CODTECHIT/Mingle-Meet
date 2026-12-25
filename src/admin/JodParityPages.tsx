@@ -1,0 +1,638 @@
+import React, { useMemo, useState } from 'react';
+import {
+  Activity,
+  Award,
+  Download,
+  Eye,
+  FileSpreadsheet,
+  MessageCircle,
+  Phone,
+  Search,
+  Shuffle,
+  Sparkles,
+  Star,
+  TrendingUp,
+  Users,
+  Video,
+  X,
+} from 'lucide-react';
+import { useApp } from '../context/AppContext';
+import type { ChatThread } from '../models/types';
+import { Avatar, Badge, fmtDate, fmtInr } from './ui';
+
+function downloadCsv(filename: string, headers: string[], rows: (string | number | boolean | undefined)[][]) {
+  const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const csv = [headers.map(esc).join(','), ...rows.map((r) => r.map(esc).join(','))].join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+/* -------------------------------------------------------------------------- */
+/*  1. Calls, Chat Sessions & Random Match Settings (Jod A19–A25)             */
+/* -------------------------------------------------------------------------- */
+
+export const CallsAndChatsPage: React.FC = () => {
+  const { state, adminUpdateServicePricing } = useApp();
+  const [callFilter, setCallFilter] = useState<'all' | 'voice' | 'video'>('all');
+  const [query, setQuery] = useState('');
+  const [openChat, setOpenChat] = useState<ChatThread | null>(null);
+  const [randomRate, setRandomRate] = useState(state.servicePricing.randomMatchCoinsPerMin);
+
+  const filteredCalls = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return state.callHistory.filter((c) => {
+      if (callFilter !== 'all' && c.type !== callFilter) return false;
+      if (!q) return true;
+      return c.creatorName.toLowerCase().includes(q) || c.type.toLowerCase().includes(q);
+    });
+  }, [state.callHistory, callFilter, query]);
+
+  const filteredChats = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return state.chats.filter(
+      (c) =>
+        !q ||
+        c.creatorName.toLowerCase().includes(q) ||
+        c.lastMessage.toLowerCase().includes(q),
+    );
+  }, [state.chats, query]);
+
+  const totalCallCoins = state.callHistory.reduce((s, c) => s + c.coinsSpent, 0);
+
+  return (
+    <div className="space-y-6">
+      {/* Top KPI Row */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-4">
+          <p className="text-xs font-semibold text-[#F1DDE6]">Total Logged Calls</p>
+          <p className="text-2xl font-extrabold text-white mt-1">{state.callHistory.length}</p>
+          <p className="text-[11px] text-[#FF8BB3] mt-1">{totalCallCoins.toLocaleString()} coins billed</p>
+        </div>
+        <div className="mingle-panel-gold light-streak-top light-streak-bottom rounded-2xl p-4">
+          <p className="text-xs font-semibold text-[#FFE36B]">Active Chat Threads</p>
+          <p className="text-2xl font-extrabold text-white mt-1">{state.chats.length}</p>
+          <p className="text-[11px] text-[#FFC928] mt-1">
+            {state.chats.reduce((s, c) => s + c.messages.length, 0)} messages stored
+          </p>
+        </div>
+        <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-4 flex items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold text-[#F1DDE6] flex items-center gap-1.5">
+              <Shuffle size={13} className="text-[#FF4F93]" /> Random Match Rate
+            </p>
+            <div className="flex items-center gap-2 mt-1.5">
+              <input
+                type="number"
+                min={0}
+                value={randomRate}
+                onChange={(e) => setRandomRate(Math.max(0, Number(e.target.value) || 0))}
+                className="w-20 rounded-xl bg-[#0F0208] border border-[#FF2D7A]/60 px-2.5 py-1 text-sm font-bold text-white focus:outline-none"
+              />
+              <span className="text-xs text-[#D9C9D0]">coins/min</span>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() =>
+              adminUpdateServicePricing({
+                ...state.servicePricing,
+                randomMatchCoinsPerMin: randomRate,
+              })
+            }
+            className="px-3.5 py-2 rounded-xl mingle-btn-gold text-xs font-extrabold text-[#1A050E] cursor-pointer"
+          >
+            Update
+          </button>
+        </div>
+      </div>
+
+      {/* Search & Filter */}
+      <div className="mingle-panel-pink light-streak-top rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="relative flex-1 min-w-[220px]">
+          <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#FF6B9D]" />
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search creator, call type, or chat message..."
+            className="w-full rounded-xl bg-[#0F0208] border border-[#FF2D7A]/50 pl-9 pr-3 py-2 text-xs text-white placeholder:text-[#9E8892] focus:outline-none focus:border-[#FFC928]"
+          />
+        </div>
+        <div className="flex items-center gap-2">
+          {(['all', 'voice', 'video'] as const).map((t) => (
+            <button
+              key={t}
+              type="button"
+              onClick={() => setCallFilter(t)}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-bold capitalize cursor-pointer transition ${
+                callFilter === t
+                  ? 'mingle-chip-active text-white'
+                  : 'mingle-chip-idle text-[#D9C9D0]'
+              }`}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Audio & Video Call Records */}
+      <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-5 space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-bold text-white flex items-center gap-2">
+            <Phone size={16} className="text-[#FFC928]" /> Audio &amp; Video Call Records ({filteredCalls.length})
+          </h2>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead>
+              <tr className="border-b border-[#FF2D7A]/35 text-[#FFE36B] uppercase text-[10.5px]">
+                <th className="py-2.5 pr-4">Creator</th>
+                <th className="py-2.5 pr-4">Mode</th>
+                <th className="py-2.5 pr-4">Duration</th>
+                <th className="py-2.5 pr-4">Coins Spent</th>
+                <th className="py-2.5 pr-4">Status</th>
+                <th className="py-2.5">Timestamp</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#FF2D7A]/15">
+              {filteredCalls.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-6 text-center text-[#9E8892]">
+                    No call records found.
+                  </td>
+                </tr>
+              ) : (
+                filteredCalls.map((call) => (
+                  <tr key={call.id} className="hover:bg-[#FF1469]/5">
+                    <td className="py-3 pr-4">
+                      <div className="flex items-center gap-2.5">
+                        <Avatar src={call.creatorAvatar} name={call.creatorName} size={32} />
+                        <span className="font-semibold text-white">{call.creatorName}</span>
+                      </div>
+                    </td>
+                    <td className="py-3 pr-4">
+                      <span className="inline-flex items-center gap-1 text-white capitalize">
+                        {call.type === 'video' ? (
+                          <Video size={13} className="text-[#FF4F93]" />
+                        ) : (
+                          <Phone size={13} className="text-[#FFC928]" />
+                        )}
+                        {call.type}
+                      </span>
+                    </td>
+                    <td className="py-3 pr-4 text-[#E6D6DD]">
+                      {Math.floor(call.durationSec / 60)}m {call.durationSec % 60}s
+                    </td>
+                    <td className="py-3 pr-4 font-bold text-[#FFC928]">{call.coinsSpent} coins</td>
+                    <td className="py-3 pr-4">
+                      <Badge value={call.status} />
+                    </td>
+                    <td className="py-3 text-[#D9C9D0]">{fmtDate(call.timestamp)}</td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Chat Sessions */}
+      <div className="mingle-panel-gold light-streak-top light-streak-bottom rounded-2xl p-5 space-y-4">
+        <h2 className="text-sm font-bold text-[#FFE36B] flex items-center gap-2">
+          <MessageCircle size={16} className="text-[#FF4F93]" /> Chat Sessions ({filteredChats.length})
+        </h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {filteredChats.map((chat) => (
+            <div
+              key={chat.id}
+              className="rounded-xl bg-[#13030A]/90 border border-[#FF2D7A]/40 p-3.5 flex items-center justify-between gap-3"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <Avatar src={chat.creatorAvatar} name={chat.creatorName} size={38} />
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-white truncate">{chat.creatorName}</p>
+                  <p className="text-[11px] text-[#D9C9D0] truncate">{chat.lastMessage}</p>
+                  <p className="text-[10px] text-[#FFC928] mt-0.5">
+                    {chat.messages.length} messages • {chat.lastTimestamp}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setOpenChat(chat)}
+                className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#FF1469]/20 border border-[#FF2D7A]/60 text-[11px] font-bold text-white hover:bg-[#FF1469]/35 cursor-pointer"
+              >
+                <Eye size={12} /> Inspect
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Chat Transcript Modal */}
+      {openChat && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-lg mingle-panel-pink light-streak-top rounded-3xl p-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-[#FF2D7A]/30 pb-3">
+              <div className="flex items-center gap-2.5">
+                <Avatar src={openChat.creatorAvatar} name={openChat.creatorName} size={34} />
+                <div>
+                  <h3 className="text-sm font-bold text-white">{openChat.creatorName}</h3>
+                  <p className="text-[11px] text-[#FFC928]">{openChat.messages.length} messages</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setOpenChat(null)}
+                className="p-1.5 rounded-lg bg-white/10 text-white cursor-pointer"
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <div className="max-h-72 overflow-y-auto space-y-2 pr-1">
+              {openChat.messages.map((m) => (
+                <div
+                  key={m.id}
+                  className={`rounded-xl px-3 py-2 text-xs ${
+                    m.sender === 'male'
+                      ? 'bg-[#2B0819] border border-[#FF2D7A]/40 text-white ml-8'
+                      : 'bg-[#13030A] border border-[#FFC928]/35 text-[#F1DDE6] mr-8'
+                  }`}
+                >
+                  <div className="flex items-center justify-between text-[10px] text-[#FFC928] mb-0.5">
+                    <span className="font-bold uppercase">{m.sender}</span>
+                    <span>{m.timestamp}</span>
+                  </div>
+                  <p>{m.text}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+/* -------------------------------------------------------------------------- */
+/*  2. Creator Leaderboard, Featured Profiles & KYC Funnel (Jod A10, A73, A74)*/
+/* -------------------------------------------------------------------------- */
+
+export const LeaderboardAndFunnelPage: React.FC = () => {
+  const { state, adminUpsertCreator } = useApp();
+  const [sortBy, setSortBy] = useState<'earnings' | 'rating' | 'followers'>('earnings');
+
+  const funnel = useMemo(() => {
+    const totalMales = state.maleUsers.length;
+    const paidSubs = state.maleUsers.filter((u) => u.subscriptionPlan !== 'free').length;
+    const totalCreators = state.creators.length;
+    const verifiedCreators = state.creators.filter(
+      (c) => (state.verifications[c.userId]?.status ?? (c.verified ? 'verified' : 'pending')) === 'verified',
+    ).length;
+    const pendingCreators = state.creators.filter(
+      (c) => (state.verifications[c.userId]?.status ?? (c.verified ? 'verified' : 'pending')) === 'pending',
+    ).length;
+    return { totalMales, paidSubs, totalCreators, verifiedCreators, pendingCreators };
+  }, [state.maleUsers, state.creators, state.verifications]);
+
+  const rankedCreators = useMemo(() => {
+    return [...state.creators].sort((a, b) => {
+      if (sortBy === 'rating') return b.rating - a.rating;
+      if (sortBy === 'followers') return b.followersCount - a.followersCount;
+      return b.totalEarningsInr - a.totalEarningsInr;
+    });
+  }, [state.creators, sortBy]);
+
+  return (
+    <div className="space-y-6">
+      {/* Onboarding & KYC Funnel */}
+      <div className="mingle-panel-gold light-streak-top light-streak-bottom rounded-2xl p-5 space-y-4">
+        <div className="flex items-center gap-2.5">
+          <Users size={18} className="text-[#FFC928]" />
+          <div>
+            <h2 className="text-sm font-bold text-white">Onboarding &amp; KYC Funnel</h2>
+            <p className="text-xs text-[#D9C9D0]">
+              Real-time conversion across Male Subscriptions and Female Creator Verifications.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+          {[
+            { label: 'Male Members', val: funnel.totalMales, tone: 'text-white' },
+            { label: 'Paid VIP Subs', val: funnel.paidSubs, tone: 'text-[#FFC928]' },
+            { label: 'Female Creators', val: funnel.totalCreators, tone: 'text-[#FF8BB3]' },
+            { label: 'Verified KYC', val: funnel.verifiedCreators, tone: 'text-emerald-300' },
+            { label: 'Pending KYC', val: funnel.pendingCreators, tone: 'text-amber-300' },
+          ].map((item) => (
+            <div
+              key={item.label}
+              className="rounded-xl bg-[#13030A]/90 border border-[#FF2D7A]/40 p-3 text-center"
+            >
+              <p className={`text-xl font-extrabold ${item.tone}`}>{item.val}</p>
+              <p className="text-[11px] text-[#D9C9D0] mt-0.5">{item.label}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Creator Leaderboard & Featured Controls */}
+      <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Award size={18} className="text-[#FFC928]" />
+            <div>
+              <h2 className="text-sm font-bold text-white">Creator Leaderboard &amp; Featured Profiles</h2>
+              <p className="text-xs text-[#D9C9D0]">
+                Rank creators and toggle VIP Featured / Online status.
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-1.5">
+            {(['earnings', 'rating', 'followers'] as const).map((s) => (
+              <button
+                key={s}
+                type="button"
+                onClick={() => setSortBy(s)}
+                className={`px-3 py-1 rounded-full text-xs font-bold capitalize cursor-pointer ${
+                  sortBy === s ? 'mingle-chip-active text-white' : 'mingle-chip-idle text-[#D9C9D0]'
+                }`}
+              >
+                Top {s}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-2.5">
+          {rankedCreators.map((c, idx) => (
+            <div
+              key={c.id}
+              className="rounded-xl bg-[#13030A]/90 border border-[#FF2D7A]/40 p-3.5 flex flex-wrap items-center justify-between gap-3"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="w-7 h-7 rounded-full bg-gradient-to-b from-[#FFE36B] to-[#E89600] text-[#1A050E] font-extrabold text-xs flex items-center justify-center shrink-0">
+                  #{idx + 1}
+                </span>
+                <Avatar src={c.avatar} name={c.name} size={40} />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-bold text-white truncate">{c.name}</span>
+                    {c.featured && <Badge value="Featured" tone="gold" />}
+                    <Badge value={c.status} />
+                  </div>
+                  <p className="text-[11px] text-[#D9C9D0] flex items-center gap-2 mt-0.5">
+                    <span className="inline-flex items-center gap-0.5 text-[#FFE36B]">
+                      <Star size={11} fill="#FFC928" className="text-[#FFC928]" /> {c.rating}
+                    </span>
+                    <span>• {c.followersCount.toLocaleString()} followers</span>
+                    <span>• {c.city}</span>
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2.5">
+                <span className="text-sm font-extrabold text-[#FFC928] tabular-nums">
+                  {fmtInr(c.totalEarningsInr)}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => adminUpsertCreator({ ...c, featured: !c.featured })}
+                  className={`px-3 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer ${
+                    c.featured
+                      ? 'mingle-btn-gold text-[#1A050E]'
+                      : 'bg-white/10 text-white hover:bg-white/20'
+                  }`}
+                >
+                  <Sparkles size={11} className="inline mr-1" />
+                  {c.featured ? 'Featured' : 'Feature'}
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* -------------------------------------------------------------------------- */
+/*  3. Reports & CSV Exports + Audit Activity Log (Jod A65 & A69)             */
+/* -------------------------------------------------------------------------- */
+
+export const AuditAndExportsPage: React.FC = () => {
+  const { state } = useApp();
+  const [filter, setFilter] = useState<'all' | 'finance' | 'safety' | 'users'>('all');
+
+  const auditEvents = useMemo(() => {
+    const events: { id: string; group: 'finance' | 'safety' | 'users'; title: string; detail: string; status: string; date: string }[] = [];
+
+    state.payouts.forEach((p) => {
+      events.push({
+        id: `aud-p-${p.id}`,
+        group: 'finance',
+        title: `Withdrawal ${p.status} — ${p.creatorName}`,
+        detail: `${fmtInr(p.amountInr)} via ${p.method}`,
+        status: p.status,
+        date: p.requestedAt,
+      });
+    });
+
+    state.reports.forEach((r) => {
+      events.push({
+        id: `aud-r-${r.id}`,
+        group: 'safety',
+        title: `Safety Report (${r.context}) — ${r.targetName}`,
+        detail: r.reason,
+        status: r.status ?? 'open',
+        date: r.createdAt,
+      });
+    });
+
+    state.supportTickets.forEach((t) => {
+      events.push({
+        id: `aud-t-${t.id}`,
+        group: 'safety',
+        title: `Support Ticket — ${t.subject}`,
+        detail: `${t.userName} (${t.category})`,
+        status: t.status,
+        date: t.createdAt,
+      });
+    });
+
+    Object.values(state.verifications).forEach((v) => {
+      events.push({
+        id: `aud-v-${v.userId}`,
+        group: 'users',
+        title: `18+ KYC Verification — ${v.userId}`,
+        detail: v.documentType,
+        status: v.status,
+        date: v.submittedAt,
+      });
+    });
+
+    return events.filter((e) => filter === 'all' || e.group === filter);
+  }, [state.payouts, state.reports, state.supportTickets, state.verifications, filter]);
+
+  const exportItems = [
+    {
+      title: 'Female Creators Directory',
+      count: state.creators.length,
+      action: () =>
+        downloadCsv(
+          'mingle-creators.csv',
+          ['ID', 'Name', 'Age', 'City', 'Verified', 'Status', 'Rating', 'Earnings INR'],
+          state.creators.map((c) => [c.id, c.name, c.age, c.city, c.verified, c.status, c.rating, c.totalEarningsInr]),
+        ),
+    },
+    {
+      title: 'Male Customers Directory',
+      count: state.maleUsers.length,
+      action: () =>
+        downloadCsv(
+          'mingle-males.csv',
+          ['ID', 'Name', 'Email', 'City', 'Plan', 'Coins', 'Verified'],
+          state.maleUsers.map((u) => [u.id, u.name, u.email, u.city, u.subscriptionPlan, u.coinBalance, u.verified]),
+        ),
+    },
+    {
+      title: 'Withdrawals & Payouts',
+      count: state.payouts.length,
+      action: () =>
+        downloadCsv(
+          'mingle-payouts.csv',
+          ['ID', 'Creator', 'Amount INR', 'Method', 'Status', 'Requested At'],
+          state.payouts.map((p) => [p.id, p.creatorName, p.amountInr, p.method, p.status, p.requestedAt]),
+        ),
+    },
+    {
+      title: 'Transactions Ledger',
+      count: state.memberTransactions.length + state.creatorTransactions.length,
+      action: () =>
+        downloadCsv(
+          'mingle-transactions.csv',
+          ['ID', 'Title', 'Category', 'Direction', 'Amount INR', 'Coins', 'Status', 'Date'],
+          [...state.memberTransactions, ...state.creatorTransactions].map((t) => [
+            t.id,
+            t.title,
+            t.category,
+            t.direction,
+            t.amountInr,
+            t.coins,
+            t.status,
+            t.createdAt,
+          ]),
+        ),
+    },
+    {
+      title: 'Bookings & Private Meets',
+      count: state.bookings.length,
+      action: () =>
+        downloadCsv(
+          'mingle-bookings.csv',
+          ['ID', 'Member', 'Creator', 'Session Type', 'Date', 'Price INR', 'Status'],
+          state.bookings.map((b) => [b.id, b.memberName, b.creatorName, b.sessionType, b.dateLabel, b.priceInr, b.status]),
+        ),
+    },
+    {
+      title: 'Support Tickets',
+      count: state.supportTickets.length,
+      action: () =>
+        downloadCsv(
+          'mingle-support-tickets.csv',
+          ['ID', 'User', 'Role', 'Category', 'Subject', 'Status', 'Created At'],
+          state.supportTickets.map((t) => [t.id, t.userName, t.userRole, t.category, t.subject, t.status, t.createdAt]),
+        ),
+    },
+  ];
+
+  return (
+    <div className="space-y-6">
+      {/* CSV Exports */}
+      <div className="mingle-panel-gold light-streak-top light-streak-bottom rounded-2xl p-5 space-y-4">
+        <div className="flex items-center gap-2.5">
+          <FileSpreadsheet size={18} className="text-[#FFC928]" />
+          <div>
+            <h2 className="text-sm font-bold text-white">Reports &amp; CSV Exports</h2>
+            <p className="text-xs text-[#D9C9D0]">
+              Download live platform datasets for accounting, KYC audits, and operations.
+            </p>
+          </div>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {exportItems.map((item) => (
+            <div
+              key={item.title}
+              className="rounded-xl bg-[#13030A]/90 border border-[#FF2D7A]/40 p-3.5 flex items-center justify-between gap-3"
+            >
+              <div>
+                <p className="text-xs font-bold text-white">{item.title}</p>
+                <p className="text-[11px] text-[#FFC928]">{item.count} records</p>
+              </div>
+              <button
+                type="button"
+                onClick={item.action}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl mingle-btn-pink text-[11px] font-bold text-white cursor-pointer"
+              >
+                <Download size={12} /> CSV
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Audit Activity Log */}
+      <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Activity size={18} className="text-[#FF4F93]" />
+            <div>
+              <h2 className="text-sm font-bold text-white">Audit Activity Log ({auditEvents.length})</h2>
+              <p className="text-xs text-[#D9C9D0]">
+                Chronological trail of payouts, KYC approvals, safety reports, and tickets.
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-1.5">
+            {(['all', 'finance', 'safety', 'users'] as const).map((f) => (
+              <button
+                key={f}
+                type="button"
+                onClick={() => setFilter(f)}
+                className={`px-3 py-1 rounded-full text-xs font-bold capitalize cursor-pointer ${
+                  filter === f ? 'mingle-chip-active text-white' : 'mingle-chip-idle text-[#D9C9D0]'
+                }`}
+              >
+                {f}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-2 max-h-[420px] overflow-y-auto pr-1">
+          {auditEvents.map((ev) => (
+            <div
+              key={ev.id}
+              className="rounded-xl bg-[#13030A]/90 border border-[#FF2D7A]/35 p-3 flex flex-wrap items-center justify-between gap-3"
+            >
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-white">{ev.title}</p>
+                <p className="text-[11px] text-[#D9C9D0]">{ev.detail}</p>
+              </div>
+              <div className="flex items-center gap-2.5 shrink-0">
+                <Badge value={ev.status} />
+                <span className="text-[10.5px] text-[#9E8892]">{fmtDate(ev.date)}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};

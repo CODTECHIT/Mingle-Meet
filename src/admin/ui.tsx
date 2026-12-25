@@ -329,8 +329,8 @@ const DetailModal: React.FC<{ title: string; row: Row; onClose: () => void; onEd
 }) => {
   const entries = Object.entries(row).filter(([k]) => !k.startsWith('_'));
   return (
-    <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-0 sm:p-6">
-      <div className="w-full sm:max-w-xl max-h-[88vh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-[#16061A] border border-[#FFC928]/40 shadow-[0_0_45px_rgba(255,201,40,0.16)]">
+    <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-6">
+      <div className="w-full sm:max-w-xl max-h-[88vh] flex flex-col rounded-t-3xl sm:rounded-3xl mingle-panel-gold light-streak-top light-streak-bottom">
         <div className="flex items-center justify-between px-6 py-4 border-b border-white/10">
           <h3 className="text-lg font-bold text-white">{title} Details</h3>
           <button
@@ -542,11 +542,11 @@ export const DataSection: React.FC<{ config: SectionConfig }> = ({ config }) => 
         ) : null}
       </div>
 
-      <div className="rounded-2xl border border-[#FF2D7A]/25 bg-[#15071B]/90 shadow-[0_12px_40px_rgba(0,0,0,0.45)] overflow-hidden">
+      <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left">
             <thead>
-              <tr className="bg-[#21092A]/80 border-b border-[#FF2D7A]/20">
+              <tr className="bg-[#2D071A]/90 border-b border-[#FF2D7A]/45">
                 {config.cols.map((c) => (
                   <th
                     key={c.label}

@@ -25,9 +25,9 @@ import type {
 import { Badge, ConfirmDialog, fmtInr } from './ui';
 
 const cardCls =
-  'rounded-2xl bg-[#1A050E]/90 border border-[#661238] p-5 shadow-[0_8px_28px_rgba(0,0,0,0.35)]';
+  'mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-5';
 const inputCls =
-  'w-full rounded-xl bg-[#0F0208] border border-[#661238] px-3 py-2 text-xs text-white focus:outline-none focus:border-[#FF1469]';
+  'w-full rounded-xl bg-[#13030A] border border-[#FF2D7A]/45 px-3 py-2 text-xs text-white focus:outline-none focus:border-[#FFC928]';
 const labelCls = 'block text-[11px] font-semibold text-[#D9C9D0] mb-1';
 
 export const PricingAndRewardsPage: React.FC = () => {
@@ -239,7 +239,7 @@ export const PricingAndRewardsPage: React.FC = () => {
               <div>
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-bold text-white">{pack.coins} Coins</span>
-                  {pack.tag && <Badge tone="gold">{pack.tag}</Badge>}
+                  {pack.tag && <Badge value={pack.tag} tone="gold" />}
                 </div>
                 <p className="text-xs text-[#34D399] font-semibold">
                   +{pack.bonus} Bonus • {fmtInr(pack.priceInr)}
@@ -432,10 +432,8 @@ export const SupportAndBannersPage: React.FC = () => {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-bold text-white">{ticket.userName}</span>
-                    <Badge tone={ticket.userRole === 'female' ? 'pink' : 'gold'}>
-                      {ticket.userRole}
-                    </Badge>
-                    <Badge tone="neutral">{ticket.category}</Badge>
+                    <Badge value={ticket.userRole} tone={ticket.userRole === 'female' ? 'pink' : 'gold'} />
+                    <Badge value={ticket.category} tone="gray" />
                   </div>
                   <div className="flex items-center gap-2">
                     <select
@@ -787,9 +785,7 @@ export const SubAdminsPage: React.FC = () => {
                 <div>
                   <div className="flex items-center gap-2">
                     <p className="text-xs font-bold text-white">{sub.name}</p>
-                    <Badge tone={sub.status === 'active' ? 'green' : 'red'}>
-                      {sub.status}
-                    </Badge>
+                    <Badge value={sub.status} tone={sub.status === 'active' ? 'green' : 'red'} />
                   </div>
                   <p className="text-[11px] text-[#D9C9D0]">{sub.email}</p>
                   <p className="text-[10px] text-[#FFC928] font-semibold mt-0.5">
