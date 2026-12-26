@@ -345,13 +345,21 @@ const DetailModal: React.FC<{ title: string; row: Row; onClose: () => void; onEd
           {entries.map(([k, v]) => (
             <div key={k} className="py-2.5 flex items-start justify-between gap-4 text-sm">
               <span className="text-slate-400 font-medium shrink-0">{humanize(k)}</span>
-              <span className="text-white text-right break-all">
+              <span className="text-white text-right break-words">
                 {Array.isArray(v)
                   ? v.length === 0
                     ? '—'
                     : typeof v[0] === 'object'
                       ? `${v.length} items`
-                      : v.join(', ')
+                      : (
+                        <ul className="space-y-1 text-right">
+                          {v.map((item, idx) => (
+                            <li key={idx} className="text-xs text-[#FFE36B]">
+                              ✓ {String(item)}
+                            </li>
+                          ))}
+                        </ul>
+                      )
                   : typeof v === 'boolean'
                     ? v
                       ? 'Yes'

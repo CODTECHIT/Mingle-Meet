@@ -1386,10 +1386,10 @@ const useSections = (): Partial<Record<SectionId, SectionConfig>> => {
           },
         },
         {
-          label: 'Included Perks',
+          label: 'Perks',
           render: (r) => (
-            <span className="text-xs text-[#D9C9D0]">
-              {r.features.length} perks • {r.features.join(' • ')}
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#FF1469]/15 border border-[#FF4D97]/40 text-[#FFE36B]">
+              {r.features.length} perks
             </span>
           ),
         },
