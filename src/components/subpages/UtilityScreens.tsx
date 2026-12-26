@@ -372,7 +372,7 @@ export const VerificationStatusScreen: React.FC = () => {
                 variant="pink"
                 fullWidth
                 onClick={() =>
-                  navigate(user.role === 'female' ? 'female_onboarding' : 'male_registration')
+                  navigate(user.role === 'female' ? 'onboarding_female' : 'onboarding_male')
                 }
               >
                 <ShieldCheck size={17} /> Resubmit 18+ KYC Documents

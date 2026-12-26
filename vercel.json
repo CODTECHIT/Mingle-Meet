@@ -36,7 +36,7 @@
   ],
   "rewrites": [
     {
-      "source": "/(.*)",
+      "source": "/((?!assets/|src/|favicon\\.png|og-image\\.png).*)",
       "destination": "/index.html"
     }
   ]

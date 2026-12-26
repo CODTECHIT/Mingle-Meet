@@ -2,10 +2,33 @@ import React, { Component, lazy, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import './index.css';
 
-// Split main app and /admin console into separate on-demand chunks so neither blocks the other.
-const App = lazy(() => import('./App.tsx'));
-const AdminApp = lazy(() => import('./admin/AdminApp.tsx'));
 const isAdminRoute = /^\/admin(\/|$)/i.test(window.location.pathname);
+
+function lazyWithRetry<T extends { default: React.ComponentType<unknown> }>(
+  importer: () => Promise<T>
+) {
+  return lazy(async () => {
+    try {
+      const mod = await importer();
+      sessionStorage.removeItem('mingle_chunk_reload_once');
+      return mod;
+    } catch (err) {
+      const key = 'mingle_chunk_reload_once';
+      if (!sessionStorage.getItem(key)) {
+        sessionStorage.setItem(key, '1');
+        window.location.reload();
+        // Keep Suspense pending while browser reloads
+        return new Promise<T>(() => {});
+      }
+      throw err;
+    }
+  });
+}
+
+// Kick off the target route import immediately so there is no extra render delay.
+const TargetApp = isAdminRoute
+  ? lazyWithRetry(() => import('./admin/AdminApp.tsx'))
+  : lazyWithRetry(() => import('./App.tsx'));
 
 // Recover automatically once if a stale cached HTML tries to load an outdated Vercel chunk hash.
 window.addEventListener('vite:preloadError', () => {
@@ -83,7 +106,7 @@ class RootErrorBoundary extends Component<
 createRoot(document.getElementById('root')!).render(
   <RootErrorBoundary>
     <Suspense fallback={<BootFallback />}>
-      {isAdminRoute ? <AdminApp /> : <App />}
+      <TargetApp />
     </Suspense>
   </RootErrorBoundary>
 );
