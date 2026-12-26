@@ -44,6 +44,7 @@ const BADGE_TONES: Record<string, string> = {
   live: 'pink',
   popular: 'pink',
   pending: 'gold',
+  reverification: 'gold',
   processing: 'gold',
   requested: 'gold',
   investigating: 'gold',
@@ -604,12 +605,12 @@ export const DataSection: React.FC<{ config: SectionConfig }> = ({ config }) => 
                 {config.cols.map((c) => (
                   <th
                     key={c.label}
-                    className="px-3.5 py-3.5 sm:px-5 sm:py-4 uppercase tracking-wider whitespace-nowrap"
+                    className="px-3 py-3.5 sm:px-4 sm:py-4 uppercase tracking-wider text-center whitespace-nowrap"
                   >
                     {c.label}
                   </th>
                 ))}
-                <th className="px-3.5 py-3.5 sm:px-5 sm:py-4 uppercase tracking-wider text-right whitespace-nowrap">
+                <th className="px-3 py-3.5 sm:px-4 sm:py-4 uppercase tracking-wider text-center whitespace-nowrap">
                   Action
                 </th>
               </tr>
@@ -621,12 +622,15 @@ export const DataSection: React.FC<{ config: SectionConfig }> = ({ config }) => 
                   className="hover:bg-[#FF1469]/10 transition-colors"
                 >
                   {config.cols.map((c) => (
-                    <td key={c.label} className="px-3.5 py-3.5 sm:px-5 sm:py-4 text-xs sm:text-sm text-[#F1DDE6] align-middle whitespace-nowrap">
+                    <td
+                      key={c.label}
+                      className="px-3 py-3 sm:px-4 sm:py-3.5 text-xs sm:text-sm text-[#F1DDE6] align-middle max-w-[200px] whitespace-normal break-words"
+                    >
                       {c.render(r)}
                     </td>
                   ))}
-                  <td className="px-3.5 py-3.5 sm:px-5 sm:py-4 align-middle">
-                    <div className="flex items-center justify-end gap-1.5 whitespace-nowrap">
+                  <td className="px-3 py-3 sm:px-4 sm:py-3.5 align-middle">
+                    <div className="flex items-center justify-center gap-1.5 whitespace-nowrap">
                       {(config.quick ?? [])
                         .filter((a) => !a.show || a.show(r))
                         .map((a) => (

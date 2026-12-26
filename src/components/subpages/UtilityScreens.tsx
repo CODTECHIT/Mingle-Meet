@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  AlertTriangle,
   Bell,
   Calendar,
   CheckCircle2,
@@ -318,29 +319,65 @@ export const SocialListsScreen: React.FC<{
 };
 
 export const VerificationStatusScreen: React.FC = () => {
-  const { state, approveVerificationForDemo } = useApp();
+  const { state, approveVerificationForDemo, navigate } = useApp();
   const user = state.currentUser!;
-  const isVerified = user.verificationStatus === 'verified';
+  const ver = state.verifications[user.id];
+  const status = ver?.status ?? user.verificationStatus;
+  const isVerified = status === 'verified';
+  const isRejected = status === 'rejected';
+  const isReverify = status === 'reverification';
 
   return (
     <div className="px-4 pt-4 pb-6 space-y-4">
       <div className="mingle-panel-pink rounded-3xl p-5 text-center">
         {isVerified ? (
           <CheckCircle2 size={54} className="text-[#22C55E] mx-auto mb-2" />
+        ) : isRejected ? (
+          <AlertTriangle size={54} className="text-rose-400 mx-auto mb-2" />
         ) : (
           <Clock size={54} className="text-[#FFC928] mx-auto mb-2" />
         )}
         <h1 className="text-xl font-bold text-white">
-          {isVerified ? '18+ Identity Verified' : 'Verification Pending'}
+          {isVerified
+            ? '18+ Identity Verified'
+            : isRejected
+              ? 'Verification Rejected'
+              : isReverify
+                ? 'Re-verification Required'
+                : 'Verification Pending'}
         </h1>
         <p className="text-xs text-[#D9C9D0] mt-1.5 leading-relaxed">
           {isVerified
             ? 'Your age (18+), selfie, and government ID have been approved. You have full access to voice calls, video calls, live rooms, and creator earnings.'
-            : 'Your 18+ ID & selfie submission is pending review. Calls, live streaming, and withdrawals remain locked until verified.'}
+            : isRejected
+              ? 'Your profile verification was rejected by the admin team. Please review the reason below.'
+              : isReverify
+                ? 'The admin team requested re-verification of your KYC details. Please check the reason below and resubmit.'
+                : 'Your 18+ ID & selfie submission is pending review. Calls, live streaming, and withdrawals remain locked until verified.'}
         </p>
 
+        {!isVerified && ver?.reviewReason ? (
+          <div className="mt-4 rounded-2xl bg-[#2E071D]/90 border border-[#FF4D97]/50 p-3.5 text-left">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#FFE36B]">
+              Admin Review Reason
+            </p>
+            <p className="text-xs text-white mt-1 leading-relaxed">{ver.reviewReason}</p>
+          </div>
+        ) : null}
+
         {!isVerified && (
-          <div className="mt-5">
+          <div className="mt-5 space-y-2.5">
+            {(isRejected || isReverify) && (
+              <GlowButton
+                variant="pink"
+                fullWidth
+                onClick={() =>
+                  navigate(user.role === 'female' ? 'female_onboarding' : 'male_registration')
+                }
+              >
+                <ShieldCheck size={17} /> Resubmit 18+ KYC Documents
+              </GlowButton>
+            )}
             <GlowButton variant="gold" fullWidth onClick={approveVerificationForDemo}>
               <ShieldCheck size={17} /> Complete Verification (Demo Approve)
             </GlowButton>

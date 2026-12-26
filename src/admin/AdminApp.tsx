@@ -1605,7 +1605,7 @@ const Console: React.FC<{ session: AdminSession; onLogout: () => void }> = ({ se
 
   return (
     <div
-      className="h-dvh overflow-hidden bg-[#260518] text-white"
+      className="admin-shell h-dvh overflow-hidden bg-[#260518] text-white"
       style={{
         backgroundImage:
           'radial-gradient(circle at 15% 0%, rgba(255, 45, 122, 0.42), transparent 50%), radial-gradient(circle at 86% 12%, rgba(255, 201, 40, 0.22), transparent 45%), radial-gradient(circle at 50% 100%, rgba(230, 0, 103, 0.28), transparent 55%), linear-gradient(160deg, #2D061C 0%, #3E0926 50%, #240517 100%)',

@@ -7,7 +7,7 @@
 
 export type UserRole = 'male' | 'female';
 export type PresenceStatus = 'online' | 'live' | 'busy' | 'offline' | 'new';
-export type VerificationStatus = 'pending' | 'verified' | 'rejected';
+export type VerificationStatus = 'pending' | 'verified' | 'rejected' | 'reverification';
 export type PlanTier = 'free' | 'basic' | 'premium' | 'diamond';
 
 export interface Verification {
@@ -21,6 +21,7 @@ export interface Verification {
   selfieUploaded: boolean;
   selfieUrl?: string;
   status: VerificationStatus;
+  reviewReason?: string;
   submittedAt: string;
   reviewedAt?: string;
 }

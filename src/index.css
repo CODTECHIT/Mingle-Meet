@@ -36,6 +36,15 @@
   font-family: 'Dancing Script', 'Great Vibes', cursive;
 }
 
+.admin-shell table thead th {
+  text-align: center !important;
+}
+
+.admin-shell table tbody td {
+  max-width: 220px;
+  overflow-wrap: anywhere;
+}
+
 .font-vibes {
   font-family: 'Great Vibes', 'Dancing Script', cursive;
 }

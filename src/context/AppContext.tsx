@@ -180,7 +180,11 @@ interface AppContextValue {
   adminAdjustUserCoins: (userId: string, deltaCoins: number) => void;
   adminToggleMediaLock: (creatorId: string, mediaId: string) => void;
   adminDeleteMedia: (creatorId: string, mediaId: string) => void;
-  adminReviewFemaleProfile: (creatorId: string, status: 'verified' | 'rejected') => void;
+  adminReviewFemaleProfile: (
+    creatorId: string,
+    status: 'verified' | 'rejected' | 'reverification',
+    reason?: string
+  ) => void;
   adminSendAnnouncement: (payload: { title: string; body: string; targetRole: 'all' | 'male' | 'female'; type: 'system' | 'live' | 'booking' }) => void;
   adminDeleteNotification: (id: string) => void;
   claimDailyReward: () => boolean;
@@ -1810,8 +1814,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     showToast('Media removed.', 'red');
   };
 
-  const adminReviewFemaleProfile = (creatorId: string, status: 'verified' | 'rejected') => {
+  const adminReviewFemaleProfile = (
+    creatorId: string,
+    status: 'verified' | 'rejected' | 'reverification',
+    reason?: string
+  ) => {
     const isVerified = status === 'verified';
+    const cleanReason = reason?.trim() || undefined;
     setState((prev) => {
       const creator = prev.creators.find((c) => c.id === creatorId);
       const userId = creator?.userId;
@@ -1845,6 +1854,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                   submittedAt: new Date().toISOString(),
                 }),
                 status,
+                reviewReason: isVerified ? undefined : cleanReason,
                 reviewedAt: new Date().toISOString(),
               },
             }
@@ -1852,8 +1862,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       };
     });
     showToast(
-      isVerified ? 'Female creator profile approved!' : 'Female creator profile rejected.',
-      isVerified ? 'green' : 'red'
+      isVerified
+        ? 'Female creator profile approved!'
+        : status === 'reverification'
+          ? 'Sent back for re-verification with reason.'
+          : 'Female creator profile rejected.',
+      isVerified ? 'green' : status === 'reverification' ? 'gold' : 'red'
     );
   };
 

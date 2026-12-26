@@ -360,8 +360,8 @@ export const MediaModerationPage: React.FC = () => {
           No media items match this filter.
         </div>
       ) : (
-        <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-[22px] sm:rounded-3xl p-3 sm:p-4">
-          <div className="overflow-x-auto rounded-2xl border border-[#FF4D97]/40 bg-[#2E071D]/90">
+        <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-[22px] sm:rounded-3xl overflow-hidden">
+          <div className="overflow-x-auto bg-[#2E071D]/65">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-[#4B0B2E]/90 text-[#FFE36B] text-[11px] sm:text-xs font-bold border-b border-[#FF4D97]/35">
@@ -439,8 +439,14 @@ export const MediaModerationPage: React.FC = () => {
 export const FemaleApprovalsPage: React.FC = () => {
   const { state, adminReviewFemaleProfile } = useApp();
   const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<'all' | 'pending' | 'verified' | 'rejected'>('all');
+  const [filter, setFilter] = useState<'all' | 'pending' | 'verified' | 'reverification' | 'rejected'>('all');
   const [viewingId, setViewingId] = useState<string | null>(null);
+  const [reasonPrompt, setReasonPrompt] = useState<{
+    creatorId: string;
+    creatorName: string;
+    action: 'rejected' | 'reverification';
+  } | null>(null);
+  const [reasonText, setReasonText] = useState('');
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -448,7 +454,7 @@ export const FemaleApprovalsPage: React.FC = () => {
       .map((creator) => {
         const user = state.registeredUsers.find((u) => u.id === creator.userId);
         const ver = state.verifications[creator.userId];
-        const status: 'pending' | 'verified' | 'rejected' =
+        const status: 'pending' | 'verified' | 'rejected' | 'reverification' =
           ver?.status ?? (creator.verified ? 'verified' : 'pending');
         return { creator, user, ver, status };
       })
@@ -466,15 +472,37 @@ export const FemaleApprovalsPage: React.FC = () => {
   const counts = useMemo(() => {
     let pending = 0;
     let verified = 0;
+    let reverification = 0;
     let rejected = 0;
     state.creators.forEach((c) => {
       const s = state.verifications[c.userId]?.status ?? (c.verified ? 'verified' : 'pending');
       if (s === 'verified') verified++;
       else if (s === 'rejected') rejected++;
+      else if (s === 'reverification') reverification++;
       else pending++;
     });
-    return { all: state.creators.length, pending, verified, rejected };
+    return { all: state.creators.length, pending, verified, reverification, rejected };
   }, [state.creators, state.verifications]);
+
+  const openReasonPrompt = (creatorId: string, creatorName: string, action: 'rejected' | 'reverification') => {
+    setReasonText('');
+    setReasonPrompt({ creatorId, creatorName, action });
+  };
+
+  const submitReasonPrompt = () => {
+    if (!reasonPrompt) return;
+    adminReviewFemaleProfile(
+      reasonPrompt.creatorId,
+      reasonPrompt.action,
+      reasonText.trim() ||
+        (reasonPrompt.action === 'reverification'
+          ? 'Please upload clearer ID proof and live selfie.'
+          : 'Profile verification did not meet 18+ KYC requirements.')
+    );
+    setReasonPrompt(null);
+    setReasonText('');
+    setViewingId(null);
+  };
 
   return (
     <div className="space-y-5">
@@ -498,7 +526,7 @@ export const FemaleApprovalsPage: React.FC = () => {
           />
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {(['all', 'pending', 'verified', 'rejected'] as const).map((f) => (
+          {(['all', 'pending', 'verified', 'reverification', 'rejected'] as const).map((f) => (
             <button
               key={f}
               type="button"
@@ -509,7 +537,7 @@ export const FemaleApprovalsPage: React.FC = () => {
                   : 'bg-white/5 text-slate-300 border-white/10 hover:bg-white/10'
               }`}
             >
-              {f === 'verified' ? 'Approved' : f} ({counts[f]})
+              {f === 'verified' ? 'Approved' : f === 'reverification' ? 'Re-verification' : f} ({counts[f]})
             </button>
           ))}
         </div>
@@ -520,23 +548,23 @@ export const FemaleApprovalsPage: React.FC = () => {
           No female creator profiles match this filter.
         </div>
       ) : (
-        <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-[22px] sm:rounded-3xl p-3 sm:p-4">
-          <div className="overflow-x-auto rounded-2xl border border-[#FF4D97]/40 bg-[#2E071D]/90">
+        <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-[22px] sm:rounded-3xl overflow-hidden">
+          <div className="overflow-x-auto bg-[#2E071D]/65">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-[#4B0B2E]/90 text-[#FFE36B] text-[11px] sm:text-xs font-bold border-b border-[#FF4D97]/35">
-                  <th className="px-3 py-2.5 uppercase">Creator</th>
-                  <th className="px-3 py-2.5 uppercase">City</th>
-                  <th className="px-3 py-2.5 uppercase">ID &amp; Selfie</th>
-                  <th className="px-3 py-2.5 uppercase">Meet Rate</th>
-                  <th className="px-3 py-2.5 uppercase">Status</th>
-                  <th className="px-3 py-2.5 uppercase text-right">Action</th>
+                <tr className="bg-[#4B0B2E]/95 text-[#FFE36B] text-xs font-bold border-b border-[#FF4D97]/40">
+                  <th className="px-3 py-3.5 uppercase tracking-wider text-center whitespace-nowrap">Creator</th>
+                  <th className="px-3 py-3.5 uppercase tracking-wider text-center whitespace-nowrap">City</th>
+                  <th className="px-3 py-3.5 uppercase tracking-wider text-center whitespace-nowrap">ID &amp; Selfie</th>
+                  <th className="px-3 py-3.5 uppercase tracking-wider text-center whitespace-nowrap">Meet Rate</th>
+                  <th className="px-3 py-3.5 uppercase tracking-wider text-center whitespace-nowrap">Status</th>
+                  <th className="px-3 py-3.5 uppercase tracking-wider text-center whitespace-nowrap">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#FF2D7A]/20">
+              <tbody className="divide-y divide-[#FF2D7A]/25">
                 {rows.map(({ creator, ver, status }) => (
                   <tr key={creator.id} className="hover:bg-[#FF1469]/10">
-                    <td className="px-3 py-2.5 whitespace-nowrap">
+                    <td className="px-3 py-3 whitespace-nowrap">
                       <div className="flex items-center gap-2.5">
                         <Avatar src={creator.avatar} name={creator.name} size={34} />
                         <div>
@@ -549,60 +577,55 @@ export const FemaleApprovalsPage: React.FC = () => {
                         </div>
                       </div>
                     </td>
-                    <td className="px-3 py-2.5 text-xs text-[#F1DDE6] whitespace-nowrap">
+                    <td className="px-3 py-3 text-xs text-[#F1DDE6] text-center whitespace-nowrap">
                       {creator.city || 'India'}
                     </td>
-                    <td className="px-3 py-2.5 text-xs text-[#F1DDE6] whitespace-nowrap">
-                      <span className="inline-flex items-center gap-1 capitalize">
+                    <td className="px-3 py-3 text-xs text-[#F1DDE6] max-w-[140px] whitespace-normal">
+                      <div className="flex items-center gap-1 capitalize font-semibold">
                         <ShieldCheck
                           size={13}
-                          className={ver?.idDocumentUploaded ? 'text-emerald-400' : 'text-amber-400'}
+                          className={ver?.idDocumentUploaded ? 'text-emerald-400 shrink-0' : 'text-amber-400 shrink-0'}
                         />
-                        {ver?.idDocumentType?.replace(/_/g, ' ') ?? 'aadhaar'} •{' '}
-                        {ver?.selfieUploaded ? 'Selfie ✓' : 'Pending'}
-                      </span>
+                        <span>{ver?.idDocumentType?.replace(/_/g, ' ') ?? 'aadhaar'}</span>
+                      </div>
+                      <div className="text-[11px] text-[#D9C9D0] mt-0.5">
+                        {ver?.selfieUploaded ? 'Selfie ✓' : 'Selfie Pending'}
+                      </div>
                     </td>
-                    <td className="px-3 py-2.5 text-xs font-bold text-[#FFC928] whitespace-nowrap">
+                    <td className="px-3 py-3 text-xs font-bold text-[#FFC928] text-center whitespace-nowrap">
                       {fmtInr(creator.videoSessionPriceInr)}
                     </td>
-                    <td className="px-3 py-2.5 whitespace-nowrap">
+                    <td className="px-3 py-3 text-center whitespace-nowrap">
                       <Badge value={status} />
                     </td>
-                    <td className="px-3 py-2.5 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-1">
+                    <td className="px-3 py-3 text-center whitespace-nowrap">
+                      <div className="inline-flex items-center justify-center gap-1.5">
                         <button
                           type="button"
                           onClick={() => setViewingId(creator.id)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold text-white mingle-btn-pink cursor-pointer"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[11px] font-bold text-white mingle-btn-pink cursor-pointer"
                         >
                           <Eye size={12} /> View
                         </button>
-                        <button
-                          type="button"
-                          title="Approve"
-                          disabled={status === 'verified'}
-                          onClick={() => adminReviewFemaleProfile(creator.id, 'verified')}
-                          className={`inline-flex items-center gap-0.5 px-2 py-1 rounded-full text-[11px] font-bold border ${
-                            status === 'verified'
-                              ? 'bg-emerald-500/10 text-emerald-300/50 border-emerald-500/20 cursor-default'
-                              : 'bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border-emerald-500/40 cursor-pointer'
-                          }`}
+                        <select
+                          aria-label={`Review action for ${creator.name}`}
+                          value=""
+                          onChange={(e) => {
+                            const val = e.target.value as 'verified' | 'rejected' | 'reverification' | '';
+                            if (!val) return;
+                            if (val === 'verified') {
+                              adminReviewFemaleProfile(creator.id, 'verified');
+                            } else {
+                              openReasonPrompt(creator.id, creator.name, val);
+                            }
+                          }}
+                          className="rounded-full bg-[#240614] border border-[#FF4D97]/55 px-3 py-1.5 text-[11px] font-bold text-[#FFE36B] focus:outline-none focus:border-[#FFC928] cursor-pointer"
                         >
-                          <Check size={12} /> Approve
-                        </button>
-                        <button
-                          type="button"
-                          title="Reject"
-                          disabled={status === 'rejected'}
-                          onClick={() => adminReviewFemaleProfile(creator.id, 'rejected')}
-                          className={`inline-flex items-center gap-0.5 px-2 py-1 rounded-full text-[11px] font-bold border ${
-                            status === 'rejected'
-                              ? 'bg-rose-500/10 text-rose-300/50 border-rose-500/20 cursor-default'
-                              : 'bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border-rose-500/40 cursor-pointer'
-                          }`}
-                        >
-                          <X size={12} /> Reject
-                        </button>
+                          <option value="">Review ▾</option>
+                          <option value="verified">✓ Approve</option>
+                          <option value="rejected">✕ Reject</option>
+                          <option value="reverification">↻ Send for Re-verification</option>
+                        </select>
                       </div>
                     </td>
                   </tr>
@@ -779,7 +802,7 @@ export const FemaleApprovalsPage: React.FC = () => {
                 )}
               </div>
 
-              <div className="px-5 py-3.5 border-t border-[#FF2D7A]/35 flex items-center gap-2.5 bg-[#2E071D]">
+              <div className="px-5 py-3.5 border-t border-[#FF2D7A]/35 flex flex-wrap items-center gap-2 bg-[#2E071D]">
                 <button
                   type="button"
                   disabled={status === 'verified'}
@@ -787,26 +810,99 @@ export const FemaleApprovalsPage: React.FC = () => {
                     adminReviewFemaleProfile(creator.id, 'verified');
                     setViewingId(null);
                   }}
-                  className="flex-1 py-2.5 rounded-full bg-emerald-500/25 border border-emerald-400/50 text-xs font-bold text-emerald-200 disabled:opacity-45 cursor-pointer"
+                  className="flex-1 min-w-[110px] py-2.5 rounded-full bg-emerald-500/25 border border-emerald-400/50 text-xs font-bold text-emerald-200 disabled:opacity-45 cursor-pointer"
                 >
-                  ✓ Approve Profile
+                  ✓ Approve
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openReasonPrompt(creator.id, creator.name, 'reverification')}
+                  className="flex-1 min-w-[125px] py-2.5 rounded-full bg-amber-500/25 border border-amber-400/50 text-xs font-bold text-[#FFE36B] cursor-pointer"
+                >
+                  ↻ Re-verification
                 </button>
                 <button
                   type="button"
                   disabled={status === 'rejected'}
-                  onClick={() => {
-                    adminReviewFemaleProfile(creator.id, 'rejected');
-                    setViewingId(null);
-                  }}
-                  className="flex-1 py-2.5 rounded-full bg-rose-500/25 border border-rose-400/50 text-xs font-bold text-rose-200 disabled:opacity-45 cursor-pointer"
+                  onClick={() => openReasonPrompt(creator.id, creator.name, 'rejected')}
+                  className="flex-1 min-w-[110px] py-2.5 rounded-full bg-rose-500/25 border border-rose-400/50 text-xs font-bold text-rose-200 disabled:opacity-45 cursor-pointer"
                 >
-                  ✕ Reject Profile
+                  ✕ Reject
                 </button>
               </div>
             </div>
           </div>
         );
       })()}
+
+      {reasonPrompt && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-[#1B0410]/75 backdrop-blur-md p-4">
+          <div className="w-full max-w-md rounded-3xl mingle-panel-pink light-streak-top light-streak-bottom overflow-hidden">
+            <div className="mingle-banner-silk flex items-center justify-between px-5 py-4 border-b border-[#FF2D7A]/40">
+              <div>
+                <h3 className="text-base font-bold text-white">
+                  {reasonPrompt.action === 'reverification'
+                    ? 'Send for Re-verification'
+                    : 'Reject Profile'}
+                </h3>
+                <p className="text-xs text-[#F1DDE6]">{reasonPrompt.creatorName}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setReasonPrompt(null)}
+                className="p-1.5 rounded-full bg-white/10 text-white cursor-pointer"
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <div className="p-5 space-y-3">
+              <p className="text-xs text-[#D9C9D0]">
+                Provide a clear reason — this will be shown to {reasonPrompt.creatorName} on her verification status screen.
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  'Blurry ID document photo',
+                  'Live selfie does not match ID',
+                  'Incomplete bank / UPI details',
+                  'ID expired or under 18',
+                ].map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setReasonText(preset)}
+                    className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#2E071D] border border-[#FF4D97]/40 text-[#FFE36B] hover:border-[#FFC928] cursor-pointer"
+                  >
+                    {preset}
+                  </button>
+                ))}
+              </div>
+              <textarea
+                rows={3}
+                value={reasonText}
+                onChange={(e) => setReasonText(e.target.value)}
+                placeholder="Enter reason for rejection or re-verification..."
+                className="w-full rounded-xl bg-[#2E071D] border border-[#8A1A4C]/65 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-400 focus:outline-none focus:border-[#FFC928]"
+              />
+              <div className="flex gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setReasonPrompt(null)}
+                  className="flex-1 py-2.5 rounded-full bg-white/10 text-xs font-semibold text-white cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={submitReasonPrompt}
+                  className="flex-1 py-2.5 rounded-full mingle-btn-pink text-xs font-bold text-white cursor-pointer"
+                >
+                  {reasonPrompt.action === 'reverification' ? 'Send for Re-verification' : 'Confirm Reject'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
@@ -913,8 +1009,8 @@ export const AnnouncementsPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-[22px] sm:rounded-3xl p-3 sm:p-4">
-          <div className="overflow-x-auto rounded-2xl border border-[#FF4D97]/40 bg-[#2E071D]/90">
+        <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-[22px] sm:rounded-3xl overflow-hidden">
+          <div className="overflow-x-auto bg-[#2E071D]/65">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-[#4B0B2E]/90 text-[#FFE36B] text-[11px] sm:text-xs font-bold border-b border-[#FF4D97]/35">
