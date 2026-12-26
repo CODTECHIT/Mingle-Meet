@@ -739,7 +739,7 @@ const ALL_ADMIN_PAGES: { id: string; label: string }[] = [
   { id: 'finances', label: 'Finances & Commissions' },
   { id: 'pricing', label: 'Pricing, Coins & Rewards' },
   { id: 'transactions', label: 'Transactions' },
-  { id: 'plans', label: 'Plans' },
+  { id: 'plans', label: 'Subscription' },
   { id: 'banners', label: 'Banners & Offers' },
   { id: 'announcements', label: 'Notifications' },
   { id: 'reports', label: 'Reports & Complaints' },

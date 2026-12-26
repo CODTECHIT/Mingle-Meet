@@ -553,36 +553,36 @@ export const DataSection: React.FC<{ config: SectionConfig }> = ({ config }) => 
         ) : null}
       </div>
 
-      <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-[22px] sm:rounded-3xl p-3 sm:p-4">
-        <div className="overflow-x-auto rounded-2xl border border-[#FF4D97]/40 bg-[#2E071D]/90">
+      <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-[22px] sm:rounded-3xl overflow-hidden">
+        <div className="overflow-x-auto bg-[#2E071D]/65">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-[#4B0B2E]/90 text-[#FFE36B] text-[11px] sm:text-xs font-bold border-b border-[#FF4D97]/35">
+              <tr className="bg-[#4B0B2E]/95 text-[#FFE36B] text-xs font-bold border-b border-[#FF4D97]/40">
                 {config.cols.map((c) => (
                   <th
                     key={c.label}
-                    className="px-2.5 py-2.5 sm:px-4 sm:py-3 uppercase tracking-wider whitespace-nowrap"
+                    className="px-3.5 py-3.5 sm:px-5 sm:py-4 uppercase tracking-wider whitespace-nowrap"
                   >
                     {c.label}
                   </th>
                 ))}
-                <th className="px-2.5 py-2.5 sm:px-4 sm:py-3 uppercase tracking-wider text-right whitespace-nowrap">
+                <th className="px-3.5 py-3.5 sm:px-5 sm:py-4 uppercase tracking-wider text-right whitespace-nowrap">
                   Action
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#FF2D7A]/20">
+            <tbody className="divide-y divide-[#FF2D7A]/25">
               {pagedRows.map((r) => (
                 <tr
                   key={config.getId(r)}
                   className="hover:bg-[#FF1469]/10 transition-colors"
                 >
                   {config.cols.map((c) => (
-                    <td key={c.label} className="px-2.5 py-2.5 sm:px-4 sm:py-3 text-xs sm:text-sm text-[#F1DDE6] align-middle whitespace-nowrap">
+                    <td key={c.label} className="px-3.5 py-3.5 sm:px-5 sm:py-4 text-xs sm:text-sm text-[#F1DDE6] align-middle whitespace-nowrap">
                       {c.render(r)}
                     </td>
                   ))}
-                  <td className="px-2.5 py-2.5 sm:px-4 sm:py-3 align-middle">
+                  <td className="px-3.5 py-3.5 sm:px-5 sm:py-4 align-middle">
                     <div className="flex items-center justify-end gap-1.5 whitespace-nowrap">
                       {(config.quick ?? [])
                         .filter((a) => !a.show || a.show(r))

@@ -327,7 +327,7 @@ const FOOTER_LABELS: Record<SectionId, string> = {
   pricing: 'Pricing, Coins & Rewards',
   payouts: 'Withdrawals',
   transactions: 'Transactions',
-  plans: 'Plans',
+  plans: 'Subscription',
   banners: 'Banners & Offers',
   announcements: 'Notifications',
   support: 'Customer Support',
@@ -371,7 +371,7 @@ const NAV: { group: string; items: { id: SectionId; label: string; icon: React.R
       { id: 'finances', label: 'Commission Rules', icon: <Percent size={18} /> },
       { id: 'pricing', label: 'Pricing & Rewards', icon: <Coins size={18} /> },
       { id: 'transactions', label: 'Transactions', icon: <Receipt size={18} /> },
-      { id: 'plans', label: 'Plans', icon: <Crown size={18} /> },
+      { id: 'plans', label: 'Subscription', icon: <Crown size={18} /> },
     ],
   },
   {
@@ -1356,18 +1356,43 @@ const useSections = (): Partial<Record<SectionId, SectionConfig>> => {
     },
 
     plans: {
-      title: 'Plans',
-      subtitle: 'Private Space subscription tiers. Update pricing and perks (one perk per line).',
+      title: 'Subscription',
+      subtitle: 'Private Space subscription tiers, pricing, duration, CTA labels, subscribers, and perks (one perk per line).',
       rows: state.plans,
       getId: (r) => r.id,
-      search: (r) => `${r.name} ${r.id}`,
+      search: (r) => `${r.name} ${r.id} ${r.durationLabel} ${r.ctaLabel ?? ''} ${r.features.join(' ')}`,
       cols: [
-        { label: 'Plan', render: (r) => <span className="font-bold text-white">{r.name}</span> },
+        {
+          label: 'Plan',
+          render: (r) => (
+            <div className="flex items-center gap-2">
+              <span className="font-bold text-white">{r.name}</span>
+              <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-[#FFE36B] capitalize">
+                {r.icon}
+              </span>
+            </div>
+          ),
+        },
         { label: 'Tier', render: (r) => <Badge value={r.id} tone="gold" /> },
-        { label: 'Price', render: (r) => <span className="font-bold">{fmtInr(r.priceInr)}</span> },
-        { label: 'Duration', render: (r) => r.durationLabel },
-        { label: 'Perks', render: (r) => `${r.features.length} included` },
-        { label: 'Popular', render: (r) => (r.popular ? <Badge value="popular" tone="pink" /> : '—') },
+        { label: 'Price', render: (r) => <span className="font-bold text-white">{fmtInr(r.priceInr)}</span> },
+        { label: 'Duration', render: (r) => `${r.durationLabel} (${r.durationDays}d)` },
+        { label: 'Badge', render: (r) => (r.popular ? <Badge value="Most Popular" tone="pink" /> : <span className="text-[#9E8892]">Standard</span>) },
+        { label: 'CTA Button', render: (r) => <span className="text-[#FFE36B] font-semibold">{r.ctaLabel || 'Subscribe'}</span> },
+        {
+          label: 'Subscribers',
+          render: (r) => {
+            const count = (state.registeredUsers ?? []).filter((u) => u.planTier === r.id).length;
+            return <span className="font-bold text-emerald-300">{count} active</span>;
+          },
+        },
+        {
+          label: 'Included Perks',
+          render: (r) => (
+            <span className="text-xs text-[#D9C9D0]">
+              {r.features.length} perks • {r.features.join(' • ')}
+            </span>
+          ),
+        },
       ],
       selects: { icon: ['diamond', 'crown'] },
       onSave: (r, isNew) => app.adminUpsertPlan(clean(r) as never, isNew),
