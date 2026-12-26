@@ -615,7 +615,7 @@ export const WalletManagementPage: React.FC = () => {
                             adminAdjustUserCoins(u.id, delta);
                           }
                         }}
-                        className="rounded-full bg-[#240614] border border-[#FF4D97]/55 px-3 py-1.5 text-[11px] font-bold text-[#FFE36B] focus:outline-none focus:border-[#FFC928] cursor-pointer"
+                        className="w-[98px] rounded-full bg-[#240614] border border-[#FF4D97]/55 px-2.5 py-1.5 text-[11px] font-bold text-[#FFE36B] focus:outline-none focus:border-[#FFC928] cursor-pointer"
                       >
                         <option value="">Adjust ▾</option>
                         <option value="500">+500 Coins</option>

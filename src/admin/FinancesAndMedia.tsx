@@ -441,6 +441,7 @@ export const FemaleApprovalsPage: React.FC = () => {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<'all' | 'pending' | 'verified' | 'reverification' | 'rejected'>('all');
   const [viewingId, setViewingId] = useState<string | null>(null);
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [reasonPrompt, setReasonPrompt] = useState<{
     creatorId: string;
     creatorName: string;
@@ -561,11 +562,14 @@ export const FemaleApprovalsPage: React.FC = () => {
                   <th className="px-3 py-3.5 uppercase tracking-wider text-center whitespace-nowrap">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#FF2D7A]/25">
-                {rows.map(({ creator, ver, status }) => (
+                <tbody className="divide-y divide-[#FF2D7A]/25">
+                {rows.map(({ creator, ver, status }, idx) => {
+                  const openUp = idx >= rows.length - 2 && rows.length > 2;
+                  const menuOpen = openMenuId === creator.id;
+                  return (
                   <tr key={creator.id} className="hover:bg-[#FF1469]/10">
                     <td className="px-3 py-3 whitespace-nowrap">
-                      <div className="flex items-center gap-2.5">
+                      <div className="inline-flex items-center gap-2.5 text-left">
                         <Avatar src={creator.avatar} name={creator.name} size={34} />
                         <div>
                           <div className="text-xs sm:text-sm font-bold text-white">
@@ -580,8 +584,8 @@ export const FemaleApprovalsPage: React.FC = () => {
                     <td className="px-3 py-3 text-xs text-[#F1DDE6] text-center whitespace-nowrap">
                       {creator.city || 'India'}
                     </td>
-                    <td className="px-3 py-3 text-xs text-[#F1DDE6] max-w-[140px] whitespace-normal">
-                      <div className="flex items-center gap-1 capitalize font-semibold">
+                    <td className="px-3 py-3 text-xs text-[#F1DDE6] max-w-[140px] whitespace-normal text-center">
+                      <div className="inline-flex items-center justify-center gap-1 capitalize font-semibold">
                         <ShieldCheck
                           size={13}
                           className={ver?.idDocumentUploaded ? 'text-emerald-400 shrink-0' : 'text-amber-400 shrink-0'}
@@ -599,37 +603,88 @@ export const FemaleApprovalsPage: React.FC = () => {
                       <Badge value={status} />
                     </td>
                     <td className="px-3 py-3 text-center whitespace-nowrap">
-                      <div className="inline-flex items-center justify-center gap-1.5">
+                      <div className="inline-flex items-center justify-center gap-1.5 relative">
                         <button
                           type="button"
-                          onClick={() => setViewingId(creator.id)}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[11px] font-bold text-white mingle-btn-pink cursor-pointer"
+                          onClick={() => {
+                            setOpenMenuId(null);
+                            setViewingId(creator.id);
+                          }}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[11px] font-bold text-white mingle-btn-pink cursor-pointer"
                         >
                           <Eye size={12} /> View
                         </button>
-                        <select
-                          aria-label={`Review action for ${creator.name}`}
-                          value=""
-                          onChange={(e) => {
-                            const val = e.target.value as 'verified' | 'rejected' | 'reverification' | '';
-                            if (!val) return;
-                            if (val === 'verified') {
-                              adminReviewFemaleProfile(creator.id, 'verified');
-                            } else {
-                              openReasonPrompt(creator.id, creator.name, val);
-                            }
-                          }}
-                          className="rounded-full bg-[#240614] border border-[#FF4D97]/55 px-3 py-1.5 text-[11px] font-bold text-[#FFE36B] focus:outline-none focus:border-[#FFC928] cursor-pointer"
-                        >
-                          <option value="">Review ▾</option>
-                          <option value="verified">✓ Approve</option>
-                          <option value="rejected">✕ Reject</option>
-                          <option value="reverification">↻ Send for Re-verification</option>
-                        </select>
+                        <div className="relative">
+                          <button
+                            type="button"
+                            onClick={() => setOpenMenuId(menuOpen ? null : creator.id)}
+                            className={`inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border cursor-pointer leading-tight ${
+                              status === 'verified'
+                                ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200'
+                                : status === 'rejected'
+                                  ? 'bg-rose-500/20 border-rose-400/50 text-rose-200'
+                                  : status === 'reverification'
+                                    ? 'bg-amber-500/20 border-amber-400/50 text-[#FFE36B]'
+                                    : 'bg-[#240614] border-[#FF4D97]/55 text-[#FFE36B]'
+                            }`}
+                          >
+                            {status === 'verified' ? (
+                              <span>Approved ▾</span>
+                            ) : status === 'rejected' ? (
+                              <span>Rejected ▾</span>
+                            ) : status === 'reverification' ? (
+                              <span className="flex flex-col items-center leading-[1.1] text-[10px]">
+                                <span>Send for</span>
+                                <span>Re-verification ▾</span>
+                              </span>
+                            ) : (
+                              <span>Review ▾</span>
+                            )}
+                          </button>
+                          {menuOpen && (
+                            <div
+                              className={`absolute right-0 ${
+                                openUp ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
+                              } z-50 w-44 rounded-2xl bg-[#2E071D] border border-[#FF4D97]/65 shadow-[0_10px_28px_rgba(0,0,0,0.65)] p-1.5 flex flex-col gap-1 text-left`}
+                            >
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setOpenMenuId(null);
+                                  adminReviewFemaleProfile(creator.id, 'verified');
+                                }}
+                                className="w-full text-left px-3 py-1.5 rounded-xl text-[11px] font-bold text-emerald-200 hover:bg-emerald-500/20 cursor-pointer"
+                              >
+                                ✓ Approve
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setOpenMenuId(null);
+                                  openReasonPrompt(creator.id, creator.name, 'rejected');
+                                }}
+                                className="w-full text-left px-3 py-1.5 rounded-xl text-[11px] font-bold text-rose-200 hover:bg-rose-500/20 cursor-pointer"
+                              >
+                                ✕ Reject
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setOpenMenuId(null);
+                                  openReasonPrompt(creator.id, creator.name, 'reverification');
+                                }}
+                                className="w-full text-left px-3 py-1.5 rounded-xl text-[11px] font-bold text-[#FFE36B] hover:bg-amber-500/20 cursor-pointer leading-tight"
+                              >
+                                ↻ Send for<br />Re-verification
+                              </button>
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
