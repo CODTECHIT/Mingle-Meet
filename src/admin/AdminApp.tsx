@@ -596,41 +596,13 @@ const Dashboard: React.FC<{ go: (s: SectionId) => void }> = ({ go }) => {
 
   return (
     <div className="space-y-5">
-      {/* Top Silk Hero Banner */}
-      <div className="mingle-banner-silk light-streak-top light-streak-bottom rounded-3xl p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
-          <div className="inline-flex items-center gap-2 rounded-full bg-emerald-500/20 border border-emerald-400/50 px-3 py-0.5 text-[11px] font-bold text-emerald-300 mb-2">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            Mingle Command Center Live
-          </div>
-          <h2 className="text-2xl font-extrabold text-white tracking-tight">Command Dashboard</h2>
-          <p className="text-sm text-[#F1DDE6] mt-1">
-            Monitor female approvals, commissions, withdrawals, and live activity in real time.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => go('female_approvals')}
-            className="px-4 py-2.5 rounded-xl text-xs font-bold text-white mingle-btn-pink cursor-pointer"
-          >
-            Female Approvals ({data.pendingApprovals})
-          </button>
-          <button
-            type="button"
-            onClick={() => go('payouts')}
-            className="px-4 py-2.5 rounded-xl text-xs font-extrabold text-[#380923] mingle-btn-gold cursor-pointer"
-          >
-            Withdrawals ({data.pendingPayouts.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => go('finances')}
-            className="px-4 py-2.5 rounded-xl text-xs font-semibold text-white bg-[#380923]/80 hover:bg-[#2E081B] border border-[#FF2D7A]/60 cursor-pointer"
-          >
-            Finances &amp; Commissions
-          </button>
-        </div>
+      <div>
+        <h2 className="text-2xl font-extrabold text-white flex items-center gap-2">
+          <LayoutDashboard size={22} className="text-pink-400" /> Command Dashboard
+        </h2>
+        <p className="text-sm text-slate-400 mt-1">
+          Monitor female approvals, commissions, withdrawals, and live activity in real time.
+        </p>
       </div>
 
       {/* Timeframe Filter Pills (Jod pattern) */}
