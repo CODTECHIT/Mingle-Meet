@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import type { ChatThread } from '../models/types';
-import { Avatar, Badge, fmtDate, fmtInr } from './ui';
+import { Avatar, Badge, DateTimeCell, fmtDate, fmtInr } from './ui';
 
 /* -------------------------------------------------------------------------- */
 /*  1. All Users Directory (User Management)                                  */
@@ -280,8 +280,8 @@ const CallsListBase: React.FC<{ mode: 'voice' | 'video'; title: string }> = ({ m
                     <td className="px-3 py-2.5 whitespace-nowrap">
                       <Badge value={call.status} />
                     </td>
-                    <td className="px-3 py-2.5 text-xs text-[#D9C9D0] whitespace-nowrap">
-                      {fmtDate(call.timestamp)}
+                    <td className="px-3 py-2.5 text-xs text-[#D9C9D0]">
+                      <DateTimeCell iso={call.timestamp} />
                     </td>
                   </tr>
                 ))
@@ -701,8 +701,8 @@ export const RevenueManagementPage: React.FC = () => {
                 .filter((t) => t.category === 'subscription' || t.category === 'coin_recharge')
                 .map((t) => (
                   <tr key={t.id} className="hover:bg-[#FF1469]/10">
-                    <td className="px-3 py-2.5 text-xs text-[#D9C9D0] whitespace-nowrap">
-                      {fmtDate(t.createdAt)}
+                    <td className="px-3 py-2.5 text-xs text-[#D9C9D0]">
+                      <DateTimeCell iso={t.createdAt} label={t.dateLabel} />
                     </td>
                     <td className="px-3 py-2.5 text-xs font-bold text-white whitespace-nowrap">
                       {t.title}

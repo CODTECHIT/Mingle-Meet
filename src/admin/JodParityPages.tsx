@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import type { ChatThread } from '../models/types';
-import { Avatar, Badge, fmtDate, fmtInr } from './ui';
+import { Avatar, Badge, DateTimeCell, fmtDate, fmtInr } from './ui';
 
 function downloadCsv(filename: string, headers: string[], rows: (string | number | boolean | undefined)[][]) {
   const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
@@ -717,8 +717,8 @@ export const AuditAndExportsPage: React.FC = () => {
                     <td className="px-3 py-2.5 whitespace-nowrap">
                       <Badge value={ev.status} />
                     </td>
-                    <td className="px-3 py-2.5 text-[11px] text-[#D9C9D0] whitespace-nowrap">
-                      {fmtDate(ev.date)}
+                    <td className="px-3 py-2.5 text-[11px] text-[#D9C9D0]">
+                      <DateTimeCell iso={ev.date} />
                     </td>
                   </tr>
                 ))
@@ -795,7 +795,7 @@ export const GiftTransactionsLog: React.FC = () => {
                   <tr key={`${t.userId}-${t.id}`} className="hover:bg-[#FF1469]/10">
                     <td className="px-3 py-2.5 text-xs font-bold text-white whitespace-nowrap">{t.title}</td>
                     <td className="px-3 py-2.5 text-xs text-[#D9C9D0] whitespace-nowrap">{t.counterpartyName ?? t.details}</td>
-                    <td className="px-3 py-2.5 text-[11px] text-[#D9C9D0] whitespace-nowrap">{fmtDate(t.createdAt)}</td>
+                    <td className="px-3 py-2.5 text-[11px] text-[#D9C9D0]"><DateTimeCell iso={t.createdAt} label={t.dateLabel} /></td>
                     <td className="px-3 py-2.5 text-xs font-extrabold text-[#FFC928] text-right whitespace-nowrap">{fmtInr(t.amountInr)}</td>
                   </tr>
                 ))

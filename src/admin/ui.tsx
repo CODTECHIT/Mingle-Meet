@@ -18,6 +18,46 @@ export const fmtDate = (iso: string | undefined): string => {
   return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
 };
 
+export const DateTimeCell: React.FC<{ iso?: string; label?: string; time?: string }> = ({
+  iso,
+  label,
+  time,
+}) => {
+  let dateLine = '';
+  let timeLine = time ?? '';
+
+  if (label && label.includes(',')) {
+    const idx = label.indexOf(',');
+    dateLine = label.slice(0, idx).trim();
+    if (!timeLine) timeLine = label.slice(idx + 1).trim();
+  } else if (iso) {
+    const d = new Date(iso);
+    if (!Number.isNaN(d.getTime())) {
+      dateLine = d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+      if (!timeLine) {
+        timeLine = d
+          .toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })
+          .toUpperCase();
+      }
+    } else {
+      dateLine = iso;
+    }
+  } else if (label) {
+    dateLine = label;
+  }
+
+  if (!dateLine) return <span>—</span>;
+
+  return (
+    <div className="inline-flex flex-col items-center leading-tight">
+      <span className="whitespace-nowrap text-xs font-semibold text-white">{dateLine}</span>
+      {timeLine ? (
+        <span className="whitespace-nowrap text-[11px] text-[#D9C9D0] mt-0.5">{timeLine}</span>
+      ) : null}
+    </div>
+  );
+};
+
 export const clean = (r: Row): Row => {
   const out: Row = {};
   Object.keys(r).forEach((k) => {

@@ -75,6 +75,7 @@ import {
   Badge,
   ConfirmDialog,
   DataSection,
+  DateTimeCell,
   PersonCell,
   SectionConfig,
   clean,
@@ -1159,7 +1160,7 @@ const useSections = (): Partial<Record<SectionId, SectionConfig>> => {
         { label: 'Member', render: (r) => <PersonCell avatar={r.memberAvatar} name={r.memberName} /> },
         { label: 'Creator', render: (r) => <PersonCell avatar={r.creatorAvatar} name={r.creatorName} /> },
         { label: 'Session', render: (r) => r.sessionType },
-        { label: 'When', render: (r) => `${r.dateLabel}, ${r.timeLabel}` },
+        { label: 'When', render: (r) => <DateTimeCell label={r.dateLabel} time={r.timeLabel} /> },
         { label: 'Duration', render: (r) => `${r.durationMins} min` },
         { label: 'Price', render: (r) => fmtInr(r.priceInr) },
         { label: 'Status', render: (r) => <Badge value={r.status} /> },
@@ -1197,7 +1198,7 @@ const useSections = (): Partial<Record<SectionId, SectionConfig>> => {
       search: (r) => `${r.title} ${r.details} ${r.counterpartyName ?? ''} ${r.category}`,
       filterBy: (r) => r._ledger,
       cols: [
-        { label: 'Date', render: (r) => fmtDate(r.createdAt) },
+        { label: 'Date', render: (r) => <DateTimeCell iso={r.createdAt} label={r.dateLabel} /> },
         {
           label: 'Transaction',
           render: (r) => (
@@ -1281,7 +1282,7 @@ const useSections = (): Partial<Record<SectionId, SectionConfig>> => {
         },
       ],
       cols: [
-        { label: 'Date', render: (r) => r.dateLabel || fmtDate(r.createdAt) },
+        { label: 'Date', render: (r) => <DateTimeCell iso={r.createdAt} label={r.dateLabel} /> },
         {
           label: 'Creator',
           render: (r) => {
@@ -1408,7 +1409,7 @@ const useSections = (): Partial<Record<SectionId, SectionConfig>> => {
         { label: 'Reported', render: (r) => <span className="font-semibold text-white">{r.targetName}</span> },
         { label: 'Where', render: (r) => <Badge value={r.context} tone="blue" /> },
         { label: 'Reason', render: (r) => (<div className="min-w-[200px]"><div>{r.reason}</div><div className="text-xs text-slate-400 line-clamp-1">{r.details}</div></div>) },
-        { label: 'Date', render: (r) => fmtDate(r.createdAt) },
+        { label: 'Date', render: (r) => <DateTimeCell iso={r.createdAt} /> },
         { label: 'Status', render: (r) => <Badge value={r.status} /> },
       ],
       selects: {
@@ -1433,7 +1434,7 @@ const useSections = (): Partial<Record<SectionId, SectionConfig>> => {
       cols: [
         { label: 'Blocked user', render: (r) => <PersonCell avatar={r.blockedUserAvatar} name={r.blockedUserName} /> },
         { label: 'Reason', render: (r) => r.reason || '—' },
-        { label: 'Blocked on', render: (r) => fmtDate(r.createdAt) },
+        { label: 'Blocked on', render: (r) => <DateTimeCell iso={r.createdAt} /> },
       ],
       onSave: (r, isNew) => app.adminUpsertBlock(clean(r) as never, isNew),
       onDelete: (r) => app.adminDeleteBlock(r.id),
