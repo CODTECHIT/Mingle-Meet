@@ -631,25 +631,37 @@ export const DataSection: React.FC<{ config: SectionConfig }> = ({ config }) => 
                   ))}
                   <td className="px-3 py-3 sm:px-4 sm:py-3.5 align-middle">
                     <div className="flex items-center justify-center gap-1.5 whitespace-nowrap">
-                      {(config.quick ?? [])
-                        .filter((a) => !a.show || a.show(r))
-                        .map((a) => (
-                          <button
-                            key={a.label}
-                            type="button"
-                            onClick={() => a.run(r)}
-                            className={`px-2.5 py-1 rounded-full text-[11px] font-bold border cursor-pointer whitespace-nowrap ${BTN_TONE[a.tone]}`}
-                          >
-                            {a.label}
-                          </button>
-                        ))}
                       <button
                         type="button"
                         onClick={() => setViewing(r)}
-                        className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-bold text-white mingle-btn-pink cursor-pointer"
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[11px] font-bold text-white mingle-btn-pink cursor-pointer"
                       >
                         View
                       </button>
+                      {(() => {
+                        const rowQuick = (config.quick ?? []).filter((a) => !a.show || a.show(r));
+                        if (rowQuick.length === 0) return null;
+                        return (
+                          <select
+                            aria-label="Row actions"
+                            value=""
+                            onChange={(e) => {
+                              const idx = Number(e.target.value);
+                              if (!Number.isNaN(idx) && rowQuick[idx]) {
+                                rowQuick[idx].run(r);
+                              }
+                            }}
+                            className="rounded-full bg-[#240614] border border-[#FF4D97]/55 px-2.5 py-1.5 text-[11px] font-bold text-[#FFE36B] focus:outline-none focus:border-[#FFC928] cursor-pointer"
+                          >
+                            <option value="">Actions ▾</option>
+                            {rowQuick.map((a, idx) => (
+                              <option key={a.label} value={idx}>
+                                {a.label}
+                              </option>
+                            ))}
+                          </select>
+                        );
+                      })()}
                       <button
                         type="button"
                         title="Edit"

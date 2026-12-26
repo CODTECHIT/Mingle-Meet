@@ -605,23 +605,24 @@ export const WalletManagementPage: React.FC = () => {
                     <td className="px-3 py-2.5 text-xs font-bold text-emerald-300 whitespace-nowrap">
                       {fmtInr(w?.earningsInrBalance ?? 0)}
                     </td>
-                    <td className="px-3 py-2.5 text-right whitespace-nowrap">
-                      <div className="inline-flex gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => adminAdjustUserCoins(u.id, 500)}
-                          className="px-2.5 py-1 rounded-full bg-amber-400/20 border border-amber-400/40 text-amber-200 text-[11px] font-bold cursor-pointer"
-                        >
-                          +500
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => adminAdjustUserCoins(u.id, -500)}
-                          className="px-2.5 py-1 rounded-full bg-rose-500/20 border border-rose-500/40 text-rose-200 text-[11px] font-bold cursor-pointer"
-                        >
-                          -500
-                        </button>
-                      </div>
+                    <td className="px-3 py-2.5 text-center whitespace-nowrap">
+                      <select
+                        aria-label={`Adjust coins for ${u.fullName}`}
+                        value=""
+                        onChange={(e) => {
+                          const delta = Number(e.target.value);
+                          if (!Number.isNaN(delta) && delta !== 0) {
+                            adminAdjustUserCoins(u.id, delta);
+                          }
+                        }}
+                        className="rounded-full bg-[#240614] border border-[#FF4D97]/55 px-3 py-1.5 text-[11px] font-bold text-[#FFE36B] focus:outline-none focus:border-[#FFC928] cursor-pointer"
+                      >
+                        <option value="">Adjust ▾</option>
+                        <option value="500">+500 Coins</option>
+                        <option value="1000">+1,000 Coins</option>
+                        <option value="-500">-500 Coins</option>
+                        <option value="-1000">-1,000 Coins</option>
+                      </select>
                     </td>
                   </tr>
                 );

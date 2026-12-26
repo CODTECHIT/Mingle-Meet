@@ -896,33 +896,27 @@ export const RatingsAndGiftsLogPage: React.FC = () => {
                   <td className="px-3 py-2.5 text-xs text-[#D9C9D0] whitespace-nowrap">
                     {c.ratingsCount.toLocaleString()}
                   </td>
-                  <td className="px-3 py-2.5 text-right whitespace-nowrap">
-                    <div className="inline-flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() =>
+                  <td className="px-3 py-2.5 text-center whitespace-nowrap">
+                    <select
+                      aria-label={`Adjust rating for ${c.name}`}
+                      value=""
+                      onChange={(e) => {
+                        const delta = Number(e.target.value);
+                        if (!Number.isNaN(delta) && delta !== 0) {
                           adminUpsertCreator({
                             ...c,
-                            rating: Math.min(5, Number((c.rating + 0.1).toFixed(1))),
-                          })
+                            rating: Math.max(1, Math.min(5, Number((c.rating + delta).toFixed(1)))),
+                          });
                         }
-                        className="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-200 text-[11px] font-bold cursor-pointer"
-                      >
-                        +0.1 ★
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          adminUpsertCreator({
-                            ...c,
-                            rating: Math.max(1, Number((c.rating - 0.1).toFixed(1))),
-                          })
-                        }
-                        className="px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-200 text-[11px] font-bold cursor-pointer"
-                      >
-                        -0.1 ★
-                      </button>
-                    </div>
+                      }}
+                      className="rounded-full bg-[#240614] border border-[#FF4D97]/55 px-3 py-1.5 text-[11px] font-bold text-[#FFE36B] focus:outline-none focus:border-[#FFC928] cursor-pointer"
+                    >
+                      <option value="">Adjust ▾</option>
+                      <option value="0.1">+0.1 ★</option>
+                      <option value="0.5">+0.5 ★</option>
+                      <option value="-0.1">-0.1 ★</option>
+                      <option value="-0.5">-0.5 ★</option>
+                    </select>
                   </td>
                 </tr>
               ))}
