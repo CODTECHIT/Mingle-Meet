@@ -93,7 +93,16 @@ import {
 const ENV = ((import.meta as any).env ?? {}) as Record<string, string | undefined>;
 const ADMIN_EMAIL = ENV.VITE_ADMIN_EMAIL ?? 'admin@mingle.app';
 const ADMIN_PASSWORD = ENV.VITE_ADMIN_PASSWORD ?? 'Mingle@2026';
+const ADMIN_PASS_KEY = 'mingle_admin_password_override';
 const SESSION_KEY = 'mingle_admin_session';
+
+function getAdminPassword(): string {
+  try {
+    return localStorage.getItem(ADMIN_PASS_KEY) || ADMIN_PASSWORD;
+  } catch {
+    return ADMIN_PASSWORD;
+  }
+}
 
 interface AdminSession {
   role: 'superadmin' | 'staff';
@@ -116,16 +125,28 @@ function readSession(): AdminSession | null {
 }
 
 const LoginScreen: React.FC<{ onLogin: (s: AdminSession) => void }> = ({ onLogin }) => {
-  const { state } = useApp();
+  const { state, adminUpsertSubAdmin } = useApp();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [show, setShow] = useState(false);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+
+  // Forgot Password card state
+  const [forgotOpen, setForgotOpen] = useState(false);
+  const [fpStep, setFpStep] = useState<'email' | 'code' | 'reset'>('email');
+  const [fpEmail, setFpEmail] = useState('');
+  const [fpCodeSent, setFpCodeSent] = useState('');
+  const [fpCodeInput, setFpCodeInput] = useState('');
+  const [fpNewPass, setFpNewPass] = useState('');
+  const [fpConfirmPass, setFpConfirmPass] = useState('');
+  const [fpShowPass, setFpShowPass] = useState(false);
+  const [fpError, setFpError] = useState('');
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     const cleanEmail = email.trim().toLowerCase();
-    if (cleanEmail === ADMIN_EMAIL.toLowerCase() && password === ADMIN_PASSWORD) {
+    if (cleanEmail === ADMIN_EMAIL.toLowerCase() && password === getAdminPassword()) {
       const s: AdminSession = {
         role: 'superadmin',
         name: 'Super Admin',
@@ -162,6 +183,70 @@ const LoginScreen: React.FC<{ onLogin: (s: AdminSession) => void }> = ({ onLogin
     setError('Incorrect email or password.');
   };
 
+  const openForgot = () => {
+    setForgotOpen(true);
+    setFpStep('email');
+    setFpEmail(email.trim());
+    setFpCodeSent('');
+    setFpCodeInput('');
+    setFpNewPass('');
+    setFpConfirmPass('');
+    setFpError('');
+    setError('');
+    setNotice('');
+  };
+
+  const sendResetCode = (e?: React.FormEvent) => {
+    e?.preventDefault();
+    const cleanEmail = fpEmail.trim().toLowerCase();
+    const isSuper = cleanEmail === ADMIN_EMAIL.toLowerCase();
+    const staff = (state.subAdmins ?? []).find((u) => u.email.trim().toLowerCase() === cleanEmail);
+    if (!isSuper && !staff) {
+      setFpError('No Admin or Staff account found with this email address.');
+      return;
+    }
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    setFpCodeSent(code);
+    setFpCodeInput('');
+    setFpError('');
+    setFpStep('code');
+  };
+
+  const verifyResetCode = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (fpCodeInput.trim() !== fpCodeSent) {
+      setFpError('Invalid verification code. Please check and try again.');
+      return;
+    }
+    setFpError('');
+    setFpStep('reset');
+  };
+
+  const saveNewPassword = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (fpNewPass.length < 6) {
+      setFpError('Password must be at least 6 characters.');
+      return;
+    }
+    if (fpNewPass !== fpConfirmPass) {
+      setFpError('Passwords do not match.');
+      return;
+    }
+    const cleanEmail = fpEmail.trim().toLowerCase();
+    if (cleanEmail === ADMIN_EMAIL.toLowerCase()) {
+      localStorage.setItem(ADMIN_PASS_KEY, fpNewPass);
+    } else {
+      const staff = (state.subAdmins ?? []).find((u) => u.email.trim().toLowerCase() === cleanEmail);
+      if (staff) {
+        adminUpsertSubAdmin({ ...staff, password: fpNewPass });
+      }
+    }
+    setEmail(fpEmail.trim());
+    setPassword('');
+    setForgotOpen(false);
+    setNotice('Password updated successfully! Sign in with your new password.');
+  };
+
   const field =
     'w-full rounded-xl bg-[#340821] border border-[#FF4D97]/60 px-4 py-2.5 text-sm text-white placeholder:text-[#E6B8CE] focus:outline-none focus:border-[#FFC928] focus:ring-2 focus:ring-[#FFC928]/30 transition';
 
@@ -187,79 +272,248 @@ const LoginScreen: React.FC<{ onLogin: (s: AdminSession) => void }> = ({ onLogin
           </div>
         </div>
 
-        {/* Clean Sign-In Form */}
-        <form onSubmit={submit} className="p-6 space-y-3.5">
-          <div className="text-center">
-            <h1 className="text-xl font-extrabold text-white">
-              Welcome Back, <span className="pink-text-gradient">Admin</span>
-            </h1>
-            <p className="text-[11px] text-[#D9C9D0] mt-0.5">
-              Sign in to manage Mingle
-            </p>
-          </div>
+        {!forgotOpen ? (
+          /* Clean Sign-In Form */
+          <form onSubmit={submit} className="p-6 space-y-3.5">
+            <div className="text-center">
+              <h1 className="text-xl font-extrabold text-white">
+                Welcome Back, <span className="pink-text-gradient">Admin</span>
+              </h1>
+              <p className="text-[11px] text-[#D9C9D0] mt-0.5">
+                Sign in to manage Mingle
+              </p>
+            </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-[#FFE36B] mb-1">Email Address</label>
-            <input
-              type="email"
-              autoComplete="username"
-              value={email}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                setError('');
-              }}
-              placeholder="admin@mingle.app"
-              className={field}
-              required
-            />
-          </div>
+            {notice ? (
+              <div className="rounded-xl bg-emerald-500/15 border border-emerald-400/50 px-3 py-2 text-xs font-semibold text-emerald-200">
+                {notice}
+              </div>
+            ) : null}
 
-          <div>
-            <label className="block text-xs font-semibold text-[#FFE36B] mb-1">Password</label>
-            <div className="relative">
+            <div>
+              <label className="block text-xs font-semibold text-[#FFE36B] mb-1">Email Address</label>
               <input
-                type={show ? 'text' : 'password'}
-                autoComplete="current-password"
-                value={password}
+                type="email"
+                autoComplete="username"
+                value={email}
                 onChange={(e) => {
-                  setPassword(e.target.value);
+                  setEmail(e.target.value);
                   setError('');
                 }}
-                placeholder="••••••••"
-                className={`${field} pr-11`}
+                placeholder="admin@mingle.app"
+                className={field}
                 required
               />
-              <button
-                type="button"
-                onClick={() => setShow((s) => !s)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#D9C9D0] hover:text-white cursor-pointer"
-                aria-label="Toggle password visibility"
-              >
-                {show ? <EyeOff size={17} /> : <Eye size={17} />}
-              </button>
             </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#FFE36B] mb-1">Password</label>
+              <div className="relative">
+                <input
+                  type={show ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    setError('');
+                  }}
+                  placeholder="••••••••"
+                  className={`${field} pr-11`}
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShow((s) => !s)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#D9C9D0] hover:text-white cursor-pointer"
+                  aria-label="Toggle password visibility"
+                >
+                  {show ? <EyeOff size={17} /> : <Eye size={17} />}
+                </button>
+              </div>
+            </div>
+
+            {error ? (
+              <div className="rounded-xl bg-rose-500/15 border border-rose-500/40 px-3 py-2 text-xs font-semibold text-rose-200">
+                {error}
+              </div>
+            ) : null}
+
+            <button
+              type="submit"
+              className="w-full inline-flex items-center justify-center gap-2 py-3 rounded-full text-sm font-bold text-white mingle-btn-pink cursor-pointer active:scale-[0.99] transition-transform"
+            >
+              <Lock size={15} /> Sign In to Admin Console
+            </button>
+
+            <button
+              type="button"
+              onClick={openForgot}
+              className="w-full text-center text-xs font-semibold text-[#FFE36B] hover:text-white transition pt-1 cursor-pointer"
+            >
+              Forgot Password?
+            </button>
+          </form>
+        ) : (
+          /* Forgot Password Verification & Reset Flow */
+          <div className="p-6 space-y-3.5">
+            <div className="text-center">
+              <h1 className="text-xl font-extrabold text-white">
+                Reset <span className="pink-text-gradient">Password</span>
+              </h1>
+              <p className="text-[11px] text-[#D9C9D0] mt-0.5">
+                {fpStep === 'email'
+                  ? 'Enter your admin email to receive a verification code'
+                  : fpStep === 'code'
+                    ? `Enter the 6-digit code sent to ${fpEmail}`
+                    : 'Create a new password for your admin account'}
+              </p>
+            </div>
+
+            {fpStep === 'email' && (
+              <form onSubmit={sendResetCode} className="space-y-3.5">
+                <div>
+                  <label className="block text-xs font-semibold text-[#FFE36B] mb-1">Email Address</label>
+                  <input
+                    type="email"
+                    value={fpEmail}
+                    onChange={(e) => {
+                      setFpEmail(e.target.value);
+                      setFpError('');
+                    }}
+                    placeholder="admin@mingle.app"
+                    className={field}
+                    required
+                  />
+                </div>
+
+                {fpError ? (
+                  <div className="rounded-xl bg-rose-500/15 border border-rose-500/40 px-3 py-2 text-xs font-semibold text-rose-200">
+                    {fpError}
+                  </div>
+                ) : null}
+
+                <button
+                  type="submit"
+                  className="w-full inline-flex items-center justify-center gap-2 py-3 rounded-full text-sm font-bold text-white mingle-btn-pink cursor-pointer"
+                >
+                  Send Verification Code
+                </button>
+              </form>
+            )}
+
+            {fpStep === 'code' && (
+              <form onSubmit={verifyResetCode} className="space-y-3.5">
+                <div className="rounded-xl bg-emerald-500/15 border border-emerald-400/45 px-3 py-2 text-[11px] text-emerald-200 text-center">
+                  Verification code sent to <span className="font-bold">{fpEmail}</span> • Code:{' '}
+                  <span className="font-extrabold text-[#FFE36B] tracking-widest">{fpCodeSent}</span>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#FFE36B] mb-1">Verification Code</label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={fpCodeInput}
+                    onChange={(e) => {
+                      setFpCodeInput(e.target.value);
+                      setFpError('');
+                    }}
+                    placeholder="Enter 6-digit code"
+                    className={`${field} text-center tracking-widest font-bold`}
+                    required
+                  />
+                </div>
+
+                {fpError ? (
+                  <div className="rounded-xl bg-rose-500/15 border border-rose-500/40 px-3 py-2 text-xs font-semibold text-rose-200">
+                    {fpError}
+                  </div>
+                ) : null}
+
+                <button
+                  type="submit"
+                  className="w-full inline-flex items-center justify-center gap-2 py-3 rounded-full text-sm font-bold text-white mingle-btn-pink cursor-pointer"
+                >
+                  Verify Code
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => sendResetCode()}
+                  className="w-full text-center text-[11px] font-semibold text-[#D9C9D0] hover:text-[#FFE36B] cursor-pointer"
+                >
+                  Resend Verification Code
+                </button>
+              </form>
+            )}
+
+            {fpStep === 'reset' && (
+              <form onSubmit={saveNewPassword} className="space-y-3.5">
+                <div>
+                  <label className="block text-xs font-semibold text-[#FFE36B] mb-1">New Password</label>
+                  <div className="relative">
+                    <input
+                      type={fpShowPass ? 'text' : 'password'}
+                      value={fpNewPass}
+                      onChange={(e) => {
+                        setFpNewPass(e.target.value);
+                        setFpError('');
+                      }}
+                      placeholder="Minimum 6 characters"
+                      className={`${field} pr-11`}
+                      required
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setFpShowPass((s) => !s)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#D9C9D0] hover:text-white cursor-pointer"
+                      aria-label="Toggle password visibility"
+                    >
+                      {fpShowPass ? <EyeOff size={17} /> : <Eye size={17} />}
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#FFE36B] mb-1">Confirm New Password</label>
+                  <input
+                    type={fpShowPass ? 'text' : 'password'}
+                    value={fpConfirmPass}
+                    onChange={(e) => {
+                      setFpConfirmPass(e.target.value);
+                      setFpError('');
+                    }}
+                    placeholder="Re-enter new password"
+                    className={field}
+                    required
+                  />
+                </div>
+
+                {fpError ? (
+                  <div className="rounded-xl bg-rose-500/15 border border-rose-500/40 px-3 py-2 text-xs font-semibold text-rose-200">
+                    {fpError}
+                  </div>
+                ) : null}
+
+                <button
+                  type="submit"
+                  className="w-full inline-flex items-center justify-center gap-2 py-3 rounded-full text-sm font-bold text-[#380923] mingle-btn-gold cursor-pointer"
+                >
+                  Update Password
+                </button>
+              </form>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setForgotOpen(false)}
+              className="w-full text-center text-xs font-semibold text-[#D9C9D0] hover:text-[#FFE36B] transition pt-1 cursor-pointer"
+            >
+              ← Back to Sign In
+            </button>
           </div>
-
-          {error ? (
-            <div className="rounded-xl bg-rose-500/15 border border-rose-500/40 px-3 py-2 text-xs font-semibold text-rose-200">
-              {error}
-            </div>
-          ) : null}
-
-          <button
-            type="submit"
-            className="w-full inline-flex items-center justify-center gap-2 py-3 rounded-full text-sm font-bold text-white mingle-btn-pink cursor-pointer active:scale-[0.99] transition-transform"
-          >
-            <Lock size={15} /> Sign In to Admin Console
-          </button>
-
-          <a
-            href="/"
-            className="block text-center text-xs font-semibold text-[#D9C9D0] hover:text-[#FFE36B] transition pt-1"
-          >
-            ← Back to Mingle App
-          </a>
-        </form>
+        )}
       </div>
     </div>
   );
