@@ -1012,8 +1012,16 @@ const useSections = (): Partial<Record<SectionId, SectionConfig>> => {
         },
       ],
       cols: [
-        { label: 'Customer', render: (r) => <PersonCell avatar={r.avatar} name={r.fullName} sub={`@${r.handle}`} /> },
-        { label: 'Email', render: (r) => <span className="text-slate-300">{r.email}</span> },
+        {
+          label: 'Customer',
+          render: (r) => (
+            <PersonCell
+              avatar={r.avatar}
+              name={r.fullName}
+              sub={r.handle?.startsWith('@') ? r.handle : `@${r.handle}`}
+            />
+          ),
+        },
         {
           label: 'Coins',
           render: (r) => (
@@ -1033,14 +1041,12 @@ const useSections = (): Partial<Record<SectionId, SectionConfig>> => {
         },
         { label: 'Plan', render: (r) => <Badge value={r.planTier} tone={r.planTier === 'free' ? 'gray' : 'gold'} /> },
         { label: 'KYC', render: (r) => <Badge value={r.verificationStatus} /> },
-        { label: 'Joined', render: (r) => fmtDate(r.createdAt) },
       ],
       selects: {
-        role: ['male', 'female'],
         verificationStatus: ['pending', 'verified', 'rejected'],
         planTier: ['free', 'basic', 'premium', 'diamond'],
       },
-      quick: [
+      modalActions: [
         {
           label: '+500 Coins',
           tone: 'gold',
@@ -1052,31 +1058,6 @@ const useSections = (): Partial<Record<SectionId, SectionConfig>> => {
           run: (r) => app.adminAdjustUserCoins(r.id, -500),
         },
       ],
-      selects: {
-        planTier: ['free', 'basic', 'premium', 'diamond'],
-        verificationStatus: ['pending', 'verified', 'rejected'],
-      },
-      template: () => ({
-        id: `u_${stamp()}`,
-        role: 'male',
-        fullName: '',
-        handle: '',
-        email: '',
-        age: 25,
-        dateOfBirth: '2000-01-01',
-        avatar: MINGLE_ASSETS.portraits.rahul,
-        city: '',
-        shareLocationOptIn: false,
-        verified: false,
-        verificationStatus: 'pending',
-        planTier: 'free',
-        bio: '',
-        followersCount: 0,
-        followingCount: 0,
-        likesCount: 0,
-        createdAt: new Date().toISOString(),
-      }),
-      addLabel: 'Add male customer',
       onSave: (r, isNew) => app.adminUpsertUser(clean(r) as never, isNew),
       onDelete: (r) => app.adminDeleteUser(r.id),
     },
@@ -1098,7 +1079,16 @@ const useSections = (): Partial<Record<SectionId, SectionConfig>> => {
         },
       ],
       cols: [
-        { label: 'Creator', render: (r) => <PersonCell avatar={r.avatar} name={r.name} sub={`@${r.handle}`} /> },
+        {
+          label: 'Creator',
+          render: (r) => (
+            <PersonCell
+              avatar={r.avatar}
+              name={r.name}
+              sub={r.handle?.startsWith('@') ? r.handle : `@${r.handle}`}
+            />
+          ),
+        },
         { label: 'Status', render: (r) => <Badge value={r.status} /> },
         { label: 'Meet Rate', render: (r) => fmtInr(r.videoSessionPriceInr) },
         {
@@ -1129,35 +1119,6 @@ const useSections = (): Partial<Record<SectionId, SectionConfig>> => {
           run: (r) => app.adminReviewFemaleProfile(r.id, 'verified'),
         },
       ],
-      template: () => ({
-        id: `c_${stamp()}`,
-        userId: `u_${stamp()}`,
-        name: '',
-        handle: '',
-        age: 23,
-        avatar: MINGLE_ASSETS.portraits.ananya,
-        status: 'online',
-        verified: true,
-        isLiveHost: true,
-        city: 'Mumbai',
-        locationOptIn: false,
-        rating: 4.8,
-        ratingsCount: 1,
-        followersCount: 0,
-        followingCount: 0,
-        likesCount: 0,
-        aboutMe: '',
-        languages: ['English', 'Hindi'],
-        interests: ['Music', 'Chat'],
-        photos: [],
-        privateRoomCoinsPerMin: 80,
-        videoCallCoinsPerMin: 60,
-        voiceCallCoinsPerMin: 25,
-        videoSessionPriceInr: 999,
-        fanRoomActivated: true,
-        topicTags: ['Chat', 'Live'],
-      }),
-      addLabel: 'Add female creator',
       onSave: (r, isNew) => app.adminUpsertCreator(clean(r) as never, isNew),
       onDelete: (r) => app.adminDeleteCreator(r.id),
     },
@@ -1179,23 +1140,6 @@ const useSections = (): Partial<Record<SectionId, SectionConfig>> => {
         { label: 'State', render: (r) => <Badge value={r.isLive ? 'live' : 'ended'} tone={r.isLive ? 'pink' : 'gray'} /> },
       ],
       selects: { category: ['Trending', 'Popular', 'Nearby', 'Following'] },
-      template: () => ({
-        id: `live_${stamp()}`,
-        hostId: state.creators[0]?.id ?? 'c_ananya',
-        hostName: state.creators[0]?.name ?? 'Ananya',
-        hostAvatar: state.creators[0]?.avatar ?? MINGLE_ASSETS.portraits.ananya,
-        verified: true,
-        title: '',
-        topicTags: ['Live', 'Music'],
-        viewersCount: 1,
-        giftsCount: 0,
-        earningsInr: 0,
-        durationLabel: '0m',
-        startedAtLabel: 'Just now',
-        isLive: true,
-        category: 'Trending',
-      }),
-      addLabel: 'Add live stream',
       quick: [
         { label: 'End', tone: 'red', show: (r) => r.isLive, run: (r) => app.adminUpsertLiveSession({ ...clean(r), isLive: false } as never) },
         { label: 'Go live', tone: 'green', show: (r) => !r.isLive, run: (r) => app.adminUpsertLiveSession({ ...clean(r), isLive: true } as never) },
@@ -1233,25 +1177,6 @@ const useSections = (): Partial<Record<SectionId, SectionConfig>> => {
           'Custom Date',
         ],
       },
-      template: () => ({
-        id: `bk_${stamp()}`,
-        memberId: state.registeredUsers.find((u) => u.role === 'male')?.id ?? 'u_rahul',
-        memberName: state.registeredUsers.find((u) => u.role === 'male')?.fullName ?? 'Rahul Sharma',
-        memberAvatar: MINGLE_ASSETS.portraits.rahul,
-        memberVerified: true,
-        creatorId: state.creators[0]?.id ?? 'c_ananya',
-        creatorName: state.creators[0]?.name ?? 'Ananya',
-        creatorAvatar: state.creators[0]?.avatar ?? MINGLE_ASSETS.portraits.ananya,
-        sessionType: 'Dinner Date',
-        dateLabel: '28 Dec, 8:00 PM',
-        timeLabel: '8:00 PM – 10:00 PM',
-        durationMins: 120,
-        priceInr: 10000,
-        locationLabel: 'Hyderabad',
-        status: 'requested',
-        createdAt: new Date().toISOString(),
-      }),
-      addLabel: 'Add booking',
       quick: [
         { label: 'Confirm', tone: 'green', show: (r) => r.status === 'requested', run: (r) => app.adminUpsertBooking({ ...clean(r), status: 'confirmed' } as never) },
         { label: 'Complete', tone: 'gold', show: (r) => r.status === 'confirmed', run: (r) => app.adminUpsertBooking({ ...clean(r), status: 'completed' } as never) },

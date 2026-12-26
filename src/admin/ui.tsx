@@ -163,6 +163,7 @@ export interface SectionConfig {
   filterBy?: (r: Row) => string;
   summary?: SummaryPill[];
   quick?: QuickAction[];
+  modalActions?: QuickAction[];
   onSave: (r: Row, isNew: boolean) => void;
   onDelete?: (r: Row) => void;
   selects?: Record<string, string[]>;
@@ -323,9 +324,16 @@ const EditModal: React.FC<{
 
 /* ---------------------------- Detail modal -------------------------------- */
 
-const DetailModal: React.FC<{ title: string; row: Row; onClose: () => void; onEdit: () => void }> = ({
+const DetailModal: React.FC<{
+  title: string;
+  row: Row;
+  actions?: QuickAction[];
+  onClose: () => void;
+  onEdit: () => void;
+}> = ({
   title,
   row,
+  actions,
   onClose,
   onEdit,
 }) => {
@@ -371,21 +379,37 @@ const DetailModal: React.FC<{ title: string; row: Row; onClose: () => void; onEd
             </div>
           ))}
         </div>
-        <div className="flex justify-end gap-3 px-6 py-4 border-t border-white/10">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-300 bg-white/5 hover:bg-white/10 cursor-pointer"
-          >
-            Close
-          </button>
-          <button
-            type="button"
-            onClick={onEdit}
-            className="px-4 py-2 rounded-xl text-sm font-bold text-[#380923] bg-gradient-to-r from-[#FFE36B] to-[#F5A300] cursor-pointer"
-          >
-            Edit Record
-          </button>
+        <div className="flex flex-wrap items-center justify-between gap-2 px-6 py-4 border-t border-white/10">
+          <div className="flex flex-wrap items-center gap-2">
+            {(actions ?? [])
+              .filter((a) => !a.show || a.show(row))
+              .map((a) => (
+                <button
+                  key={a.label}
+                  type="button"
+                  onClick={() => a.run(row)}
+                  className={`px-3 py-2 rounded-xl text-xs font-bold border cursor-pointer ${BTN_TONE[a.tone]}`}
+                >
+                  {a.label}
+                </button>
+              ))}
+          </div>
+          <div className="flex items-center gap-2 ml-auto">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-300 bg-white/5 hover:bg-white/10 cursor-pointer"
+            >
+              Close
+            </button>
+            <button
+              type="button"
+              onClick={onEdit}
+              className="px-4 py-2 rounded-xl text-sm font-bold text-[#380923] bg-gradient-to-r from-[#FFE36B] to-[#F5A300] cursor-pointer"
+            >
+              Edit Record
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -688,10 +712,11 @@ export const DataSection: React.FC<{ config: SectionConfig }> = ({ config }) => 
       {viewing ? (
         <DetailModal
           title={config.title}
-          row={viewing}
+          row={config.rows.find((r) => config.getId(r) === config.getId(viewing)) ?? viewing}
+          actions={config.modalActions}
           onClose={() => setViewing(null)}
           onEdit={() => {
-            const target = viewing;
+            const target = config.rows.find((r) => config.getId(r) === config.getId(viewing)) ?? viewing;
             setViewing(null);
             setEditing({ row: target, isNew: false });
           }}
