@@ -55,6 +55,7 @@ import {
 } from './PlatformOps';
 import {
   AuditAndExportsPage,
+  GiftTransactionsLog,
   LegalCmsPage,
   MeetupsOpsPage,
   RatingsAndGiftsLogPage,
@@ -314,8 +315,8 @@ const FOOTER_LABELS: Record<SectionId, string> = {
   live: 'Live Streaming',
   random_connect: 'Random Connect',
   group_rooms: 'Groups & Community',
-  gifts: 'Virtual Gifts',
-  ratings_gifts: 'Ratings & Gifts Log',
+  gifts: 'Virtual Gifts & Logs',
+  ratings_gifts: 'Creator Ratings',
   bookings: 'Bookings',
   meetups_ops: 'Meet-Up Profiles',
   media: 'Media & Posts',
@@ -354,8 +355,8 @@ const NAV: { group: string; items: { id: SectionId; label: string; icon: React.R
       { id: 'live', label: 'Live Streaming', icon: <Radio size={18} /> },
       { id: 'random_connect', label: 'Random Connect', icon: <Shuffle size={18} /> },
       { id: 'group_rooms', label: 'Groups & Community', icon: <MessageSquare size={18} /> },
-      { id: 'gifts', label: 'Virtual Gifts', icon: <GiftIcon size={18} /> },
-      { id: 'ratings_gifts', label: 'Ratings & Gifts Log', icon: <Star size={18} /> },
+      { id: 'gifts', label: 'Virtual Gifts & Logs', icon: <GiftIcon size={18} /> },
+      { id: 'ratings_gifts', label: 'Creator Ratings', icon: <Star size={18} /> },
       { id: 'bookings', label: 'Bookings', icon: <CalendarCheck size={18} /> },
       { id: 'meetups_ops', label: 'Meet-Up Profiles', icon: <HeartHandshake size={18} /> },
       { id: 'media', label: 'Media & Posts', icon: <ImageIcon size={18} /> },
@@ -1374,8 +1375,8 @@ const useSections = (): Partial<Record<SectionId, SectionConfig>> => {
     },
 
     gifts: {
-      title: 'Gifts',
-      subtitle: 'The virtual gift catalog members send to creators.',
+      title: 'Virtual Gifts & Logs',
+      subtitle: 'Manage the virtual gift catalog and track real-time gift transfers.',
       rows: state.gifts,
       getId: (r) => r.id,
       search: (r) => r.name,
@@ -1685,6 +1686,7 @@ const Console: React.FC<{ session: AdminSession; onLogout: () => void }> = ({ se
           {section === 'audit_exports' ? <AuditAndExportsPage /> : null}
           {section === 'settings' ? <SettingsPage /> : null}
           {config ? <DataSection key={section} config={config} /> : null}
+          {section === 'gifts' ? <GiftTransactionsLog /> : null}
         </main>
 
         {/* Fixed Solid Opaque Mingle Admin 5-Button Footer */}

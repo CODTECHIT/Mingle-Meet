@@ -732,11 +732,11 @@ export const AuditAndExportsPage: React.FC = () => {
 };
 
 /* -------------------------------------------------------------------------- */
-/*  4. Ratings Moderation & Gift/Reward Claims Log (Jod A34, A39, A52)        */
+/*  4A. Gift Transactions Log (Shown inside Virtual Gifts page)               */
 /* -------------------------------------------------------------------------- */
 
-export const RatingsAndGiftsLogPage: React.FC = () => {
-  const { state, adminUpsertCreator } = useApp();
+export const GiftTransactionsLog: React.FC = () => {
+  const { state } = useApp();
 
   const giftTxs = useMemo(() => {
     return [...(state.creatorTransactions ?? []), ...(state.memberTransactions ?? [])]
@@ -747,33 +747,114 @@ export const RatingsAndGiftsLogPage: React.FC = () => {
   const totalGiftValue = giftTxs.reduce((s, t) => s + t.amountInr, 0);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 mt-6">
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-4">
-          <p className="text-xs font-semibold text-[#F1DDE6]">Total Gift Transfers</p>
-          <p className="text-2xl font-extrabold text-white mt-1">{giftTxs.length}</p>
-          <p className="text-[11px] text-[#FF8BB3] mt-1">{fmtInr(totalGiftValue)} total volume</p>
+          <p className="text-xs font-semibold text-[#F1DDE6]">Gift Catalog Items</p>
+          <p className="text-2xl font-extrabold text-white mt-1">{(state.gifts ?? []).length}</p>
+          <p className="text-[11px] text-[#FF8BB3] mt-1">Active virtual gifts</p>
         </div>
         <div className="mingle-panel-gold light-streak-top light-streak-bottom rounded-2xl p-4">
-          <p className="text-xs font-semibold text-[#FFE36B]">Free Talk Time Balance</p>
-          <p className="text-2xl font-extrabold text-white mt-1">
-            {state.freeTalkMinutes ?? 0} mins
-          </p>
-          <p className="text-[11px] text-[#FFC928] mt-1">
-            Last Check-In: {state.lastDailyCheckIn ?? 'Not claimed yet'}
+          <p className="text-xs font-semibold text-[#FFE36B]">Total Gift Transfers</p>
+          <p className="text-2xl font-extrabold text-white mt-1">{giftTxs.length}</p>
+          <p className="text-[11px] text-[#FFC928] mt-1">Completed gift logs</p>
+        </div>
+        <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-4">
+          <p className="text-xs font-semibold text-[#F1DDE6]">Total Gift Volume</p>
+          <p className="text-2xl font-extrabold text-[#FFE36B] mt-1">{fmtInr(totalGiftValue)}</p>
+          <p className="text-[11px] text-[#D9C9D0] mt-1">Across member & creator logs</p>
+        </div>
+      </div>
+
+      <div className="mingle-panel-gold light-streak-top light-streak-bottom rounded-2xl p-5 space-y-3">
+        <div>
+          <h2 className="text-sm font-bold text-[#FFE36B]">Gift Transactions Log ({giftTxs.length})</h2>
+          <p className="text-xs text-[#D9C9D0]">
+            Real-time log of virtual gifts sent by members to female creators.
           </p>
         </div>
+        <div className="overflow-x-auto rounded-2xl border border-[#FF4D97]/40 bg-[#2E071D]/90">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-[#4B0B2E]/90 text-[#FFE36B] text-[11px] font-bold border-b border-[#FF4D97]/35">
+                <th className="px-3 py-2.5 uppercase">Title</th>
+                <th className="px-3 py-2.5 uppercase">Details</th>
+                <th className="px-3 py-2.5 uppercase">Date</th>
+                <th className="px-3 py-2.5 uppercase text-right">Amount</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#FF2D7A]/20">
+              {giftTxs.length === 0 ? (
+                <tr>
+                  <td colSpan={4} className="py-8 text-center text-xs text-[#D9C9D0]">
+                    No gift transactions recorded yet.
+                  </td>
+                </tr>
+              ) : (
+                giftTxs.map((t) => (
+                  <tr key={`${t.userId}-${t.id}`} className="hover:bg-[#FF1469]/10">
+                    <td className="px-3 py-2.5 text-xs font-bold text-white whitespace-nowrap">{t.title}</td>
+                    <td className="px-3 py-2.5 text-xs text-[#D9C9D0] whitespace-nowrap">{t.counterpartyName ?? t.details}</td>
+                    <td className="px-3 py-2.5 text-[11px] text-[#D9C9D0] whitespace-nowrap">{fmtDate(t.createdAt)}</td>
+                    <td className="px-3 py-2.5 text-xs font-extrabold text-[#FFC928] text-right whitespace-nowrap">{fmtInr(t.amountInr)}</td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* -------------------------------------------------------------------------- */
+/*  4B. Creator Ratings Moderation (Dedicated Page)                           */
+/* -------------------------------------------------------------------------- */
+
+export const RatingsAndGiftsLogPage: React.FC = () => {
+  const { state, adminUpsertCreator } = useApp();
+  const creators = state.creators ?? [];
+  const totalReviews = creators.reduce((s, c) => s + c.ratingsCount, 0);
+  const topCreator = [...creators].sort((a, b) => b.rating - a.rating)[0];
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-extrabold text-white flex items-center gap-2">
+          <Star size={22} className="text-[#FFC928]" fill="#FFC928" /> Creator Ratings
+        </h2>
+        <p className="text-sm text-slate-400 mt-1">
+          Review and moderate female creator star ratings submitted by members.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-4">
           <p className="text-xs font-semibold text-[#F1DDE6]">Avg Creator Rating</p>
           <p className="text-2xl font-extrabold text-[#FFE36B] mt-1">
             {(
-              (state.creators ?? []).reduce((s, c) => s + c.rating, 0) /
-              Math.max(1, (state.creators ?? []).length)
+              creators.reduce((s, c) => s + c.rating, 0) /
+              Math.max(1, creators.length)
             ).toFixed(2)}{' '}
             ★
           </p>
           <p className="text-[11px] text-[#D9C9D0] mt-1">
-            Across {(state.creators ?? []).length} creators
+            Across {creators.length} creators
+          </p>
+        </div>
+        <div className="mingle-panel-gold light-streak-top light-streak-bottom rounded-2xl p-4">
+          <p className="text-xs font-semibold text-[#FFE36B]">Total Member Reviews</p>
+          <p className="text-2xl font-extrabold text-white mt-1">{totalReviews.toLocaleString()}</p>
+          <p className="text-[11px] text-[#FFC928] mt-1">Verified session ratings</p>
+        </div>
+        <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-4">
+          <p className="text-xs font-semibold text-[#F1DDE6]">Top Rated Creator</p>
+          <p className="text-2xl font-extrabold text-white mt-1">
+            {topCreator ? topCreator.name : '—'}
+          </p>
+          <p className="text-[11px] text-[#FF8BB3] mt-1">
+            {topCreator ? `★ ${topCreator.rating.toFixed(1)} (${topCreator.ratingsCount} reviews)` : 'No ratings yet'}
           </p>
         </div>
       </div>
@@ -781,11 +862,11 @@ export const RatingsAndGiftsLogPage: React.FC = () => {
       {/* Creator Ratings Moderation */}
       <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-5 space-y-4">
         <div>
-          <h2 className="text-sm font-bold text-white flex items-center gap-2">
+          <h3 className="text-sm font-bold text-white flex items-center gap-2">
             <Star size={16} className="text-[#FFC928]" fill="#FFC928" /> Creator Ratings Moderation
-          </h2>
+          </h3>
           <p className="text-xs text-[#D9C9D0]">
-            Review creator star ratings submitted by members and adjust if suspicious.
+            Adjust creator star scores if spam or suspicious reviews are detected.
           </p>
         </div>
         <div className="overflow-x-auto rounded-2xl border border-[#FF4D97]/40 bg-[#2E071D]/90">
@@ -793,13 +874,14 @@ export const RatingsAndGiftsLogPage: React.FC = () => {
             <thead>
               <tr className="bg-[#4B0B2E]/90 text-[#FFE36B] text-[11px] font-bold border-b border-[#FF4D97]/35">
                 <th className="px-3 py-2.5 uppercase">Creator</th>
+                <th className="px-3 py-2.5 uppercase">City</th>
                 <th className="px-3 py-2.5 uppercase">Rating</th>
-                <th className="px-3 py-2.5 uppercase">Count</th>
+                <th className="px-3 py-2.5 uppercase">Reviews</th>
                 <th className="px-3 py-2.5 uppercase text-right">Adjust</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#FF2D7A]/20">
-              {(state.creators ?? []).map((c) => (
+              {creators.map((c) => (
                 <tr key={c.id} className="hover:bg-[#FF1469]/10">
                   <td className="px-3 py-2.5 whitespace-nowrap">
                     <div className="flex items-center gap-2.5">
@@ -807,6 +889,7 @@ export const RatingsAndGiftsLogPage: React.FC = () => {
                       <span className="text-xs font-bold text-white">{c.name}</span>
                     </div>
                   </td>
+                  <td className="px-3 py-2.5 text-xs text-[#D9C9D0] whitespace-nowrap">{c.city}</td>
                   <td className="px-3 py-2.5 text-xs font-bold text-[#FFE36B] whitespace-nowrap">
                     ★ {c.rating.toFixed(1)}
                   </td>
@@ -843,41 +926,6 @@ export const RatingsAndGiftsLogPage: React.FC = () => {
                   </td>
                 </tr>
               ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Gift Transactions Log */}
-      <div className="mingle-panel-gold light-streak-top light-streak-bottom rounded-2xl p-5 space-y-3">
-        <h2 className="text-sm font-bold text-[#FFE36B]">Gift Transactions Log ({giftTxs.length})</h2>
-        <div className="overflow-x-auto rounded-2xl border border-[#FF4D97]/40 bg-[#2E071D]/90">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-[#4B0B2E]/90 text-[#FFE36B] text-[11px] font-bold border-b border-[#FF4D97]/35">
-                <th className="px-3 py-2.5 uppercase">Title</th>
-                <th className="px-3 py-2.5 uppercase">Details</th>
-                <th className="px-3 py-2.5 uppercase">Date</th>
-                <th className="px-3 py-2.5 uppercase text-right">Amount</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#FF2D7A]/20">
-              {giftTxs.length === 0 ? (
-                <tr>
-                  <td colSpan={4} className="py-8 text-center text-xs text-[#D9C9D0]">
-                    No gift transactions recorded yet.
-                  </td>
-                </tr>
-              ) : (
-                giftTxs.slice(0, 12).map((t) => (
-                  <tr key={`${t.userId}-${t.id}`} className="hover:bg-[#FF1469]/10">
-                    <td className="px-3 py-2.5 text-xs font-bold text-white whitespace-nowrap">{t.title}</td>
-                    <td className="px-3 py-2.5 text-xs text-[#D9C9D0] whitespace-nowrap">{t.counterpartyName ?? t.details}</td>
-                    <td className="px-3 py-2.5 text-[11px] text-[#D9C9D0] whitespace-nowrap">{fmtDate(t.createdAt)}</td>
-                    <td className="px-3 py-2.5 text-xs font-extrabold text-[#FFC928] text-right whitespace-nowrap">{fmtInr(t.amountInr)}</td>
-                  </tr>
-                ))
-              )}
             </tbody>
           </table>
         </div>
