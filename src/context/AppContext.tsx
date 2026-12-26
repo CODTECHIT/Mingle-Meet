@@ -565,12 +565,29 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     _coinsPerMin: number,
     incoming = false
   ) => {
+    if (!incoming) {
+      const targetCreator = state.creators.find((c) => c.id === partnerId || c.userId === partnerId);
+      if (targetCreator?.status === 'offline') {
+        showToast(`${partnerName} is currently offline.`, 'gold');
+        return;
+      }
+      if (targetCreator?.status === 'busy') {
+        showToast(`${partnerName} is currently busy in another call.`, 'gold');
+        return;
+      }
+    }
     if (!incoming && state.currentUser?.role === 'male' && !isSubscribed) {
       showToast('Subscribe to a Private Space plan to call creators.', 'gold');
       navigate('male_private_space');
       return;
     }
     if (!requireVerified(`start a ${type} call`)) return;
+    setState((prev) => ({
+      ...prev,
+      creators: prev.creators.map((c) =>
+        c.id === partnerId || c.userId === partnerId ? { ...c, status: 'busy' } : c
+      ),
+    }));
     setActiveCall({
       id: `call_${Date.now()}`,
       callerId: incoming ? partnerId : (state.currentUser?.id ?? 'u_rahul'),
@@ -633,6 +650,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setActiveCall(null);
       return;
     }
+    const partnerTargetId =
+      activeCall.receiverId === state.currentUser.id ? activeCall.callerId : activeCall.receiverId;
+    const restoreCreatorStatus = (prev: PersistedAppState): FemaleProfile[] =>
+      prev.creators.map((c) => {
+        if (c.id === partnerTargetId || c.userId === partnerTargetId || c.userId === prev.currentUser?.id) {
+          if (c.status === 'busy') {
+            const isSelf = c.userId === prev.currentUser?.id;
+            return { ...c, status: isSelf && !prev.creatorOnline ? 'offline' : 'online' };
+          }
+        }
+        return c;
+      });
+
     const mins = Math.max(1, Math.ceil(durationSec / 60));
     const coinsSpent = durationSec > 2 ? mins * activeCall.coinsPerMin : 0;
     const inrEarned = Math.round(coinsSpent * 1.6);
@@ -682,12 +712,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
         return {
           ...prev,
+          creators: restoreCreatorStatus(prev),
           wallets: { ...prev.wallets, [uid]: nextWallet },
           callHistory: [record, ...prev.callHistory],
           memberTransactions: isMale ? [tx, ...prev.memberTransactions] : prev.memberTransactions,
           creatorTransactions: !isMale ? [tx, ...prev.creatorTransactions] : prev.creatorTransactions,
         };
       });
+    } else {
+      setState((prev) => ({
+        ...prev,
+        creators: restoreCreatorStatus(prev),
+      }));
     }
     setActiveCall(null);
   };
@@ -1179,7 +1215,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const toggleCreatorOnline = () => {
-    setState((prev) => ({ ...prev, creatorOnline: !prev.creatorOnline }));
+    const nextOnline = !state.creatorOnline;
+    setState((prev) => {
+      const uid = prev.currentUser?.id;
+      return {
+        ...prev,
+        creatorOnline: nextOnline,
+        creators: prev.creators.map((c) =>
+          c.userId === uid || c.id === uid ? { ...c, status: nextOnline ? 'online' : 'offline' } : c
+        ),
+      };
+    });
+    showToast(
+      nextOnline
+        ? 'You are now Online and available for calls & chats!'
+        : 'You are now Offline. Male members will see you as Offline.',
+      nextOnline ? 'green' : 'pink'
+    );
   };
 
   const activateFanRoom = () => {

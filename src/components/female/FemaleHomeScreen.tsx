@@ -38,7 +38,7 @@ function renderCategoryIcon(cat: string) {
 }
 
 export const FemaleHomeScreen: React.FC = () => {
-  const { state, userCreatorTransactions, setSelectedEarningsCategory, navigate, toggleCreatorOnline } = useApp();
+  const { state, userCreatorTransactions, setSelectedEarningsCategory, navigate, toggleCreatorOnline, activeCall } = useApp();
   const [period, setPeriod] = useState<EarningsPeriod>('month');
 
   const user = state.currentUser!;
@@ -105,17 +105,19 @@ export const FemaleHomeScreen: React.FC = () => {
                 type="button"
                 onClick={toggleCreatorOnline}
                 className={`ml-auto inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold border cursor-pointer transition-colors ${
-                  state.creatorOnline
-                    ? 'bg-gradient-to-r from-[#16A34A] to-[#15803D] border-[#4ADE80]/80 text-white shadow-[0_0_10px_rgba(34,197,94,0.6)]'
-                    : 'bg-[#260D14] border-[#8A1A4C] text-[#D9C9D0]'
+                  activeCall
+                    ? 'bg-[#7F1D1D]/95 border-[#F87171]/75 text-white'
+                    : state.creatorOnline
+                      ? 'bg-gradient-to-r from-[#16A34A] to-[#15803D] border-[#4ADE80]/80 text-white shadow-[0_0_10px_rgba(34,197,94,0.6)]'
+                      : 'bg-[#260D14] border-[#8A1A4C] text-[#D9C9D0]'
                 }`}
               >
                 <span
                   className={`w-2 h-2 rounded-full ${
-                    state.creatorOnline ? 'bg-[#86EFAC]' : 'bg-[#8A1A4C]'
+                    activeCall ? 'bg-[#FCA5A5]' : state.creatorOnline ? 'bg-[#86EFAC]' : 'bg-[#8A1A4C]'
                   }`}
                 />
-                {state.creatorOnline ? 'Online' : 'Offline'}
+                {activeCall ? 'Busy' : state.creatorOnline ? 'Online' : 'Offline'}
               </button>
             </div>
 

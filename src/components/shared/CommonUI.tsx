@@ -41,6 +41,16 @@ export const StatusBadge: React.FC<{ status: PresenceStatus; compact?: boolean }
       </span>
     );
   }
+  if (status === 'offline') {
+    return (
+      <span
+        className={`inline-flex items-center gap-1 rounded-full bg-[#260D14]/95 border border-[#8A1A4C] text-[#D9C9D0] font-semibold ${pad}`}
+      >
+        <span className="w-1.5 h-1.5 rounded-full bg-[#9E8892]" />
+        Offline
+      </span>
+    );
+  }
   if (status === 'new') {
     return (
       <span
