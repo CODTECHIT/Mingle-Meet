@@ -192,9 +192,11 @@ const EditModal: React.FC<{
 }> = ({ title, initial, isNew, selects, onSave, onClose }) => {
   const [draft, setDraft] = useState<Row>(() => ({ ...initial }));
   const [error, setError] = useState('');
-  const fields = Object.entries(initial).filter(
-    ([k, v]) => !k.startsWith('_') && isEditable(v)
-  );
+  const fields = Object.entries(initial).filter(([k, v]) => {
+    if (k.startsWith('_')) return false;
+    if ((k === 'id' || k === 'userId') && !isNew) return false;
+    return isEditable(v);
+  });
 
   const set = (k: string, v: unknown) => setDraft((d) => ({ ...d, [k]: v }));
 
