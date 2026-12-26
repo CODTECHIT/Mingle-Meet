@@ -25,7 +25,9 @@
     font-family: 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
     background-color: #0A0206;
     color: #FFFFFF;
+    max-width: 100%;
     overflow-x: hidden;
+    overscroll-behavior-x: none;
     -webkit-tap-highlight-color: transparent;
   }
 }

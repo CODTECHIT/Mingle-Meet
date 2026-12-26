@@ -451,13 +451,6 @@ const Dashboard: React.FC<{ go: (s: SectionId) => void }> = ({ go }) => {
   const [selectedDayIdx, setSelectedDayIdx] = useState(6);
   const [activityPage, setActivityPage] = useState(1);
 
-  const tfMultiplier =
-    timeframe === 'Today' ? 0.18 :
-    timeframe === 'Yesterday' ? 0.15 :
-    timeframe === 'This Week' ? 1 :
-    timeframe === 'This Month' ? 3.2 :
-    timeframe === 'This Year' ? 11.5 : 1;
-
   const data = useMemo(() => {
     const users = state.registeredUsers ?? [];
     const creators = state.creators ?? [];
@@ -469,6 +462,36 @@ const Dashboard: React.FC<{ go: (s: SectionId) => void }> = ({ go }) => {
     const memberTxs = state.memberTransactions ?? [];
     const creatorTxs = state.creatorTransactions ?? [];
 
+    const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const startOfYesterday = startOfToday - 86400000;
+    const startOfWeek = startOfToday - 6 * 86400000;
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+    const startOfYear = new Date(now.getFullYear(), 0, 1).getTime();
+
+    const inTimeframe = (iso?: string) => {
+      if (timeframe === 'All Time') return true;
+      if (!iso) return false;
+      const ts = new Date(iso).getTime();
+      if (Number.isNaN(ts)) return false;
+      if (timeframe === 'Today') return ts >= startOfToday;
+      if (timeframe === 'Yesterday') return ts >= startOfYesterday && ts < startOfToday;
+      if (timeframe === 'This Week') return ts >= startOfWeek;
+      if (timeframe === 'This Month') return ts >= startOfMonth;
+      if (timeframe === 'This Year') return ts >= startOfYear;
+      return true;
+    };
+
+    const scopedMemberTxs = memberTxs.filter((t) => inTimeframe(t.createdAt));
+    const scopedCreatorTxs = creatorTxs.filter((t) => inTimeframe(t.createdAt));
+
+    const userById = new Map<string, string>();
+    users.forEach((u) => userById.set(u.id, u.fullName));
+    creators.forEach((c) => {
+      userById.set(c.id, c.name);
+      userById.set(c.userId, c.name);
+    });
+
     const malesCount = users.filter((u) => u.role === 'male').length;
     const pendingApprovals = creators.filter(
       (c) => (state.verifications?.[c.userId]?.status ?? (c.verified ? 'verified' : 'pending')) === 'pending'
@@ -479,18 +502,18 @@ const Dashboard: React.FC<{ go: (s: SectionId) => void }> = ({ go }) => {
     const pendingPayoutInr = pendingPayouts.reduce((s, p) => s + p.amountInr, 0);
     const pendingBookings = bookings.filter((b) => b.status === 'requested').length;
     const liveNow = liveSessions.filter((s) => s.isLive).length;
-    const revenue = memberTxs
+    const revenue = scopedMemberTxs
       .filter((t) => t.category === 'coin_recharge' || t.category === 'subscription')
       .reduce((sum, t) => sum + t.amountInr, 0);
-    const creatorEarnings = creatorTxs
+    const creatorEarnings = scopedCreatorTxs
       .filter((t) => t.direction === 'credit')
       .reduce((sum, t) => sum + t.amountInr, 0);
 
     let commissionEarned = 0;
-    creatorTxs
+    scopedCreatorTxs
       .filter((t) => t.direction === 'credit' && CATEGORY_LABEL[t.category])
       .forEach((t) => {
-        const pct = (state.commissionRates as unknown as Record<string, number>)?.[t.category] ?? 25;
+        const pct = (state.commissionRates as unknown as Record<string, number>)?.[t.category] ?? 0;
         commissionEarned += Math.round((t.amountInr * pct) / 100);
       });
 
@@ -515,20 +538,20 @@ const Dashboard: React.FC<{ go: (s: SectionId) => void }> = ({ go }) => {
       platform: 0,
     }));
 
-    creatorTxs
+    scopedCreatorTxs
       .filter((t) => t.direction === 'credit')
       .forEach((t, idx) => {
         const dt = new Date(t.createdAt);
         const dow = Number.isNaN(dt.getTime()) ? orderedDayIdxs[idx % 7] : dt.getDay();
         const b = buckets[orderedDayIdxs.indexOf(dow)] ?? buckets[0];
-        const amt = Math.round(t.amountInr * tfMultiplier);
+        const amt = t.amountInr;
         b.total += amt;
         if (t.category === 'video_call') b.video += amt;
         else if (t.category === 'voice_call') b.audio += amt;
         else if (t.category === 'paid_chat') b.chat += amt;
         else if (t.category === 'live_stream') b.live += amt;
         else if (t.category === 'fan_gifts') b.gifts += amt;
-        const pct = (state.commissionRates as unknown as Record<string, number>)?.[t.category] ?? 25;
+        const pct = (state.commissionRates as unknown as Record<string, number>)?.[t.category] ?? 0;
         b.platform += Math.round((amt * pct) / 100);
       });
 
@@ -536,8 +559,8 @@ const Dashboard: React.FC<{ go: (s: SectionId) => void }> = ({ go }) => {
 
     const feed = [
       ...pendingPayouts.map((p) => ({
-        title: `Withdrawal ${fmtInr(p.amountInr)} • ${p.creatorName}`,
-        meta: `${p.destinationLabel} • ${p.status}`,
+        title: `Withdrawal ${fmtInr(p.amountInr)} • ${userById.get(p.creatorId) ?? p.creatorId}`,
+        meta: `${p.method} (${p.destination}) • ${p.status}`,
         to: 'payouts' as SectionId,
       })),
       ...supportTickets
@@ -556,7 +579,7 @@ const Dashboard: React.FC<{ go: (s: SectionId) => void }> = ({ go }) => {
         })),
       ...memberTxs.slice(0, 6).map((t) => ({
         title: `${t.title} • ${fmtInr(t.amountInr)}`,
-        meta: `${t.counterpartyName ?? t.category} • ${t.status}`,
+        meta: `${t.counterpartyName ?? t.category} • ${t.dateLabel}`,
         to: 'transactions' as SectionId,
       })),
     ];
@@ -571,14 +594,14 @@ const Dashboard: React.FC<{ go: (s: SectionId) => void }> = ({ go }) => {
       pendingPayoutInr,
       pendingBookings,
       liveNow,
-      revenue: Math.round(revenue * tfMultiplier),
-      creatorEarnings: Math.round(creatorEarnings * tfMultiplier),
-      commissionEarned: Math.round(commissionEarned * tfMultiplier),
+      revenue,
+      creatorEarnings,
+      commissionEarned,
       byPlan,
       chartDays,
       feed,
     };
-  }, [state, tfMultiplier]);
+  }, [state, timeframe]);
 
   const maxChart = Math.max(1, ...data.chartDays.map((d) => d.total));
   const selectedDay = data.chartDays[selectedDayIdx] ?? data.chartDays[0];
@@ -595,7 +618,7 @@ const Dashboard: React.FC<{ go: (s: SectionId) => void }> = ({ go }) => {
   ];
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 w-full max-w-full overflow-x-hidden">
       <div>
         <h2 className="text-2xl font-extrabold text-white flex items-center gap-2">
           <LayoutDashboard size={22} className="text-pink-400" /> Command Dashboard
@@ -690,8 +713,8 @@ const Dashboard: React.FC<{ go: (s: SectionId) => void }> = ({ go }) => {
       </div>
 
       {/* 7-Day Interactive Earnings Chart + Paginated Live Activity (Jod 8/4 Split) */}
-      <div className="grid lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-8 mingle-panel-pink light-streak-top light-streak-bottom rounded-3xl p-5 flex flex-col justify-between gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 min-w-0">
+        <div className="lg:col-span-8 min-w-0 overflow-hidden mingle-panel-pink light-streak-top light-streak-bottom rounded-3xl p-4 sm:p-5 flex flex-col justify-between gap-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="text-sm font-bold text-white">Earnings • Last 7 days ({timeframe})</h3>
@@ -767,15 +790,15 @@ const Dashboard: React.FC<{ go: (s: SectionId) => void }> = ({ go }) => {
         </div>
 
         {/* Live Activity with Pagination (Jod pattern) */}
-        <div className="lg:col-span-4 mingle-panel-gold light-streak-top light-streak-bottom rounded-3xl p-5 flex flex-col justify-between">
-          <div>
+        <div className="lg:col-span-4 min-w-0 overflow-hidden mingle-panel-gold light-streak-top light-streak-bottom rounded-3xl p-4 sm:p-5 flex flex-col justify-between">
+          <div className="min-w-0">
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-sm font-bold text-[#FFE36B]">Live Activity</h3>
               <span className="text-[11px] font-bold text-[#D9C9D0] tabular-nums">
                 {safePage} / {totalFeedPages}
               </span>
             </div>
-            <div className="space-y-2.5">
+            <div className="space-y-2.5 min-w-0">
               {visibleFeed.length === 0 ? (
                 <p className="text-xs text-[#9E8892] py-8 text-center">No recent activity.</p>
               ) : (
@@ -784,10 +807,10 @@ const Dashboard: React.FC<{ go: (s: SectionId) => void }> = ({ go }) => {
                     key={`${item.title}-${i}`}
                     type="button"
                     onClick={() => go(item.to)}
-                    className="w-full text-left flex items-start gap-2.5 p-2.5 rounded-2xl bg-[#2E071D]/90 border border-[#FF2D7A]/35 hover:border-[#FFC928] transition cursor-pointer"
+                    className="w-full min-w-0 text-left flex items-start gap-2.5 p-2.5 rounded-2xl bg-[#2E071D]/90 border border-[#FF2D7A]/35 hover:border-[#FFC928] transition cursor-pointer overflow-hidden"
                   >
                     <span className="w-2.5 h-2.5 rounded-full bg-[#FF1469] mt-1 shrink-0 shadow-[0_0_8px_#FF1469]" />
-                    <div className="min-w-0">
+                    <div className="flex-1 min-w-0">
                       <p className="text-xs font-bold text-white truncate">{item.title}</p>
                       <p className="text-[10.5px] text-[#D9C9D0] truncate">{item.meta}</p>
                     </div>
@@ -797,7 +820,7 @@ const Dashboard: React.FC<{ go: (s: SectionId) => void }> = ({ go }) => {
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-2 mt-4 pt-3 border-t border-[#FFC928]/25">
+          <div className="flex flex-wrap items-center justify-between gap-2 mt-4 pt-3 border-t border-[#FFC928]/25">
             <button
               type="button"
               disabled={safePage <= 1}
@@ -835,8 +858,8 @@ const Dashboard: React.FC<{ go: (s: SectionId) => void }> = ({ go }) => {
       </div>
 
       {/* Attention Queue & Subscription Breakdown */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-        <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-5">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 min-w-0">
+        <div className="min-w-0 overflow-hidden mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-4 sm:p-5">
           <div className="flex items-center gap-2 mb-4 text-white font-bold text-sm">
             <AlertTriangle size={17} className="text-[#FFC928]" /> Needs Your Attention
           </div>
@@ -864,7 +887,7 @@ const Dashboard: React.FC<{ go: (s: SectionId) => void }> = ({ go }) => {
           </div>
         </div>
 
-        <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-5">
+        <div className="min-w-0 overflow-hidden mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-4 sm:p-5">
           <div className="text-white font-bold text-sm mb-4">Users by Subscription Plan</div>
           <div className="space-y-3">
             {['free', 'basic', 'premium', 'diamond'].map((p) => {
@@ -1638,7 +1661,7 @@ const Console: React.FC<{ session: AdminSession; onLogout: () => void }> = ({ se
           </div>
         </header>
 
-        <main className="flex-1 min-h-0 overflow-y-auto px-3.5 sm:px-8 py-5 max-w-[1400px] w-full">
+        <main className="flex-1 min-h-0 min-w-0 overflow-y-auto overflow-x-hidden px-3.5 sm:px-8 py-5 max-w-[1400px] w-full">
           {section === 'dashboard' ? <Dashboard go={go} /> : null}
           {section === 'all_users' ? <AllUsersPage /> : null}
           {section === 'female_approvals' ? <FemaleApprovalsPage /> : null}
