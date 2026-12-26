@@ -91,6 +91,7 @@ interface AppContextValue {
   // Auth & Role
   loginAsDemo: (role: UserRole) => void;
   loginWithCredentials: (email: string, password: string, role: UserRole) => { ok: boolean; error?: string };
+  resetUserPassword: (email: string, newPassword: string) => { ok: boolean; error?: string };
   registerUser: (payload: {
     role: UserRole;
     fullName: string;
@@ -790,6 +791,37 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     showToast(`Welcome back, ${user.fullName}!`, 'pink');
   };
 
+  const USER_PASS_KEY = 'mingle_user_passwords';
+
+  const readUserPasswords = (): Record<string, string> => {
+    try {
+      const raw = localStorage.getItem(USER_PASS_KEY);
+      return raw ? (JSON.parse(raw) as Record<string, string>) : {};
+    } catch {
+      return {};
+    }
+  };
+
+  const resetUserPassword = (email: string, newPassword: string) => {
+    const cleanEmail = email.trim().toLowerCase();
+    const exists = state.registeredUsers.some((u) => u.email.toLowerCase() === cleanEmail);
+    if (!exists) {
+      return { ok: false, error: 'No account found with this email address.' };
+    }
+    if (newPassword.length < 6) {
+      return { ok: false, error: 'Password must be at least 6 characters.' };
+    }
+    try {
+      const map = readUserPasswords();
+      map[cleanEmail] = newPassword;
+      localStorage.setItem(USER_PASS_KEY, JSON.stringify(map));
+    } catch {
+      // Ignore storage errors
+    }
+    showToast('Password updated! You can now sign in with your new password.', 'green');
+    return { ok: true };
+  };
+
   const loginWithCredentials = (email: string, password: string, role: UserRole) => {
     if (!email.trim() || !email.includes('@')) {
       return { ok: false, error: 'Please enter a valid email address.' };
@@ -797,8 +829,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (password.length < 6) {
       return { ok: false, error: 'Password must be at least 6 characters.' };
     }
+    const cleanEmail = email.trim().toLowerCase();
+    const savedPass = readUserPasswords()[cleanEmail];
+    if (savedPass && password !== savedPass) {
+      return { ok: false, error: 'Incorrect password for this account.' };
+    }
     const existing = state.registeredUsers.find(
-      (u) => u.email.toLowerCase() === email.trim().toLowerCase()
+      (u) => u.email.toLowerCase() === cleanEmail
     );
     const matched =
       existing ?? state.registeredUsers.find((u) => u.role === role) ?? state.registeredUsers[0];
@@ -2257,6 +2294,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         unblockUser,
         loginAsDemo,
         loginWithCredentials,
+        resetUserPassword,
         registerUser,
         isHandleAvailable,
         approveVerificationForDemo,
