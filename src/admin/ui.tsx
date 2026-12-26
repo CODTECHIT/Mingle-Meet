@@ -228,7 +228,7 @@ const EditModal: React.FC<{
             <X size={18} />
           </button>
         </div>
-        <div className="overflow-y-auto px-6 py-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="overflow-y-auto overflow-x-hidden px-5 sm:px-6 py-5 grid grid-cols-1 sm:grid-cols-2 gap-4 min-w-0">
           {fields.map(([k, v]) => {
             const label = humanize(k);
             const val = draft[k];
@@ -351,12 +351,21 @@ const DetailModal: React.FC<{
             <X size={18} />
           </button>
         </div>
-        <div className="overflow-y-auto px-6 py-4 divide-y divide-white/5">
+        <div className="overflow-y-auto overflow-x-hidden px-5 sm:px-6 py-4 divide-y divide-white/5 min-w-0">
           {entries.map(([k, v]) => (
-            <div key={k} className="py-2.5 flex items-start justify-between gap-4 text-sm">
-              <span className="text-slate-400 font-medium shrink-0">{humanize(k)}</span>
-              <span className="text-white text-right break-words">
-                {Array.isArray(v)
+            <div key={k} className="py-2.5 flex items-start justify-between gap-4 text-sm min-w-0">
+              <span className="text-slate-400 font-medium shrink-0 max-w-[40%]">{humanize(k)}</span>
+              <span className="flex-1 min-w-0 text-white text-right [overflow-wrap:anywhere]">
+                {typeof v === 'string' && (k.toLowerCase().includes('avatar') || k.toLowerCase().endsWith('url')) && (v.startsWith('/') || v.startsWith('http')) ? (
+                  <span className="inline-flex flex-col items-end gap-1.5 max-w-full">
+                    <img
+                      src={v}
+                      alt={humanize(k)}
+                      className="w-10 h-10 rounded-full object-cover border border-[#FF4D97]/60"
+                    />
+                    <span className="text-[11px] text-[#D9C9D0] break-all leading-snug">{v}</span>
+                  </span>
+                ) : Array.isArray(v)
                   ? v.length === 0
                     ? '—'
                     : typeof v[0] === 'object'
