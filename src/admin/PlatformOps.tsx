@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { uploadMediaFile } from '../services/mediaUpload';
 import type {
   BannerSlide,
   CoinPack,
@@ -507,6 +508,23 @@ export const BannersOffersPage: React.FC = () => {
     },
   });
   const [deleteBannerId, setDeleteBannerId] = useState<string | null>(null);
+  const [uploadingBanner, setUploadingBanner] = useState(false);
+
+  const handleBannerImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploadingBanner(true);
+    try {
+      const res = await uploadMediaFile({ file, purpose: 'banner', type: 'photo' });
+      setBannerModal((prev) => ({
+        ...prev,
+        banner: { ...prev.banner, imageUrl: res.url || res.objectKey },
+      }));
+    } finally {
+      setUploadingBanner(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -637,6 +655,32 @@ export const BannersOffersPage: React.FC = () => {
                 }
                 className={inputCls}
               />
+            </div>
+            <div>
+              <label className={labelCls}>Banner Image</label>
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={bannerModal.banner.imageUrl}
+                  onChange={(e) =>
+                    setBannerModal({
+                      ...bannerModal,
+                      banner: { ...bannerModal.banner, imageUrl: e.target.value },
+                    })
+                  }
+                  placeholder="Upload image or enter URL"
+                  className={inputCls}
+                />
+                <label className="shrink-0 px-3 py-2 rounded-xl bg-[#FF1469]/20 border border-[#FF1469]/50 text-[11px] font-bold text-[#FF8BB3] cursor-pointer">
+                  {uploadingBanner ? 'Uploading...' : 'Upload'}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleBannerImageUpload}
+                    className="hidden"
+                  />
+                </label>
+              </div>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>

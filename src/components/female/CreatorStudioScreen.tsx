@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { PlanTier } from '../../models/types';
+import { uploadMediaFile } from '../../services/mediaUpload';
 import { GlowButton, SafeImage } from '../shared/CommonUI';
 
 export const CreatorStudioScreen: React.FC = () => {
@@ -37,6 +38,8 @@ export const CreatorStudioScreen: React.FC = () => {
   const [caption, setCaption] = useState('');
   const [locked, setLocked] = useState(true);
   const [tier, setTier] = useState<PlanTier>('premium');
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState('');
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   const saveRates = (e: React.FormEvent) => {
@@ -53,18 +56,32 @@ export const CreatorStudioScreen: React.FC = () => {
     });
   };
 
-  const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        addCreatorMedia({ url: reader.result, caption, locked, requiredTier: tier });
-        setCaption('');
-      }
-    };
-    reader.readAsDataURL(file);
     e.target.value = '';
+    if (!file) return;
+    setUploadError('');
+    setUploading(true);
+    try {
+      const res = await uploadMediaFile({
+        file,
+        purpose: 'creator-gallery',
+        type: 'photo',
+        locked,
+        caption: caption.trim() || undefined,
+      });
+      addCreatorMedia({
+        url: res.url || res.objectKey,
+        caption,
+        locked,
+        requiredTier: tier,
+      });
+      setCaption('');
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : 'Upload failed');
+    } finally {
+      setUploading(false);
+    }
   };
 
   const photos = profile?.photos ?? [];
@@ -202,8 +219,17 @@ export const CreatorStudioScreen: React.FC = () => {
           onChange={handleFile}
           className="hidden"
         />
-        <GlowButton variant="pink" size="md" fullWidth onClick={() => fileRef.current?.click()}>
-          <ImagePlus size={15} /> Upload Photo
+        {uploadError && (
+          <p className="text-[11px] text-[#FF8A8E] font-medium">{uploadError}</p>
+        )}
+        <GlowButton
+          variant="pink"
+          size="md"
+          fullWidth
+          disabled={uploading}
+          onClick={() => fileRef.current?.click()}
+        >
+          <ImagePlus size={15} /> {uploading ? 'Uploading photo...' : 'Upload Photo'}
         </GlowButton>
       </div>
 

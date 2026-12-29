@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Gift } from '../../models/types';
+import { uploadMediaFile } from '../../services/mediaUpload';
 import { SafeImage, VerifiedTick } from '../shared/CommonUI';
 import { GiftPickerSheet } from '../shared/GiftPickerSheet';
 
@@ -125,16 +126,24 @@ export const ChatDetailScreen: React.FC = () => {
     }
   };
 
-  const handlePhotoSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePhotoSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file) return;
-    const objectUrl = URL.createObjectURL(file);
-    sendMessage(conv.id, {
-      kind: 'photo',
-      text: 'Shared a photo 📸',
-      mediaUrl: objectUrl,
-    });
     e.target.value = '';
+    if (!file) return;
+    try {
+      const res = await uploadMediaFile({
+        file,
+        purpose: 'chat-media',
+        type: 'photo',
+      });
+      sendMessage(conv.id, {
+        kind: 'photo',
+        text: 'Shared a photo 📸',
+        mediaUrl: res.url || res.objectKey,
+      });
+    } catch {
+      // Ignore failed upload cleanly without breaking chat
+    }
   };
 
   const togglePlayVoice = (msgId: string) => {

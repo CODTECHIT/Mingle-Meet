@@ -24,6 +24,7 @@ import {
   Video,
 } from 'lucide-react';
 import { calcAge, useApp } from '../../context/AppContext';
+import { uploadMediaFile } from '../../services/mediaUpload';
 import { MINGLE_ASSETS } from '../../theme/theme';
 import {
   GlowButton,
@@ -79,30 +80,64 @@ export const FemaleOnboardingScreen: React.FC = () => {
   const [slideIdx, setSlideIdx] = useState(0);
 
   // Step 1 fields
-  const [fullName, setFullName] = useState('Aarohi Nair');
-  const [email, setEmail] = useState('aarohi@mingle.app');
-  const [password, setPassword] = useState('mingle123');
+  const [fullName, setFullName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPw, setShowPw] = useState(false);
   const [dob, setDob] = useState('2001-05-18');
-  const [handle, setHandle] = useState('AarohiLive');
+  const [handle, setHandle] = useState('');
+  const [city, setCity] = useState('');
+  const [bio, setBio] = useState('');
 
   // Step 2 Verification
   const [selfieCaptured, setSelfieCaptured] = useState(false);
-  const [idFileUrl, setIdFileUrl] = useState<string | undefined>(undefined);
+  const [selfieKey, setSelfieKey] = useState('');
+  const [selfiePreview, setSelfiePreview] = useState<string>('');
+  const [idDocumentKey, setIdDocumentKey] = useState('');
   const [idType, setIdType] = useState<'aadhaar' | 'pan' | 'passport'>('aadhaar');
   const [idUploaded, setIdUploaded] = useState(false);
   const [idFileName, setIdFileName] = useState<string>('');
   const idInputRef = useRef<HTMLInputElement | null>(null);
+  const selfieInputRef = useRef<HTMLInputElement | null>(null);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
 
   // Step 3 Profile Photo
-  const [selectedPhoto, setSelectedPhoto] = useState<string>(GALLERY_PRESETS[0]);
+  const [selectedPhoto, setSelectedPhoto] = useState<string>('');
+  const [avatarKey, setAvatarKey] = useState<string>('');
+  const [uploading, setUploading] = useState<'selfie' | 'id' | 'avatar' | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   // Step 4 Review
   const [termsAccepted, setTermsAccepted] = useState(true);
   const [error, setError] = useState('');
 
   const handleOk = handle.trim().length >= 3 && isHandleAvailable(handle);
+
+  const handleUpload = async (file: File, kind: 'selfie' | 'id' | 'avatar') => {
+    setError('');
+    setUploading(kind);
+    try {
+      const purpose = kind === 'avatar' ? 'avatar' : kind === 'id' ? 'kyc_id' : 'kyc_selfie';
+      const { objectKey } = await uploadMediaFile({ file, purpose, onboarding: true });
+      const preview = URL.createObjectURL(file);
+      if (kind === 'selfie') {
+        setSelfieKey(objectKey);
+        setSelfiePreview(preview);
+        setSelfieCaptured(true);
+      } else if (kind === 'id') {
+        setIdDocumentKey(objectKey);
+        setIdFileName(file.name);
+        setIdUploaded(true);
+      } else {
+        setAvatarKey(objectKey);
+        setSelectedPhoto(preview);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Upload failed. Please try again.');
+    } finally {
+      setUploading(null);
+    }
+  };
 
   const validateStep1 = () => {
     setError('');
@@ -118,30 +153,41 @@ export const FemaleOnboardingScreen: React.FC = () => {
     setStep(2);
   };
 
-  const handleCreateAccount = () => {
+  const handleCreateAccount = async () => {
     setError('');
+    if (!idDocumentKey) return setError('Please upload your 18+ Government ID photo.');
+    if (!selfieKey) return setError('Please upload a live selfie for verification.');
     if (!termsAccepted) {
       setError('Please agree to the Terms & Conditions and Privacy Policy.');
       return;
     }
-    const res = registerUser({
-      role: 'female',
-      fullName,
-      email,
-      handle,
-      dateOfBirth: dob,
-      avatar: selectedPhoto,
-      idUploaded,
-      idDocumentType: idType,
-      idDocumentUrl: idFileUrl,
-      selfieUploaded: selfieCaptured,
-      selfieUrl: selfieCaptured ? selectedPhoto : undefined,
-    });
-    if (!res.ok) {
-      setError(res.error ?? 'Could not create account.');
-      return;
+    setSubmitting(true);
+    try {
+      const res = await registerUser({
+        role: 'female',
+        fullName,
+        email,
+        password,
+        handle,
+        dateOfBirth: dob,
+        city,
+        bio,
+        avatar: selectedPhoto || selfiePreview,
+        avatarKey: avatarKey || undefined,
+        idUploaded: true,
+        idDocumentType: idType,
+        idDocumentKey,
+        selfieUploaded: true,
+        selfieKey,
+      });
+      if (!res.ok) {
+        setError(res.error ?? 'Could not create account.');
+        return;
+      }
+      setStep(5);
+    } finally {
+      setSubmitting(false);
     }
-    setStep(5);
   };
 
   // Intro Carousel (Step 0)
@@ -365,17 +411,36 @@ export const FemaleOnboardingScreen: React.FC = () => {
           </p>
 
           {/* Circular Dashed Selfie Ring */}
+          <input
+            ref={selfieInputRef}
+            type="file"
+            accept="image/*"
+            capture="user"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void handleUpload(f, 'selfie');
+              e.target.value = '';
+            }}
+            className="hidden"
+          />
           <div className="relative w-44 h-44 rounded-full border-2 border-dashed border-[#FF4D97] p-2 shadow-[0_0_24px_rgba(255,20,105,0.45)] flex items-center justify-center">
-            <SafeImage
-              src={selectedPhoto}
-              alt="Selfie preview"
-              className={`w-full h-full rounded-full object-cover object-top transition-opacity ${
-                selfieCaptured ? 'opacity-100' : 'opacity-65'
-              }`}
-            />
+            {selfiePreview ? (
+              <SafeImage
+                src={selfiePreview}
+                alt="Selfie preview"
+                className="w-full h-full rounded-full object-cover object-top"
+              />
+            ) : (
+              <div className="w-full h-full rounded-full bg-[#1A050E] flex flex-col items-center justify-center text-[#D9C9D0]">
+                <ScanFace size={36} className="text-[#FF8DC0]" />
+                <span className="text-[11px] mt-1">
+                  {uploading === 'selfie' ? 'Uploading selfie...' : 'Tap camera'}
+                </span>
+              </div>
+            )}
             <button
               type="button"
-              onClick={() => setSelfieCaptured(true)}
+              onClick={() => selfieInputRef.current?.click()}
               aria-label="Capture selfie"
               className="absolute bottom-1 right-1 w-11 h-11 rounded-full mingle-btn-pink flex items-center justify-center text-white cursor-pointer"
             >
@@ -419,24 +484,18 @@ export const FemaleOnboardingScreen: React.FC = () => {
             <input
               ref={idInputRef}
               type="file"
-              accept="image/*,.pdf"
+              accept="image/*"
               onChange={(e) => {
                 const f = e.target.files?.[0];
-                if (f) {
-                  setIdUploaded(true);
-                  setIdFileName(f.name);
-                  const reader = new FileReader();
-                  reader.onload = () => {
-                    if (typeof reader.result === 'string') setIdFileUrl(reader.result);
-                  };
-                  reader.readAsDataURL(f);
-                }
+                if (f) void handleUpload(f, 'id');
+                e.target.value = '';
               }}
               className="hidden"
             />
             <button
               type="button"
               onClick={() => idInputRef.current?.click()}
+              disabled={uploading === 'id'}
               className={`w-full py-2 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer ${
                 idUploaded
                   ? 'bg-[#0F331C] border-[#22C55E] text-[#86EFAC]'
@@ -445,14 +504,18 @@ export const FemaleOnboardingScreen: React.FC = () => {
             >
               <FileCheck size={15} className="shrink-0" />
               <span className="truncate">
-                {idUploaded
-                  ? idFileName
-                    ? `Attached: ${idFileName} ✓`
-                    : 'ID Document Attached ✓'
-                  : 'Upload Government ID Photo'}
+                {uploading === 'id'
+                  ? 'Uploading ID document...'
+                  : idUploaded
+                    ? idFileName
+                      ? `Attached: ${idFileName} ✓`
+                      : 'ID Document Attached ✓'
+                    : 'Upload Government ID Photo'}
               </span>
             </button>
           </div>
+
+          {error && <p className="text-xs text-[#FF8A8E] mt-2 text-center">{error}</p>}
 
           <div className="w-full mt-auto pt-4 space-y-2">
             {!selfieCaptured ? (
@@ -460,17 +523,22 @@ export const FemaleOnboardingScreen: React.FC = () => {
                 variant="pink"
                 size="lg"
                 fullWidth
-                onClick={() => setSelfieCaptured(true)}
+                disabled={uploading !== null}
+                onClick={() => selfieInputRef.current?.click()}
               >
-                Take Selfie <Camera size={18} />
+                {uploading === 'selfie' ? 'Uploading Selfie...' : 'Take / Upload Selfie'} <Camera size={18} />
               </GlowButton>
             ) : (
               <GlowButton
                 variant="pink"
                 size="lg"
                 fullWidth
+                disabled={!idUploaded || uploading !== null}
                 onClick={() => {
-                  setIdUploaded(true);
+                  if (!idUploaded) {
+                    setError('Please upload your Government ID photo first.');
+                    return;
+                  }
                   setStep(3);
                 }}
               >
@@ -484,36 +552,21 @@ export const FemaleOnboardingScreen: React.FC = () => {
       {/* STEP 3: Profile Picture */}
       {step === 3 && (
         <div className="flex-1 flex flex-col items-center mt-2">
-          <h2 className="text-xl font-bold text-white">Profile Picture</h2>
+          <h2 className="text-xl font-bold text-white">Profile Picture &amp; Bio</h2>
           <p className="text-xs text-center text-[#D9C9D0] mt-1 mb-4">
-            Upload a tasteful portrait photo that will be visible to other users.
+            Upload a tasteful portrait photo and short intro visible to members.
           </p>
 
-          <div className="relative w-44 h-48 rounded-3xl overflow-hidden border-2 border-[#FF3D8B] shadow-[0_0_24px_rgba(255,20,105,0.45)]">
-            <SafeImage
-              src={selectedPhoto}
-              alt="Selected profile"
-              className="w-full h-full object-cover object-top"
-            />
-          </div>
-
-          {/* Tasteful Portrait Picker Row */}
-          <div className="flex items-center justify-center gap-2 mt-4">
-            {GALLERY_PRESETS.map((url, idx) => (
-              <button
-                key={url}
-                type="button"
-                onClick={() => setSelectedPhoto(url)}
-                aria-label={`Choose preset photo ${idx + 1}`}
-                className={`w-12 h-12 rounded-xl overflow-hidden border-2 cursor-pointer transition-transform ${
-                  selectedPhoto === url
-                    ? 'border-[#FFC928] scale-105 shadow-[0_0_10px_rgba(255,201,40,0.6)]'
-                    : 'border-[#8A1A4C]/70 opacity-75'
-                }`}
-              >
-                <SafeImage src={url} alt={`Preset ${idx + 1}`} className="w-full h-full object-cover object-top" />
-              </button>
-            ))}
+          <div className="relative w-40 h-44 rounded-3xl overflow-hidden border-2 border-[#FF3D8B] shadow-[0_0_24px_rgba(255,20,105,0.45)] bg-[#1A050E] flex items-center justify-center">
+            {selectedPhoto || selfiePreview ? (
+              <SafeImage
+                src={selectedPhoto || selfiePreview}
+                alt="Selected profile"
+                className="w-full h-full object-cover object-top"
+              />
+            ) : (
+              <ImageIcon size={36} className="text-[#FF8DC0]" />
+            )}
           </div>
 
           <input
@@ -522,9 +575,7 @@ export const FemaleOnboardingScreen: React.FC = () => {
             accept="image/*"
             onChange={(e) => {
               const file = e.target.files?.[0];
-              if (file) {
-                setSelectedPhoto(URL.createObjectURL(file));
-              }
+              if (file) void handleUpload(file, 'avatar');
               e.target.value = '';
             }}
             className="hidden"
@@ -534,19 +585,26 @@ export const FemaleOnboardingScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => photoInputRef.current?.click()}
+              disabled={uploading === 'avatar'}
               className="w-full py-2.5 rounded-full bg-[#1A050E] border-[1.5px] border-[#FF2D7A]/70 text-white text-sm font-medium flex items-center justify-center gap-2 cursor-pointer"
             >
               <ImageIcon size={17} className="text-[#FF8DC0]" />
-              Choose from Gallery
+              {uploading === 'avatar' ? 'Uploading photo...' : avatarKey ? 'Change Profile Photo ✓' : 'Upload Profile Photo'}
             </button>
-            <button
-              type="button"
-              onClick={() => photoInputRef.current?.click()}
-              className="w-full py-2.5 rounded-full bg-[#1A050E] border-[1.5px] border-[#FF2D7A]/70 text-white text-sm font-medium flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <Camera size={17} className="text-[#FF8DC0]" />
-              Take a Photo
-            </button>
+            <input
+              type="text"
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+              placeholder="City (e.g. Mumbai)"
+              className="w-full rounded-xl bg-[#1A050E] border border-[#8A1A4C]/70 px-3.5 py-2.5 text-xs text-white placeholder-[#D9C9D0]/60 focus:outline-none focus:border-[#FF3D8B]"
+            />
+            <textarea
+              rows={2}
+              value={bio}
+              onChange={(e) => setBio(e.target.value)}
+              placeholder="Short bio about you..."
+              className="w-full rounded-xl bg-[#1A050E] border border-[#8A1A4C]/70 px-3.5 py-2 text-xs text-white placeholder-[#D9C9D0]/60 focus:outline-none focus:border-[#FF3D8B]"
+            />
           </div>
 
           <div className="w-full mt-auto pt-4">
@@ -669,8 +727,8 @@ export const FemaleOnboardingScreen: React.FC = () => {
           )}
 
           <div className="mt-auto pt-5">
-            <GlowButton variant="pink" size="lg" fullWidth onClick={handleCreateAccount}>
-              Create Account <Check size={18} />
+            <GlowButton variant="pink" size="lg" fullWidth onClick={handleCreateAccount} disabled={submitting || uploading !== null}>
+              {submitting ? 'Creating Account...' : 'Create Account'} <Check size={18} />
             </GlowButton>
           </div>
         </div>

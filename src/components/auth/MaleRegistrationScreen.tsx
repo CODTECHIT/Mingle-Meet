@@ -15,7 +15,7 @@ import {
   User,
 } from 'lucide-react';
 import { calcAge, useApp } from '../../context/AppContext';
-import { MINGLE_ASSETS } from '../../theme/theme';
+import { uploadMediaFile } from '../../services/mediaUpload';
 import { GlowButton, StepIndicator } from '../shared/CommonUI';
 
 export const MaleRegistrationScreen: React.FC = () => {
@@ -27,13 +27,45 @@ export const MaleRegistrationScreen: React.FC = () => {
   const [showPw, setShowPw] = useState(false);
   const [dob, setDob] = useState('1998-06-14');
   const [handle, setHandle] = useState('');
-  const [idUploaded, setIdUploaded] = useState(false);
+  const [city, setCity] = useState('');
+  const [avatarKey, setAvatarKey] = useState('');
+  const [avatarPreview, setAvatarPreview] = useState('');
+  const [idDocumentKey, setIdDocumentKey] = useState('');
   const [idFileName, setIdFileName] = useState('');
+  const [selfieKey, setSelfieKey] = useState('');
+  const [selfieName, setSelfieName] = useState('');
+  const [uploading, setUploading] = useState<'avatar' | 'id' | 'selfie' | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(true);
   const [error, setError] = useState('');
   const idInputRef = useRef<HTMLInputElement | null>(null);
+  const selfieInputRef = useRef<HTMLInputElement | null>(null);
+  const avatarInputRef = useRef<HTMLInputElement | null>(null);
 
   const handleOk = handle.trim().length >= 3 && isHandleAvailable(handle);
+
+  const handleUpload = async (file: File, kind: 'avatar' | 'id' | 'selfie') => {
+    setError('');
+    setUploading(kind);
+    try {
+      const purpose = kind === 'avatar' ? 'avatar' : kind === 'id' ? 'kyc_id' : 'kyc_selfie';
+      const { objectKey } = await uploadMediaFile({ file, purpose, onboarding: true });
+      if (kind === 'avatar') {
+        setAvatarKey(objectKey);
+        setAvatarPreview(URL.createObjectURL(file));
+      } else if (kind === 'id') {
+        setIdDocumentKey(objectKey);
+        setIdFileName(file.name);
+      } else {
+        setSelfieKey(objectKey);
+        setSelfieName(file.name);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Upload failed. Please try again.');
+    } finally {
+      setUploading(null);
+    }
+  };
 
   const nextStep = () => {
     setError('');
@@ -48,22 +80,33 @@ export const MaleRegistrationScreen: React.FC = () => {
     setStep(2);
   };
 
-  const submit = () => {
+  const submit = async () => {
     setError('');
-    if (!idUploaded) return setError('Please attach your 18+ ID verification document.');
+    if (!idDocumentKey) return setError('Please upload your 18+ ID verification document.');
+    if (!selfieKey) return setError('Please upload a live selfie for verification.');
     if (!termsAccepted) return setError('Please accept the Terms & Privacy Policy.');
-    const res = registerUser({
-      role: 'male',
-      fullName,
-      email,
-      handle,
-      dateOfBirth: dob,
-      avatar: MINGLE_ASSETS.portraits.rahul,
-      idUploaded: true,
-      selfieUploaded: true,
-    });
-    if (!res.ok) return setError(res.error ?? 'Registration failed.');
-    setStep(3);
+    setSubmitting(true);
+    try {
+      const res = await registerUser({
+        role: 'male',
+        fullName,
+        email,
+        password,
+        handle,
+        dateOfBirth: dob,
+        city,
+        avatar: avatarPreview,
+        avatarKey: avatarKey || undefined,
+        idUploaded: true,
+        idDocumentKey,
+        selfieUploaded: true,
+        selfieKey,
+      });
+      if (!res.ok) return setError(res.error ?? 'Registration failed.');
+      setStep(3);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -190,37 +233,101 @@ export const MaleRegistrationScreen: React.FC = () => {
 
           <div className="mingle-panel-gold rounded-2xl p-4 space-y-3">
             <p className="text-xs text-[#F3E5EC]">
-              Verify your age (18+) with a government ID. Your document is used only for verification and never shown publicly.
+              Upload your profile photo, government ID (18+), and live selfie. Your verification documents are never shown publicly.
             </p>
+            <input
+              type="text"
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+              placeholder="City (e.g. Hyderabad)"
+              className="w-full rounded-xl bg-[#13030A] border border-[#8A1A4C]/70 px-3 py-2.5 text-xs text-white placeholder-[#D9C9D0]/60 focus:outline-none focus:border-[#FFC928]"
+            />
+            <input
+              ref={avatarInputRef}
+              type="file"
+              accept="image/*"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) void handleUpload(file, 'avatar');
+              }}
+              className="hidden"
+            />
+            <button
+              type="button"
+              onClick={() => avatarInputRef.current?.click()}
+              disabled={uploading === 'avatar'}
+              className={`w-full py-2.5 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer ${
+                avatarKey
+                  ? 'bg-[#0F331C] border-[#22C55E] text-[#86EFAC]'
+                  : 'bg-[#13030A] border-dashed border-[#FF4D97] text-[#FF8DC0]'
+              }`}
+            >
+              <FileCheck size={16} className="shrink-0" />
+              <span className="truncate">
+                {uploading === 'avatar'
+                  ? 'Uploading photo...'
+                  : avatarKey
+                    ? 'Profile Photo Uploaded ✓'
+                    : 'Upload Profile Photo (Optional)'}
+              </span>
+            </button>
             <input
               ref={idInputRef}
               type="file"
-              accept="image/*,.pdf"
+              accept="image/*"
               onChange={(e) => {
                 const file = e.target.files?.[0];
-                if (file) {
-                  setIdUploaded(true);
-                  setIdFileName(file.name);
-                }
+                if (file) void handleUpload(file, 'id');
               }}
               className="hidden"
             />
             <button
               type="button"
               onClick={() => idInputRef.current?.click()}
+              disabled={uploading === 'id'}
               className={`w-full py-3 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer ${
-                idUploaded
+                idDocumentKey
                   ? 'bg-[#0F331C] border-[#22C55E] text-[#86EFAC]'
                   : 'bg-[#13030A] border-dashed border-[#FFC928] text-[#FFE36B]'
               }`}
             >
               <FileCheck size={16} className="shrink-0" />
               <span className="truncate">
-                {idUploaded
-                  ? idFileName
+                {uploading === 'id'
+                  ? 'Uploading ID document...'
+                  : idDocumentKey
                     ? `Uploaded: ${idFileName} ✓`
-                    : 'Government ID Uploaded ✓'
-                  : 'Upload 18+ ID Document'}
+                    : 'Upload 18+ ID Document'}
+              </span>
+            </button>
+            <input
+              ref={selfieInputRef}
+              type="file"
+              accept="image/*"
+              capture="user"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) void handleUpload(file, 'selfie');
+              }}
+              className="hidden"
+            />
+            <button
+              type="button"
+              onClick={() => selfieInputRef.current?.click()}
+              disabled={uploading === 'selfie'}
+              className={`w-full py-3 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer ${
+                selfieKey
+                  ? 'bg-[#0F331C] border-[#22C55E] text-[#86EFAC]'
+                  : 'bg-[#13030A] border-dashed border-[#FFC928] text-[#FFE36B]'
+              }`}
+            >
+              <FileCheck size={16} className="shrink-0" />
+              <span className="truncate">
+                {uploading === 'selfie'
+                  ? 'Uploading selfie...'
+                  : selfieKey
+                    ? `Selfie Uploaded: ${selfieName} ✓`
+                    : 'Upload Live Selfie'}
               </span>
             </button>
           </div>
@@ -255,8 +362,8 @@ export const MaleRegistrationScreen: React.FC = () => {
           )}
 
           <div className="mt-auto pt-5">
-            <GlowButton variant="gold" size="lg" fullWidth onClick={submit}>
-              Create Account <Check size={18} />
+            <GlowButton variant="gold" size="lg" fullWidth onClick={submit} disabled={submitting || uploading !== null}>
+              {submitting ? 'Creating Account...' : 'Create Account'} <Check size={18} />
             </GlowButton>
           </div>
         </div>

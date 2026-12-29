@@ -1,49 +1,71 @@
 import React, { useState } from 'react';
 import { ArrowLeft, CheckCircle2, Eye, EyeOff, KeyRound, Lock, Mail } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { apiRequest } from '../../services/apiClient';
 import { MINGLE_ASSETS } from '../../theme/theme';
 import { GlowButton } from '../shared/CommonUI';
 
 export const ForgotPasswordScreen: React.FC = () => {
-  const { state, navigate, resetUserPassword, showToast } = useApp();
+  const { navigate, showToast } = useApp();
   const [step, setStep] = useState<'email' | 'code' | 'reset' | 'done'>('email');
   const [email, setEmail] = useState('');
-  const [sentCode, setSentCode] = useState('');
   const [codeInput, setCodeInput] = useState('');
+  const [resetToken, setResetToken] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPw, setShowPw] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const sendCode = () => {
+  const sendCode = async () => {
     const cleanEmail = email.trim().toLowerCase();
     if (!cleanEmail || !cleanEmail.includes('@')) {
       setError('Enter a valid email address.');
       return;
     }
-    const exists = state.registeredUsers.some((u) => u.email.toLowerCase() === cleanEmail);
-    if (!exists) {
-      setError('No Male or Female account found with this email address.');
-      return;
-    }
-    const code = String(Math.floor(100000 + Math.random() * 900000));
-    setSentCode(code);
-    setCodeInput('');
     setError('');
-    setStep('code');
-    showToast(`Verification code sent to ${email.trim()}`, 'gold');
+    setLoading(true);
+    try {
+      await apiRequest('/auth/forgot-password', {
+        method: 'POST',
+        body: JSON.stringify({ email: cleanEmail, scope: 'user' }),
+      });
+      setCodeInput('');
+      setStep('code');
+      showToast(`Verification code sent to ${cleanEmail}`, 'gold');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to send verification code.');
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const verifyCode = () => {
-    if (codeInput.trim() !== sentCode) {
-      setError('Invalid verification code. Please check and try again.');
+  const verifyCode = async () => {
+    if (codeInput.trim().length !== 6) {
+      setError('Enter the 6-digit verification code.');
       return;
     }
     setError('');
-    setStep('reset');
+    setLoading(true);
+    try {
+      const res = await apiRequest<{ resetToken: string }>('/auth/verify-otp', {
+        method: 'POST',
+        body: JSON.stringify({
+          email: email.trim().toLowerCase(),
+          code: codeInput.trim(),
+          scope: 'user',
+        }),
+      });
+      setResetToken(res.resetToken);
+      setStep('reset');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Invalid verification code.');
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const updatePassword = () => {
+  const updatePassword = async () => {
     if (newPassword.length < 6) {
       setError('New password must be at least 6 characters.');
       return;
@@ -52,13 +74,24 @@ export const ForgotPasswordScreen: React.FC = () => {
       setError('Passwords do not match.');
       return;
     }
-    const res = resetUserPassword(email, newPassword);
-    if (!res.ok) {
-      setError(res.error ?? 'Unable to update password.');
-      return;
-    }
     setError('');
-    setStep('done');
+    setLoading(true);
+    try {
+      await apiRequest('/auth/reset-password', {
+        method: 'POST',
+        body: JSON.stringify({
+          email: email.trim().toLowerCase(),
+          resetToken,
+          newPassword,
+          scope: 'user',
+        }),
+      });
+      setStep('done');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to update password.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -95,8 +128,8 @@ export const ForgotPasswordScreen: React.FC = () => {
             />
           </label>
           {error && <p className="text-xs text-[#FF8A8E] mb-3">{error}</p>}
-          <GlowButton variant="pink" size="lg" fullWidth onClick={sendCode}>
-            Send Verification Code
+          <GlowButton variant="pink" size="lg" fullWidth disabled={loading} onClick={sendCode}>
+            {loading ? 'Sending...' : 'Send Verification Code'}
           </GlowButton>
         </div>
       )}
@@ -108,10 +141,6 @@ export const ForgotPasswordScreen: React.FC = () => {
             Enter the 6-digit verification code sent to{' '}
             <span className="text-white font-semibold">{email}</span>
           </p>
-          <div className="rounded-2xl bg-emerald-500/15 border border-emerald-400/45 px-3.5 py-2.5 text-[11px] text-emerald-200 text-center mb-4">
-            Code sent to <span className="font-bold">{email}</span> • Code:{' '}
-            <span className="font-extrabold text-[#FFE36B] tracking-widest">{sentCode}</span>
-          </div>
           <label className="flex items-center rounded-2xl bg-[#1A050E] border-[1.5px] border-[#8A1A4C] px-3.5 h-12 mb-4">
             <KeyRound size={17} className="text-[#FFC928] mr-3" />
             <input
@@ -128,11 +157,12 @@ export const ForgotPasswordScreen: React.FC = () => {
             />
           </label>
           {error && <p className="text-xs text-[#FF8A8E] mb-3">{error}</p>}
-          <GlowButton variant="pink" size="lg" fullWidth onClick={verifyCode}>
-            Verify Code
+          <GlowButton variant="pink" size="lg" fullWidth disabled={loading} onClick={verifyCode}>
+            {loading ? 'Verifying...' : 'Verify Code'}
           </GlowButton>
           <button
             type="button"
+            disabled={loading}
             onClick={sendCode}
             className="mt-3 text-center text-xs font-semibold text-[#D9C9D0] hover:text-[#FFE36B] cursor-pointer"
           >
@@ -185,8 +215,8 @@ export const ForgotPasswordScreen: React.FC = () => {
             </label>
           </div>
           {error && <p className="text-xs text-[#FF8A8E] mb-3">{error}</p>}
-          <GlowButton variant="gold" size="lg" fullWidth onClick={updatePassword}>
-            Update Password
+          <GlowButton variant="gold" size="lg" fullWidth disabled={loading} onClick={updatePassword}>
+            {loading ? 'Updating...' : 'Update Password'}
           </GlowButton>
         </div>
       )}

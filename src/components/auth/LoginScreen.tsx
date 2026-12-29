@@ -6,24 +6,24 @@ import { MINGLE_ASSETS } from '../../theme/theme';
 import { GlowButton, NeonHeartBackdrop, PinkWaveFooter, SafeImage } from '../shared/CommonUI';
 
 export const LoginScreen: React.FC = () => {
-  const { navigate, loginWithCredentials, loginAsDemo } = useApp();
+  const { navigate, loginWithCredentials } = useApp();
   const [role, setRole] = useState<UserRole>('female');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [googleChooserOpen, setGoogleChooserOpen] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setLoading(true);
-    window.setTimeout(() => {
-      const res = loginWithCredentials(email, password, role);
-      setLoading(false);
+    try {
+      const res = await loginWithCredentials(email, password, role);
       if (!res.ok) setError(res.error ?? 'Invalid credentials');
-    }, 350);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -136,17 +136,7 @@ export const LoginScreen: React.FC = () => {
           </button>
         </label>
 
-        <div className="flex items-center justify-between mt-2 mb-3">
-          <button
-            type="button"
-            onClick={() => {
-              setEmail(role === 'male' ? 'rahul@mingle.app' : 'priya@mingle.app');
-              setPassword('mingle123');
-            }}
-            className="text-[11px] text-[#FFE36B] underline underline-offset-2 cursor-pointer"
-          >
-            Fill Demo Credentials
-          </button>
+        <div className="flex items-center justify-end mt-2 mb-3">
           <button
             type="button"
             onClick={() => navigate('forgot_password')}
@@ -166,27 +156,8 @@ export const LoginScreen: React.FC = () => {
           {loading ? 'Signing in...' : 'Login'}
         </GlowButton>
 
-        {/* OR Divider */}
-        <div className="flex items-center gap-3 my-4">
-          <div className="h-px flex-1 bg-[#8A1A4C]/55" />
-          <span className="text-xs text-[#D9C9D0] font-medium">OR</span>
-          <div className="h-px flex-1 bg-[#8A1A4C]/55" />
-        </div>
-
-        {/* Continue with Google */}
-        <button
-          type="button"
-          onClick={() => setGoogleChooserOpen(true)}
-          className="w-full h-12 rounded-full bg-white text-[#1A050E] font-semibold text-sm flex items-center justify-center gap-2.5 shadow-[0_0_18px_rgba(255,45,122,0.45)] active:scale-[0.98] transition-transform cursor-pointer"
-        >
-          <span className="w-5 h-5 rounded-full bg-gradient-to-tr from-[#4285F4] via-[#EA4335] to-[#FBBC05] text-white font-extrabold text-xs flex items-center justify-center">
-            G
-          </span>
-          Continue with Google
-        </button>
-
         {/* Sign Up Link */}
-        <p className="text-center text-xs text-[#E8D7DF] mt-4">
+        <p className="text-center text-xs text-[#E8D7DF] mt-5">
           Don&apos;t have an account?{' '}
           <button
             type="button"
@@ -215,61 +186,6 @@ export const LoginScreen: React.FC = () => {
       </form>
 
       <PinkWaveFooter className="-mt-6 shrink-0" />
-
-      {/* Google Account Chooser Modal */}
-      {googleChooserOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1B0410]/65 backdrop-blur-md p-4">
-          <div className="w-full max-w-[360px] mingle-panel-pink rounded-3xl p-5">
-            <h3 className="text-base font-bold text-white mb-1">Choose Google Account</h3>
-            <p className="text-xs text-[#D9C9D0] mb-4">Sign in instantly to Mingle</p>
-            <div className="space-y-2.5">
-              <button
-                type="button"
-                onClick={() => {
-                  setGoogleChooserOpen(false);
-                  loginAsDemo('male');
-                }}
-                className="w-full flex items-center gap-3 p-2.5 rounded-2xl bg-[#16040D] border border-[#FFC928]/60 hover:bg-white/5 text-left cursor-pointer"
-              >
-                <SafeImage
-                  src={MINGLE_ASSETS.portraits.rahul}
-                  alt="Rahul Verma"
-                  className="w-10 h-10 rounded-full object-cover"
-                />
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-white">Rahul Verma (Male)</p>
-                  <p className="text-xs text-[#D9C9D0]">rahul@mingle.app</p>
-                </div>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setGoogleChooserOpen(false);
-                  loginAsDemo('female');
-                }}
-                className="w-full flex items-center gap-3 p-2.5 rounded-2xl bg-[#16040D] border border-[#FF2D7A]/60 hover:bg-white/5 text-left cursor-pointer"
-              >
-                <SafeImage
-                  src={MINGLE_ASSETS.portraits.priya}
-                  alt="Priya Sharma"
-                  className="w-10 h-10 rounded-full object-cover"
-                />
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-white">Priya Sharma (Female)</p>
-                  <p className="text-xs text-[#D9C9D0]">priya@mingle.app</p>
-                </div>
-              </button>
-            </div>
-            <button
-              type="button"
-              onClick={() => setGoogleChooserOpen(false)}
-              className="w-full mt-4 py-2 text-xs text-[#D9C9D0] hover:text-white cursor-pointer"
-            >
-              Cancel
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

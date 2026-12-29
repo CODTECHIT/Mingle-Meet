@@ -40,6 +40,7 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { AppProvider, useApp } from '../context/AppContext';
+import { apiRequest, setAccessToken } from '../services/apiClient';
 import { MINGLE_ASSETS } from '../theme/theme';
 import {
   AnnouncementsPage,
@@ -84,25 +85,8 @@ import {
 } from './ui';
 
 /* -------------------------------------------------------------------------- */
-/*  Access gate                                                               */
-/*  NOTE: this is a front-end gate for the demo build. Real protection needs  */
-/*  a server-side auth provider once the app has a backend.                   */
+/*  Server-backed Admin & Staff Authentication                                */
 /* -------------------------------------------------------------------------- */
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const ENV = ((import.meta as any).env ?? {}) as Record<string, string | undefined>;
-const ADMIN_EMAIL = ENV.VITE_ADMIN_EMAIL ?? 'admin@mingle.app';
-const ADMIN_PASSWORD = ENV.VITE_ADMIN_PASSWORD ?? 'Mingle@2026';
-const ADMIN_PASS_KEY = 'mingle_admin_password_override';
-const SESSION_KEY = 'mingle_admin_session';
-
-function getAdminPassword(): string {
-  try {
-    return localStorage.getItem(ADMIN_PASS_KEY) || ADMIN_PASSWORD;
-  } catch {
-    return ADMIN_PASSWORD;
-  }
-}
 
 interface AdminSession {
   role: 'superadmin' | 'staff';
@@ -111,24 +95,12 @@ interface AdminSession {
   allowedSections: 'all' | SectionId[];
 }
 
-function readSession(): AdminSession | null {
-  try {
-    const raw = sessionStorage.getItem(SESSION_KEY);
-    if (!raw) return null;
-    if (raw === '1') {
-      return { role: 'superadmin', name: 'Super Admin', department: 'Platform Owner', allowedSections: 'all' };
-    }
-    return JSON.parse(raw) as AdminSession;
-  } catch {
-    return null;
-  }
-}
-
 const LoginScreen: React.FC<{ onLogin: (s: AdminSession) => void }> = ({ onLogin }) => {
-  const { state, adminUpsertSubAdmin } = useApp();
+  const { hydrateAdminBootstrap } = useApp();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [show, setShow] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
@@ -136,58 +108,50 @@ const LoginScreen: React.FC<{ onLogin: (s: AdminSession) => void }> = ({ onLogin
   const [forgotOpen, setForgotOpen] = useState(false);
   const [fpStep, setFpStep] = useState<'email' | 'code' | 'reset'>('email');
   const [fpEmail, setFpEmail] = useState('');
-  const [fpCodeSent, setFpCodeSent] = useState('');
   const [fpCodeInput, setFpCodeInput] = useState('');
   const [fpNewPass, setFpNewPass] = useState('');
   const [fpConfirmPass, setFpConfirmPass] = useState('');
   const [fpShowPass, setFpShowPass] = useState(false);
   const [fpError, setFpError] = useState('');
+  const [fpLoading, setFpLoading] = useState(false);
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const cleanEmail = email.trim().toLowerCase();
-    if (cleanEmail === ADMIN_EMAIL.toLowerCase() && password === getAdminPassword()) {
-      const s: AdminSession = {
-        role: 'superadmin',
-        name: 'Super Admin',
-        department: 'Platform Owner',
-        allowedSections: 'all',
-      };
-      sessionStorage.setItem(SESSION_KEY, JSON.stringify(s));
-      onLogin(s);
-      return;
-    }
-
-    const staff = (state.subAdmins ?? []).find(
-      (u) => u.email.trim().toLowerCase() === cleanEmail && (u.password ?? '') === password,
-    );
-    if (staff) {
-      if (staff.status === 'suspended' || staff.active === false) {
-        setError('This staff account is suspended. Contact Super Admin.');
-        return;
-      }
-      const allowed = (staff.allowedSections && staff.allowedSections.length > 0
-        ? staff.allowedSections
-        : ['dashboard']) as SectionId[];
-      const s: AdminSession = {
-        role: 'staff',
-        name: staff.name,
-        department: staff.role,
+    setError('');
+    setSubmitting(true);
+    try {
+      const res = await apiRequest<{
+        accessToken: string;
+        staff: { isSuperAdmin?: boolean; name: string; role: string; allowedSections?: string[] };
+      }>('/auth/admin/login', {
+        method: 'POST',
+        body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
+      });
+      setAccessToken(res.accessToken);
+      await hydrateAdminBootstrap();
+      const isSuper = Boolean(res.staff.isSuperAdmin);
+      const allowed = isSuper
+        ? ('all' as const)
+        : ((res.staff.allowedSections && res.staff.allowedSections.length > 0
+            ? res.staff.allowedSections
+            : ['dashboard']) as SectionId[]);
+      onLogin({
+        role: isSuper ? 'superadmin' : 'staff',
+        name: res.staff.name,
+        department: res.staff.role,
         allowedSections: allowed,
-      };
-      sessionStorage.setItem(SESSION_KEY, JSON.stringify(s));
-      onLogin(s);
-      return;
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Incorrect email or password.');
+    } finally {
+      setSubmitting(false);
     }
-
-    setError('Incorrect email or password.');
   };
 
   const openForgot = () => {
     setForgotOpen(true);
     setFpStep('email');
     setFpEmail(email.trim());
-    setFpCodeSent('');
     setFpCodeInput('');
     setFpNewPass('');
     setFpConfirmPass('');
@@ -196,33 +160,42 @@ const LoginScreen: React.FC<{ onLogin: (s: AdminSession) => void }> = ({ onLogin
     setNotice('');
   };
 
-  const sendResetCode = (e?: React.FormEvent) => {
+  const sendResetCode = async (e?: React.FormEvent) => {
     e?.preventDefault();
-    const cleanEmail = fpEmail.trim().toLowerCase();
-    const isSuper = cleanEmail === ADMIN_EMAIL.toLowerCase();
-    const staff = (state.subAdmins ?? []).find((u) => u.email.trim().toLowerCase() === cleanEmail);
-    if (!isSuper && !staff) {
-      setFpError('No Admin or Staff account found with this email address.');
-      return;
-    }
-    const code = String(Math.floor(100000 + Math.random() * 900000));
-    setFpCodeSent(code);
-    setFpCodeInput('');
     setFpError('');
-    setFpStep('code');
+    setFpLoading(true);
+    try {
+      await apiRequest('/auth/forgot-password', {
+        method: 'POST',
+        body: JSON.stringify({ email: fpEmail.trim().toLowerCase(), scope: 'admin' }),
+      });
+      setFpCodeInput('');
+      setFpStep('code');
+    } catch (err) {
+      setFpError(err instanceof Error ? err.message : 'Failed to send verification code.');
+    } finally {
+      setFpLoading(false);
+    }
   };
 
-  const verifyResetCode = (e: React.FormEvent) => {
+  const verifyResetCode = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (fpCodeInput.trim() !== fpCodeSent) {
-      setFpError('Invalid verification code. Please check and try again.');
-      return;
-    }
     setFpError('');
-    setFpStep('reset');
+    setFpLoading(true);
+    try {
+      await apiRequest('/auth/verify-otp', {
+        method: 'POST',
+        body: JSON.stringify({ email: fpEmail.trim().toLowerCase(), otp: fpCodeInput.trim(), scope: 'admin' }),
+      });
+      setFpStep('reset');
+    } catch (err) {
+      setFpError(err instanceof Error ? err.message : 'Invalid verification code.');
+    } finally {
+      setFpLoading(false);
+    }
   };
 
-  const saveNewPassword = (e: React.FormEvent) => {
+  const saveNewPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (fpNewPass.length < 6) {
       setFpError('Password must be at least 6 characters.');
@@ -232,19 +205,27 @@ const LoginScreen: React.FC<{ onLogin: (s: AdminSession) => void }> = ({ onLogin
       setFpError('Passwords do not match.');
       return;
     }
-    const cleanEmail = fpEmail.trim().toLowerCase();
-    if (cleanEmail === ADMIN_EMAIL.toLowerCase()) {
-      localStorage.setItem(ADMIN_PASS_KEY, fpNewPass);
-    } else {
-      const staff = (state.subAdmins ?? []).find((u) => u.email.trim().toLowerCase() === cleanEmail);
-      if (staff) {
-        adminUpsertSubAdmin({ ...staff, password: fpNewPass });
-      }
+    setFpError('');
+    setFpLoading(true);
+    try {
+      await apiRequest('/auth/reset-password', {
+        method: 'POST',
+        body: JSON.stringify({
+          email: fpEmail.trim().toLowerCase(),
+          otp: fpCodeInput.trim(),
+          newPassword: fpNewPass,
+          scope: 'admin',
+        }),
+      });
+      setEmail(fpEmail.trim());
+      setPassword('');
+      setForgotOpen(false);
+      setNotice('Password updated successfully! Sign in with your new password.');
+    } catch (err) {
+      setFpError(err instanceof Error ? err.message : 'Failed to update password.');
+    } finally {
+      setFpLoading(false);
     }
-    setEmail(fpEmail.trim());
-    setPassword('');
-    setForgotOpen(false);
-    setNotice('Password updated successfully! Sign in with your new password.');
   };
 
   const field =
@@ -340,9 +321,10 @@ const LoginScreen: React.FC<{ onLogin: (s: AdminSession) => void }> = ({ onLogin
 
             <button
               type="submit"
-              className="w-full inline-flex items-center justify-center gap-2 py-3 rounded-full text-sm font-bold text-white mingle-btn-pink cursor-pointer active:scale-[0.99] transition-transform"
+              disabled={submitting}
+              className="w-full inline-flex items-center justify-center gap-2 py-3 rounded-full text-sm font-bold text-white mingle-btn-pink cursor-pointer active:scale-[0.99] transition-transform disabled:opacity-60"
             >
-              <Lock size={15} /> Sign In to Admin Console
+              <Lock size={15} /> {submitting ? 'Signing In...' : 'Sign In to Admin Console'}
             </button>
 
             <button
@@ -404,8 +386,7 @@ const LoginScreen: React.FC<{ onLogin: (s: AdminSession) => void }> = ({ onLogin
             {fpStep === 'code' && (
               <form onSubmit={verifyResetCode} className="space-y-3.5">
                 <div className="rounded-xl bg-emerald-500/15 border border-emerald-400/45 px-3 py-2 text-[11px] text-emerald-200 text-center">
-                  Verification code sent to <span className="font-bold">{fpEmail}</span> • Code:{' '}
-                  <span className="font-extrabold text-[#FFE36B] tracking-widest">{fpCodeSent}</span>
+                  Verification code sent to <span className="font-bold">{fpEmail}</span>. Please check your inbox.
                 </div>
 
                 <div>
@@ -1175,8 +1156,8 @@ const Dashboard: React.FC<{ go: (s: SectionId) => void }> = ({ go }) => {
 /* -------------------------------------------------------------------------- */
 
 const SettingsPage: React.FC = () => {
-  const { resetDemoData, showToast } = useApp();
-  const [confirm, setConfirm] = useState(false);
+  const { hydrateAdminBootstrap, showToast } = useApp();
+  const [refreshing, setRefreshing] = useState(false);
   return (
     <div className="max-w-2xl space-y-4">
       <div>
@@ -1185,44 +1166,28 @@ const SettingsPage: React.FC = () => {
       </div>
       <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-5 flex items-center justify-between gap-4">
         <div>
-          <div className="font-bold text-white">Reload latest data</div>
+          <div className="font-bold text-white">Sync latest live data</div>
           <div className="text-sm text-[#D9C9D0] mt-1">
-            Pull in changes made in the Mingle app from another tab.
+            Refresh all users, approvals, bookings, payouts, and metrics from the server.
           </div>
         </div>
         <button
           type="button"
-          onClick={() => window.location.reload()}
+          disabled={refreshing}
+          onClick={async () => {
+            setRefreshing(true);
+            try {
+              await hydrateAdminBootstrap();
+              showToast('Workspace synced with live server.', 'green');
+            } finally {
+              setRefreshing(false);
+            }
+          }}
           className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-white/10 hover:bg-white/15 cursor-pointer whitespace-nowrap"
         >
-          <RefreshCw size={16} /> Reload
+          <RefreshCw size={16} /> {refreshing ? 'Syncing...' : 'Sync Now'}
         </button>
       </div>
-      <div className="mingle-panel-gold light-streak-top light-streak-bottom rounded-2xl p-5 flex items-center justify-between gap-4">
-        <div>
-          <div className="font-bold text-white">Clear &amp; Reset Workspace</div>
-          <div className="text-sm text-[#D9C9D0] mt-1">
-            Clears all operational logs, transactions, bookings, tickets, and withdrawals.
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={() => setConfirm(true)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold text-white mingle-btn-pink cursor-pointer whitespace-nowrap"
-        >
-          <RotateCcw size={16} /> Clear Data
-        </button>
-      </div>
-      {confirm ? (
-        <ConfirmDialog
-          message="This will clear all operational logs and reset the workspace to a clean state."
-          onConfirm={() => {
-            resetDemoData();
-            showToast('Workspace cleared to clean state.', 'gold');
-          }}
-          onClose={() => setConfirm(false)}
-        />
-      ) : null}
     </div>
   );
 };
@@ -1739,10 +1704,14 @@ const useSections = (): Partial<Record<SectionId, SectionConfig>> => {
 /* -------------------------------------------------------------------------- */
 
 const Console: React.FC<{ session: AdminSession; onLogout: () => void }> = ({ session, onLogout }) => {
-  const { state, toast } = useApp();
+  const { state, toast, hydrateAdminBootstrap } = useApp();
   const [section, setSection] = useState<SectionId>(readHash);
   const [menuOpen, setMenuOpen] = useState(false);
   const sections = useSections();
+
+  useEffect(() => {
+    void hydrateAdminBootstrap().catch(() => {});
+  }, []);
 
   const canAccess = (id: SectionId) =>
     session.allowedSections === 'all' || session.allowedSections.includes(id);
@@ -2016,8 +1985,8 @@ const Console: React.FC<{ session: AdminSession; onLogout: () => void }> = ({ se
 };
 
 const AdminGate: React.FC = () => {
-  const [session, setSession] = useState<AdminSession | null>(() => readSession());
-  const [showSplash, setShowSplash] = useState(() => !readSession());
+  const [session, setSession] = useState<AdminSession | null>(null);
+  const [showSplash, setShowSplash] = useState(true);
 
   useEffect(() => {
     document.title = 'Mingle Admin';
@@ -2076,7 +2045,8 @@ const AdminGate: React.FC = () => {
     <Console
       session={session}
       onLogout={() => {
-        sessionStorage.removeItem(SESSION_KEY);
+        void apiRequest('/auth/logout', { method: 'POST' }).catch(() => {});
+        setAccessToken(null);
         setSession(null);
       }}
     />

@@ -15,6 +15,28 @@ async function resolveKey(key: string | null | undefined): Promise<string> {
   return createPresignedViewUrl({ key, expiresInSeconds: 3600 });
 }
 
+appRouter.get('/public/config', async (_req, res) => {
+  const [plans, coinPacks, gifts, banners, settings] = await Promise.all([
+    prisma.plan.findMany({ where: { active: true }, orderBy: { priceInr: 'asc' } }),
+    prisma.coinPack.findMany({ where: { active: true }, orderBy: { priceInr: 'asc' } }),
+    prisma.gift.findMany({ where: { active: true }, orderBy: { coins: 'asc' } }),
+    prisma.banner.findMany({ where: { active: true }, orderBy: { sortOrder: 'asc' } }),
+    prisma.platformSetting.findMany(),
+  ]);
+  const settingsMap = Object.fromEntries(settings.map((s) => [s.key, s.value]));
+  res.json({
+    plans,
+    coinPacks,
+    gifts,
+    banners: await Promise.all(banners.map(async (b) => ({ ...b, imageUrl: await resolveKey(b.imageKey) }))),
+    commissionRates: settingsMap.commissionRates,
+    servicePricing: settingsMap.servicePricing,
+    freeCoinsConfig: settingsMap.freeCoinsConfig,
+    randomConnectConfig: settingsMap.randomConnectConfig,
+    legalDocs: settingsMap.legalDocs,
+  });
+});
+
 appRouter.get('/bootstrap', requireAuth('user'), async (req: AuthedRequest, res) => {
   const uid = req.auth!.sub;
   const user = await prisma.user.findUnique({ where: { id: uid } });

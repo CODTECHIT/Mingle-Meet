@@ -15,6 +15,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { uploadMediaFile } from '../../services/mediaUpload';
 import { formatInr } from '../../utils/earningsMath';
 import { GlowButton, SafeImage, VerifiedTick } from '../shared/CommonUI';
 
@@ -71,11 +72,26 @@ export const EditProfileScreen: React.FC = () => {
   const [handle, setHandle] = useState(user.handle);
   const [city, setCity] = useState(user.city);
   const [bio, setBio] = useState(user.bio);
+  const [avatar, setAvatar] = useState(user.avatar);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [shareLocationOptIn, setShareLocationOptIn] = useState(user.shareLocationOptIn);
+
+  const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploadingAvatar(true);
+    try {
+      const res = await uploadMediaFile({ file, purpose: 'avatar', type: 'photo' });
+      setAvatar(res.url || res.objectKey);
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    updateUserProfile({ fullName, handle, city, bio, shareLocationOptIn });
+    updateUserProfile({ fullName, handle, city, bio, avatar, shareLocationOptIn });
     goBack();
   };
 
@@ -83,11 +99,20 @@ export const EditProfileScreen: React.FC = () => {
     <form onSubmit={handleSave} className="px-4 pt-3 pb-6 space-y-3.5">
       <div className="flex flex-col items-center">
         <SafeImage
-          src={user.avatar}
+          src={avatar}
           alt={user.fullName}
           className="w-24 h-24 rounded-full object-cover object-top border-2 border-[#FFC928] shadow-[0_0_20px_rgba(255,201,40,0.4)]"
         />
-        <p className="text-xs text-[#D9C9D0] mt-2">{user.email}</p>
+        <label className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#380923] border border-[#FF4D97]/50 text-[11px] font-semibold text-[#FFE36B] cursor-pointer">
+          {uploadingAvatar ? 'Uploading...' : 'Change Photo'}
+          <input
+            type="file"
+            accept="image/*"
+            onChange={handleAvatarChange}
+            className="hidden"
+          />
+        </label>
+        <p className="text-xs text-[#D9C9D0] mt-1.5">{user.email}</p>
       </div>
 
       <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-4 space-y-3">
@@ -319,7 +344,7 @@ export const SocialListsScreen: React.FC<{
 };
 
 export const VerificationStatusScreen: React.FC = () => {
-  const { state, approveVerificationForDemo, navigate } = useApp();
+  const { state, navigate } = useApp();
   const user = state.currentUser!;
   const ver = state.verifications[user.id];
   const status = ver?.status ?? user.verificationStatus;
@@ -365,21 +390,16 @@ export const VerificationStatusScreen: React.FC = () => {
           </div>
         ) : null}
 
-        {!isVerified && (
-          <div className="mt-5 space-y-2.5">
-            {(isRejected || isReverify) && (
-              <GlowButton
-                variant="pink"
-                fullWidth
-                onClick={() =>
-                  navigate(user.role === 'female' ? 'onboarding_female' : 'onboarding_male')
-                }
-              >
-                <ShieldCheck size={17} /> Resubmit 18+ KYC Documents
-              </GlowButton>
-            )}
-            <GlowButton variant="gold" fullWidth onClick={approveVerificationForDemo}>
-              <ShieldCheck size={17} /> Complete Verification (Demo Approve)
+        {!isVerified && (isRejected || isReverify) && (
+          <div className="mt-5">
+            <GlowButton
+              variant="pink"
+              fullWidth
+              onClick={() =>
+                navigate(user.role === 'female' ? 'onboarding_female' : 'onboarding_male')
+              }
+            >
+              <ShieldCheck size={17} /> Resubmit 18+ KYC Documents
             </GlowButton>
           </div>
         )}

@@ -30,10 +30,12 @@ import {
   Wallet,
 } from '../models/types';
 import {
+  buildEmptyState,
   MingleRepository,
   PersistedAppState,
-  resolvePortrait,
 } from '../repository/mingleRepository';
+import { apiRequest, setAccessToken } from '../services/apiClient';
+import { connectSocket, disconnectSocket } from '../services/socketClient';
 
 interface ToastMessage {
   id: string;
@@ -89,26 +91,29 @@ interface AppContextValue {
   unblockUser: (blockedUserId: string) => void;
 
   // Auth & Role
-  loginAsDemo: (role: UserRole) => void;
-  loginWithCredentials: (email: string, password: string, role: UserRole) => { ok: boolean; error?: string };
-  resetUserPassword: (email: string, newPassword: string) => { ok: boolean; error?: string };
+  loginWithCredentials: (email: string, password: string, role: UserRole) => Promise<{ ok: boolean; error?: string }>;
   registerUser: (payload: {
     role: UserRole;
     fullName: string;
     email: string;
+    password?: string;
     handle: string;
     dateOfBirth: string;
+    city?: string;
+    bio?: string;
     avatar?: string;
+    avatarKey?: string;
     idUploaded: boolean;
     idDocumentType?: Verification['idDocumentType'];
     idDocumentUrl?: string;
+    idDocumentKey?: string;
     selfieUploaded: boolean;
     selfieUrl?: string;
-  }) => { ok: boolean; error?: string };
+    selfieKey?: string;
+  }) => Promise<{ ok: boolean; error?: string }>;
   isHandleAvailable: (handle: string) => boolean;
-  approveVerificationForDemo: () => void;
   logout: () => void;
-  switchRole: (role: UserRole) => void;
+  hydrateAdminBootstrap: () => Promise<void>;
 
   // Social & Commerce Actions
   toggleLikeCreator: (creatorId: string) => void;
@@ -207,7 +212,6 @@ interface AppContextValue {
   adminDeleteSubAdmin: (subId: string) => void;
   adminUpdateLegalDocs: (docs: NonNullable<PersistedAppState['legalDocs']>) => void;
   adminUpdateRandomConnectConfig: (cfg: NonNullable<PersistedAppState['randomConnectConfig']>) => void;
-  resetDemoData: () => void;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -230,12 +234,8 @@ export function calcAge(dob: string): number {
 }
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [state, setState] = useState<PersistedAppState>(() => MingleRepository.loadState());
-  const [screen, setScreen] = useState<AppScreen>(() => {
-    const initial = MingleRepository.loadState();
-    if (!initial.currentUser) return 'join';
-    return initial.currentUser.role === 'male' ? 'male_home' : 'female_home';
-  });
+  const [state, setState] = useState<PersistedAppState>(() => buildEmptyState());
+  const [screen, setScreen] = useState<AppScreen>('join');
   const [history, setHistory] = useState<AppScreen[]>([]);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
@@ -248,10 +248,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   drawerOpenRef.current = drawerOpen;
   currentUserRef.current = state.currentUser;
 
-  const [selectedCreatorId, setSelectedCreatorId] = useState<string | null>('c_ananya');
+  const [selectedCreatorId, setSelectedCreatorId] = useState<string | null>(null);
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
   const [selectedPlanTier, setSelectedPlanTier] = useState<PlanTier>('premium');
-  const [selectedLiveSessionId, setSelectedLiveSessionId] = useState<string | null>('ls_1');
+  const [selectedLiveSessionId, setSelectedLiveSessionId] = useState<string | null>(null);
   const [legalDocType, setLegalDocType] = useState<'about' | 'terms' | 'privacy' | 'guidelines'>('about');
   const [selectedEarningsCategory, setSelectedEarningsCategory] = useState<string | null>(null);
 
@@ -259,9 +259,177 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
 
+  const hydratePublicConfig = async () => {
+    try {
+      const cfg = await apiRequest<{
+        plans?: Plan[];
+        coinPacks?: CoinPack[];
+        gifts?: Gift[];
+        banners?: BannerSlide[];
+        commissionRates?: CommissionRates;
+        servicePricing?: ServicePricing;
+        freeCoinsConfig?: FreeCoinsConfig;
+        randomConnectConfig?: PersistedAppState['randomConnectConfig'];
+        legalDocs?: PersistedAppState['legalDocs'];
+      }>('/public/config');
+      setState((prev) => ({
+        ...prev,
+        plans: cfg.plans ?? prev.plans,
+        coinPacks: cfg.coinPacks ?? prev.coinPacks,
+        gifts: cfg.gifts ?? prev.gifts,
+        banners: cfg.banners ?? prev.banners,
+        commissionRates: cfg.commissionRates ?? prev.commissionRates,
+        servicePricing: cfg.servicePricing ?? prev.servicePricing,
+        freeCoinsConfig: cfg.freeCoinsConfig ?? prev.freeCoinsConfig,
+        randomConnectConfig: cfg.randomConnectConfig ?? prev.randomConnectConfig,
+        legalDocs: cfg.legalDocs ?? prev.legalDocs,
+      }));
+    } catch {
+      // Keep empty initial config if offline
+    }
+  };
+
+  const hydrateUserBootstrap = async (): Promise<User | null> => {
+    const data = await apiRequest<{
+      currentUser: User;
+      wallet: Wallet | null;
+      verification: Verification | null;
+      activeSubscription: PersistedAppState['subscriptions'][string] | null;
+      plans: Plan[];
+      coinPacks: CoinPack[];
+      gifts: Gift[];
+      banners: BannerSlide[];
+      creators: FemaleProfile[];
+      bookings: Booking[];
+      conversations: Conversation[];
+      liveSessions: LiveSession[];
+      groupRooms: GroupRoom[];
+      transactions: Transaction[];
+      payouts: Payout[];
+      notifications: NotificationItem[];
+      blocks: Block[];
+      callHistory: CallRecord[];
+      supportTickets: SupportTicket[];
+      followedIds: string[];
+      likedIds: string[];
+      commissionRates?: CommissionRates;
+      servicePricing?: ServicePricing;
+      freeCoinsConfig?: FreeCoinsConfig;
+      randomConnectConfig?: PersistedAppState['randomConnectConfig'];
+      legalDocs?: PersistedAppState['legalDocs'];
+    }>('/bootstrap');
+
+    const uid = data.currentUser.id;
+    const isFemale = data.currentUser.role === 'female';
+    setState((prev) => ({
+      ...prev,
+      currentUser: data.currentUser,
+      registeredUsers: [data.currentUser],
+      wallets: data.wallet ? { ...prev.wallets, [uid]: data.wallet } : prev.wallets,
+      verifications: data.verification ? { ...prev.verifications, [uid]: data.verification } : prev.verifications,
+      subscriptions: { ...prev.subscriptions, [uid]: data.activeSubscription ?? null },
+      plans: data.plans ?? prev.plans,
+      coinPacks: data.coinPacks ?? prev.coinPacks,
+      gifts: data.gifts ?? prev.gifts,
+      banners: data.banners ?? prev.banners,
+      creators: data.creators ?? [],
+      bookings: data.bookings ?? [],
+      maleConversations: isFemale ? [] : (data.conversations ?? []),
+      femaleConversations: isFemale ? (data.conversations ?? []) : [],
+      liveSessions: (data.liveSessions ?? []).filter((s) => s.isLive),
+      creatorPastStreams: (data.liveSessions ?? []).filter((s) => !s.isLive && s.hostId === uid),
+      groupRooms: data.groupRooms ?? [],
+      creatorTransactions: isFemale ? (data.transactions ?? []) : [],
+      memberTransactions: isFemale ? [] : (data.transactions ?? []),
+      payouts: data.payouts ?? [],
+      notifications: data.notifications ?? [],
+      blocks: data.blocks ?? [],
+      callHistory: data.callHistory ?? [],
+      supportTickets: data.supportTickets ?? [],
+      followedCreatorIds: data.followedIds ?? [],
+      likedCreatorIds: data.likedIds ?? [],
+      commissionRates: data.commissionRates ?? prev.commissionRates,
+      servicePricing: data.servicePricing ?? prev.servicePricing,
+      freeCoinsConfig: data.freeCoinsConfig ?? prev.freeCoinsConfig,
+      randomConnectConfig: data.randomConnectConfig ?? prev.randomConnectConfig,
+      legalDocs: data.legalDocs ?? prev.legalDocs,
+    }));
+    return data.currentUser;
+  };
+
+  const hydrateAdminBootstrap = async () => {
+    const data = await apiRequest<Partial<PersistedAppState>>('/admin/bootstrap');
+    setState((prev) => ({
+      ...prev,
+      ...data,
+      currentUser: prev.currentUser,
+    }));
+  };
+
   useEffect(() => {
-    MingleRepository.saveState(state);
-  }, [state]);
+    void hydratePublicConfig();
+    if (/^\/admin(\/|$)/i.test(window.location.pathname)) return;
+    (async () => {
+      try {
+        const refreshed = await apiRequest<{ accessToken: string }>('/auth/refresh', { method: 'POST' });
+        if (refreshed?.accessToken) {
+          setAccessToken(refreshed.accessToken);
+          const user = await hydrateUserBootstrap();
+          if (user) {
+            connectSocket();
+            setScreen(user.role === 'male' ? 'male_home' : 'female_home');
+          }
+        }
+      } catch {
+        // Not logged in
+      }
+    })();
+  }, []);
+
+  useEffect(() => {
+    const uid = state.currentUser?.id;
+    if (!uid) return;
+    const sock = connectSocket();
+    if (!sock) return;
+
+    const onChatMessage = (payload: { conversationId: string; message: Conversation['messages'][number] }) => {
+      setState((prev) => {
+        const key = prev.currentUser?.role === 'female' ? 'femaleConversations' : 'maleConversations';
+        return {
+          ...prev,
+          [key]: prev[key].map((c) =>
+            c.id === payload.conversationId
+              ? {
+                  ...c,
+                  lastMessageText: payload.message.text,
+                  lastMessageTime: payload.message.timeLabel,
+                  lastMessageSentByMe: payload.message.senderId === uid,
+                  messages: c.messages.some((m) => m.id === payload.message.id)
+                    ? c.messages
+                    : [...c.messages, payload.message],
+                }
+              : c
+          ),
+        };
+      });
+    };
+
+    const onPresence = (payload: { creatorId: string; status: FemaleProfile['status'] }) => {
+      setState((prev) => ({
+        ...prev,
+        creators: prev.creators.map((c) =>
+          c.id === payload.creatorId ? { ...c, status: payload.status } : c
+        ),
+      }));
+    };
+
+    sock.on('chat:message', onChatMessage);
+    sock.on('presence:update', onPresence);
+    return () => {
+      sock.off('chat:message', onChatMessage);
+      sock.off('presence:update', onPresence);
+    };
+  }, [state.currentUser?.id]);
 
   useEffect(() => {
     if (/^\/admin(\/|$)/i.test(window.location.pathname)) return;
@@ -783,67 +951,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     showToast('User unblocked.', 'green');
   };
 
-  const loginAsDemo = (role: UserRole) => {
-    const user = state.registeredUsers.find((u) => u.role === role) ?? state.registeredUsers[0];
-    setState((prev) => ({ ...prev, currentUser: user }));
-    setHistory([]);
-    setScreen(role === 'male' ? 'male_home' : 'female_home');
-    showToast(`Welcome back, ${user.fullName}!`, 'pink');
-  };
-
-  const USER_PASS_KEY = 'mingle_user_passwords';
-
-  const readUserPasswords = (): Record<string, string> => {
-    try {
-      const raw = localStorage.getItem(USER_PASS_KEY);
-      return raw ? (JSON.parse(raw) as Record<string, string>) : {};
-    } catch {
-      return {};
-    }
-  };
-
-  const resetUserPassword = (email: string, newPassword: string) => {
-    const cleanEmail = email.trim().toLowerCase();
-    const exists = state.registeredUsers.some((u) => u.email.toLowerCase() === cleanEmail);
-    if (!exists) {
-      return { ok: false, error: 'No account found with this email address.' };
-    }
-    if (newPassword.length < 6) {
-      return { ok: false, error: 'Password must be at least 6 characters.' };
-    }
-    try {
-      const map = readUserPasswords();
-      map[cleanEmail] = newPassword;
-      localStorage.setItem(USER_PASS_KEY, JSON.stringify(map));
-    } catch {
-      // Ignore storage errors
-    }
-    showToast('Password updated! You can now sign in with your new password.', 'green');
-    return { ok: true };
-  };
-
-  const loginWithCredentials = (email: string, password: string, role: UserRole) => {
+  const loginWithCredentials = async (email: string, password: string, role: UserRole) => {
     if (!email.trim() || !email.includes('@')) {
       return { ok: false, error: 'Please enter a valid email address.' };
     }
     if (password.length < 6) {
       return { ok: false, error: 'Password must be at least 6 characters.' };
     }
-    const cleanEmail = email.trim().toLowerCase();
-    const savedPass = readUserPasswords()[cleanEmail];
-    if (savedPass && password !== savedPass) {
-      return { ok: false, error: 'Incorrect password for this account.' };
+    try {
+      const res = await apiRequest<{ accessToken: string; user: User }>('/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ email: email.trim().toLowerCase(), password, role }),
+      });
+      setAccessToken(res.accessToken);
+      const user = (await hydrateUserBootstrap()) ?? res.user;
+      connectSocket();
+      setHistory([]);
+      setScreen(user.role === 'male' ? 'male_home' : 'female_home');
+      showToast(`Signed in as ${user.fullName}`, 'green');
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, error: err instanceof Error ? err.message : 'Sign in failed.' };
     }
-    const existing = state.registeredUsers.find(
-      (u) => u.email.toLowerCase() === cleanEmail
-    );
-    const matched =
-      existing ?? state.registeredUsers.find((u) => u.role === role) ?? state.registeredUsers[0];
-    setState((prev) => ({ ...prev, currentUser: matched }));
-    setHistory([]);
-    setScreen(matched.role === 'male' ? 'male_home' : 'female_home');
-    showToast(`Signed in as ${matched.fullName}`, 'green');
-    return { ok: true };
   };
 
   const isHandleAvailable = (handle: string) => {
@@ -856,119 +985,69 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return !taken.has(clean);
   };
 
-  const registerUser: AppContextValue['registerUser'] = (payload) => {
+  const registerUser: AppContextValue['registerUser'] = async (payload) => {
     const age = calcAge(payload.dateOfBirth);
     if (Number.isNaN(age) || age < 18) {
       return { ok: false, error: 'You must be at least 18 years old to join Mingle.' };
     }
-    const cleanHandle = '@' + payload.handle.trim().replace(/^@/, '');
-    const id = `u_${Date.now()}`;
-    const newUser: User = {
-      id,
-      role: payload.role,
-      fullName: payload.fullName.trim(),
-      handle: cleanHandle,
-      email: payload.email.trim(),
-      age,
-      dateOfBirth: payload.dateOfBirth,
-      avatar: payload.avatar || resolvePortrait(payload.role === 'female' ? 'ananya' : 'rahul'),
-      city: 'Hyderabad',
-      shareLocationOptIn: false,
-      verified: false,
-      verificationStatus: 'pending',
-      planTier: 'free',
-      bio: payload.role === 'female' ? 'New verified creator on Mingle ✨' : 'New member on Mingle',
-      followersCount: 0,
-      followingCount: 0,
-      likesCount: 0,
-      createdAt: new Date().toISOString(),
-    };
-    const ver: Verification = {
-      id: `ver_${Date.now()}`,
-      userId: id,
-      ageVerified: true,
-      dateOfBirth: payload.dateOfBirth,
-      idDocumentType: payload.idDocumentType ?? 'aadhaar',
-      idDocumentUploaded: payload.idUploaded,
-      idDocumentUrl: payload.idDocumentUrl,
-      selfieUploaded: payload.selfieUploaded,
-      selfieUrl: payload.selfieUrl,
-      status: 'pending',
-      submittedAt: new Date().toISOString(),
-    };
-    setState((prev) => ({
-      ...prev,
-      currentUser: newUser,
-      registeredUsers: [...prev.registeredUsers, newUser],
-      verifications: { ...prev.verifications, [id]: ver },
-      wallets: {
-        ...prev.wallets,
-        [id]: {
-          userId: id,
-          coinsBalance: payload.role === 'male' ? 200 : 0,
-          earningsInrBalance: 0,
-          rewardsPoints: 50,
-          updatedAt: new Date().toISOString(),
-        },
-      },
-    }));
-    return { ok: true };
-  };
-
-  const approveVerificationForDemo = () => {
-    if (!state.currentUser) return;
-    const uid = state.currentUser.id;
-    setState((prev) => {
-      const updatedUser: User = {
-        ...prev.currentUser!,
-        verified: true,
-        verificationStatus: 'verified',
-      };
-      return {
-        ...prev,
-        currentUser: updatedUser,
-        registeredUsers: prev.registeredUsers.map((u) => (u.id === uid ? updatedUser : u)),
-        verifications: {
-          ...prev.verifications,
-          [uid]: {
-            ...(prev.verifications[uid] ?? {
-              id: `ver_${uid}`,
-              userId: uid,
-              ageVerified: true,
-              dateOfBirth: updatedUser.dateOfBirth,
-              idDocumentType: 'aadhaar',
-              idDocumentUploaded: true,
-              selfieUploaded: true,
-              submittedAt: new Date().toISOString(),
-            }),
-            status: 'verified',
-            reviewedAt: new Date().toISOString(),
-          },
-        },
-      };
-    });
-    showToast('18+ Identity & Selfie verification approved!', 'green');
+    try {
+      const res = await apiRequest<{ accessToken: string; user: User }>('/auth/register', {
+        method: 'POST',
+        body: JSON.stringify({
+          role: payload.role,
+          fullName: payload.fullName.trim(),
+          handle: payload.handle.trim().replace(/^@/, ''),
+          email: payload.email.trim().toLowerCase(),
+          password: payload.password || undefined,
+          dateOfBirth: payload.dateOfBirth,
+          city: payload.city || 'Hyderabad',
+          bio: payload.bio,
+          avatarKey: payload.avatarKey || payload.avatar,
+          idDocumentType: payload.idDocumentType ?? 'aadhaar',
+          idDocumentKey: payload.idDocumentKey || payload.idDocumentUrl,
+          selfieKey: payload.selfieKey || payload.selfieUrl,
+        }),
+      });
+      setAccessToken(res.accessToken);
+      await hydrateUserBootstrap();
+      connectSocket();
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, error: err instanceof Error ? err.message : 'Registration failed.' };
+    }
   };
 
   const logout = () => {
     setDrawerOpen(false);
     setActiveCall(null);
-    setState((prev) => ({ ...prev, currentUser: null }));
+    void apiRequest('/auth/logout', { method: 'POST' }).catch(() => {});
+    setAccessToken(null);
+    disconnectSocket();
+    setState((prev) => ({
+      ...buildEmptyState(),
+      plans: prev.plans,
+      coinPacks: prev.coinPacks,
+      gifts: prev.gifts,
+      banners: prev.banners,
+      commissionRates: prev.commissionRates,
+      servicePricing: prev.servicePricing,
+      freeCoinsConfig: prev.freeCoinsConfig,
+      randomConnectConfig: prev.randomConnectConfig,
+      legalDocs: prev.legalDocs,
+    }));
     setHistory([]);
     setScreen('join');
   };
 
-  const switchRole = (role: UserRole) => {
-    setDrawerOpen(false);
-    const target = state.registeredUsers.find((u) => u.role === role);
-    if (!target) return;
-    setState((prev) => ({ ...prev, currentUser: target }));
-    setHistory([]);
-    setScreen(role === 'male' ? 'male_home' : 'female_home');
-    showToast(`Switched to ${role === 'male' ? 'Male Member' : 'Female Creator'} view`, 'gold');
+  const syncApi = (path: string, method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', body?: unknown) => {
+    void apiRequest(path, {
+      method,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    }).catch(() => {});
   };
 
   const toggleLikeCreator = (creatorId: string) => {
+    syncApi(`/creators/${creatorId}/like`, 'POST');
     setState((prev) => {
       const exists = prev.likedCreatorIds.includes(creatorId);
       return {
@@ -981,6 +1060,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const toggleFollowCreator = (creatorId: string) => {
+    syncApi(`/creators/${creatorId}/follow`, 'POST');
     setState((prev) => {
       const exists = prev.followedCreatorIds.includes(creatorId);
       return {
@@ -1006,6 +1086,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return;
       }
     }
+    syncApi(`/conversations/${conversationId}/messages`, 'POST', {
+      kind: payload.kind,
+      text: payload.text,
+      giftId: payload.gift?.id,
+      voiceDurationSec: payload.voiceDurationSec,
+      mediaUrl: payload.mediaUrl,
+    });
     const timeLabel = nowTimeLabel();
     const msgId = `msg_${Date.now()}`;
     const key = state.currentUser.role === 'female' ? 'femaleConversations' : 'maleConversations';
@@ -1110,6 +1197,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       showToast('Not enough coins. Recharge wallet to send gifts.', 'gold');
       return false;
     }
+    syncApi(`/live/${sessionId}/gift`, 'POST', { giftId: gift.id });
     setState((prev) => {
       const uid = prev.currentUser!.id;
       const w = prev.wallets[uid] ?? currentWallet;
@@ -1146,6 +1234,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const rechargeCoins = (coins: number, bonusCoins: number, priceInr: number) => {
     if (!state.currentUser) return;
+    syncApi('/coins/recharge', 'POST', { coins, bonusCoins, priceInr });
     const total = coins + bonusCoins;
     setState((prev) => {
       const uid = prev.currentUser!.id;
@@ -1183,6 +1272,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const activateSubscription = (planId: PlanTier, priceInr: number, days: number) => {
     if (!state.currentUser) return;
+    syncApi('/subscriptions/activate', 'POST', { planId, priceInr, days });
     const uid = state.currentUser.id;
     const now = new Date();
     const exp = new Date(now.getTime() + days * 24 * 60 * 60 * 1000);
@@ -1229,6 +1319,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     timeLabel: string
   ): boolean => {
     if (!requireVerified('book private online sessions')) return false;
+    syncApi('/bookings', 'POST', { creatorId: creator.id, sessionType, dateLabel, timeLabel });
     const user = state.currentUser!;
     const booking: Booking = {
       id: `bk_${Date.now()}`,
@@ -1257,6 +1348,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const toggleCreatorOnline = () => {
     const nextOnline = !state.creatorOnline;
+    syncApi('/creators/me/status', 'PATCH', { status: nextOnline ? 'online' : 'offline' });
     setState((prev) => {
       const uid = prev.currentUser?.id;
       return {
@@ -1277,6 +1369,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const activateFanRoom = () => {
     if (!requireVerified('activate fan sessions')) return;
+    syncApi('/creators/me/fan-room', 'POST');
     setState((prev) => ({ ...prev, fanRoomActivated: true }));
     showToast('My Fans profile activated! You can now receive video session requests.', 'green');
   };
@@ -1345,6 +1438,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return { ok: false, error: `Please enter your ${method} details.` };
     }
     const uid = state.currentUser!.id;
+    syncApi('/withdrawals', 'POST', { amountInr, method, destination: destination.trim() });
     setState((prev) => ({
       ...prev,
       wallets: {
@@ -1431,6 +1525,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const updateCreatorStudio = (patch: Partial<FemaleProfile>) => {
     if (!state.currentUser) return;
+    syncApi('/creators/me/rates', 'PATCH', patch);
     const uid = state.currentUser.id;
     setState((prev) => {
       const target = prev.creators.find((c) => c.userId === uid) ?? prev.creators[0];
@@ -1475,6 +1570,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const toggleCreatorMediaLock = (mediaId: string) => {
     if (!state.currentUser) return;
+    syncApi(`/media/${mediaId}/lock`, 'PATCH');
     const uid = state.currentUser.id;
     setState((prev) => {
       const target = prev.creators.find((c) => c.userId === uid) ?? prev.creators[0];
@@ -1500,6 +1596,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const deleteCreatorMedia = (mediaId: string) => {
     if (!state.currentUser) return;
+    syncApi(`/media/${mediaId}`, 'DELETE');
     const uid = state.currentUser.id;
     setState((prev) => {
       const target = prev.creators.find((c) => c.userId === uid) ?? prev.creators[0];
@@ -1518,6 +1615,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const updateUserProfile = (patch: Partial<User>) => {
     if (!state.currentUser) return;
+    syncApi('/profile', 'PATCH', patch);
     const uid = state.currentUser.id;
     setState((prev) => {
       const updated = { ...prev.currentUser!, ...patch };
@@ -1532,6 +1630,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const markAllNotificationsRead = () => {
     if (!state.currentUser) return;
+    syncApi('/notifications/read-all', 'POST');
     const role = state.currentUser.role;
     setState((prev) => ({
       ...prev,
@@ -1599,6 +1698,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const adminDeleteUser = (userId: string) => {
+    syncApi(`/admin/users/${userId}`, 'DELETE');
     setState((prev) => {
       const nextVer = { ...prev.verifications };
       delete nextVer[userId];
@@ -1750,6 +1850,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const adminDeletePayout = (payoutId: string) => {
+    syncApi(`/admin/payouts/${payoutId}`, 'PATCH', { status: 'failed' });
     setState((prev) => ({
       ...prev,
       payouts: prev.payouts.filter((p) => p.id !== payoutId),
@@ -1758,6 +1859,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const adminUpdateCommissionRates = (rates: CommissionRates) => {
+    syncApi('/admin/settings', 'PUT', { key: 'commissionRates', value: rates });
     setState((prev) => ({
       ...prev,
       commissionRates: rates,
@@ -1766,6 +1868,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const adminRefundPayout = (payoutId: string) => {
+    syncApi(`/admin/payouts/${payoutId}`, 'PATCH', { status: 'failed' });
     setState((prev) => {
       const target = prev.payouts.find((p) => p.id === payoutId);
       if (!target || target.status === 'failed') return prev;
@@ -1799,6 +1902,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const adminAdjustUserCoins = (userId: string, deltaCoins: number) => {
+    syncApi(`/admin/users/${userId}/coins`, 'POST', { deltaCoins });
     setState((prev) => {
       const w = prev.wallets[userId] ?? {
         userId,
@@ -1823,6 +1927,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const adminToggleMediaLock = (creatorId: string, mediaId: string) => {
+    syncApi(`/admin/media/${mediaId}`, 'PATCH');
     setState((prev) => ({
       ...prev,
       creators: prev.creators.map((c) =>
@@ -1842,6 +1947,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const adminDeleteMedia = (creatorId: string, mediaId: string) => {
+    syncApi(`/admin/media/${mediaId}`, 'DELETE');
     setState((prev) => ({
       ...prev,
       creators: prev.creators.map((c) =>
@@ -1858,6 +1964,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   ) => {
     const isVerified = status === 'verified';
     const cleanReason = reason?.trim() || undefined;
+    syncApi(`/admin/creators/${creatorId}/review`, 'POST', { status, reason: cleanReason });
     setState((prev) => {
       const creator = prev.creators.find((c) => c.id === creatorId);
       const userId = creator?.userId;
@@ -2062,16 +2169,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const adminUpdateServicePricing = (pricing: ServicePricing) => {
+    syncApi('/admin/settings', 'PUT', { key: 'servicePricing', value: pricing });
     setState((prev) => ({ ...prev, servicePricing: pricing }));
     showToast('Service pricing & earning rates updated!', 'green');
   };
 
   const adminUpdateFreeCoinsConfig = (cfg: FreeCoinsConfig) => {
+    syncApi('/admin/settings', 'PUT', { key: 'freeCoinsConfig', value: cfg });
     setState((prev) => ({ ...prev, freeCoinsConfig: cfg }));
     showToast('Free coins & talk time settings updated!', 'green');
   };
 
   const adminUpsertCoinPack = (pack: CoinPack, isNew = false) => {
+    syncApi('/admin/coin-packs', 'POST', pack);
     setState((prev) => {
       const exists = prev.coinPacks.some((p) => p.id === pack.id);
       return {
@@ -2085,6 +2195,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const adminDeleteCoinPack = (packId: string) => {
+    syncApi(`/admin/coin-packs/${packId}`, 'DELETE');
     setState((prev) => ({
       ...prev,
       coinPacks: prev.coinPacks.filter((p) => p.id !== packId),
@@ -2093,6 +2204,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const adminUpsertGroupRoom = (room: GroupRoom, isNew = false) => {
+    syncApi('/admin/group-rooms', 'POST', room);
     setState((prev) => {
       const exists = prev.groupRooms.some((r) => r.id === room.id);
       return {
@@ -2106,6 +2218,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const adminDeleteGroupRoom = (roomId: string) => {
+    syncApi(`/admin/group-rooms/${roomId}`, 'DELETE');
     setState((prev) => ({
       ...prev,
       groupRooms: prev.groupRooms.filter((r) => r.id !== roomId),
@@ -2114,6 +2227,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const adminUpdateSupportTicket = (ticket: SupportTicket) => {
+    syncApi(`/admin/support/${ticket.id}`, 'PATCH', { status: ticket.status, adminReply: ticket.adminReply });
     setState((prev) => ({
       ...prev,
       supportTickets: prev.supportTickets.map((t) => (t.id === ticket.id ? ticket : t)),
@@ -2122,6 +2236,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const adminDeleteSupportTicket = (ticketId: string) => {
+    syncApi(`/admin/support/${ticketId}`, 'DELETE');
     setState((prev) => ({
       ...prev,
       supportTickets: prev.supportTickets.filter((t) => t.id !== ticketId),
@@ -2130,6 +2245,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const adminUpsertBanner = (banner: BannerSlide, isNew = false) => {
+    syncApi('/admin/banners', 'POST', banner);
     setState((prev) => {
       const exists = prev.banners.some((b) => b.id === banner.id);
       return {
@@ -2143,6 +2259,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const adminDeleteBanner = (bannerId: string) => {
+    syncApi(`/admin/banners/${bannerId}`, 'DELETE');
     setState((prev) => ({
       ...prev,
       banners: prev.banners.filter((b) => b.id !== bannerId),
@@ -2151,6 +2268,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const adminUpsertSubAdmin = (sub: SubAdmin, isNew = false) => {
+    syncApi('/admin/staff', 'POST', sub);
     setState((prev) => {
       const exists = prev.subAdmins.some((s) => s.id === sub.id);
       return {
@@ -2164,6 +2282,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const adminDeleteSubAdmin = (subId: string) => {
+    syncApi(`/admin/staff/${subId}`, 'DELETE');
     setState((prev) => ({
       ...prev,
       subAdmins: prev.subAdmins.filter((s) => s.id !== subId),
@@ -2172,6 +2291,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const adminUpsertPlan = (plan: Plan, isNew = false) => {
+    syncApi('/admin/plans', 'POST', plan);
     setState((prev) => {
       const exists = prev.plans.some((p) => p.id === plan.id);
       return {
@@ -2183,6 +2303,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const adminDeletePlan = (planId: PlanTier) => {
+    syncApi(`/admin/plans/${planId}`, 'DELETE');
     setState((prev) => ({
       ...prev,
       plans: prev.plans.filter((p) => p.id !== planId),
@@ -2202,6 +2323,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const adminDeleteGift = (giftId: string) => {
+    syncApi(`/admin/gifts/${giftId}`, 'DELETE');
     setState((prev) => ({
       ...prev,
       gifts: prev.gifts.filter((g) => g.id !== giftId),
@@ -2292,14 +2414,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         submitReport,
         blockUser,
         unblockUser,
-        loginAsDemo,
         loginWithCredentials,
-        resetUserPassword,
         registerUser,
         isHandleAvailable,
-        approveVerificationForDemo,
         logout,
-        switchRole,
+        hydrateAdminBootstrap,
         toggleLikeCreator,
         toggleFollowCreator,
         sendMessage,
@@ -2380,14 +2499,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         adminUpsertSubAdmin,
         adminDeleteSubAdmin,
         adminUpdateLegalDocs: (docs) => {
+          syncApi('/admin/settings', 'PUT', { key: 'legalDocs', value: docs });
           setState((prev) => ({ ...prev, legalDocs: docs }));
           showToast('Legal & policy document updated!', 'green');
         },
         adminUpdateRandomConnectConfig: (cfg) => {
+          syncApi('/admin/settings', 'PUT', { key: 'randomConnectConfig', value: cfg });
           setState((prev) => ({ ...prev, randomConnectConfig: cfg }));
           showToast('Random Connect settings saved!', 'green');
         },
-        resetDemoData,
       }}
     >
       {children}

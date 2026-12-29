@@ -56,6 +56,7 @@ adminRouter.get('/bootstrap', async (_req: AuthedRequest, res) => {
     subAdmins,
     settings,
     notifications,
+    galleryMedia,
   ] = await Promise.all([
     prisma.user.findMany({ orderBy: { createdAt: 'desc' } }),
     prisma.femaleProfile.findMany({ include: { user: true }, orderBy: { createdAt: 'desc' } }),
@@ -77,6 +78,7 @@ adminRouter.get('/bootstrap', async (_req: AuthedRequest, res) => {
     prisma.staffAdmin.findMany({ where: { isSuperAdmin: false }, orderBy: { createdAt: 'desc' } }),
     prisma.platformSetting.findMany(),
     prisma.notification.findMany({ orderBy: { createdAt: 'desc' }, take: 100 }),
+    prisma.mediaAsset.findMany({ where: { purpose: 'gallery' }, orderBy: { createdAt: 'desc' } }),
   ]);
 
   const settingsMap = Object.fromEntries(settings.map((s) => [s.key, s.value]));
@@ -106,12 +108,28 @@ adminRouter.get('/bootstrap', async (_req: AuthedRequest, res) => {
       }))
     ),
     creators: await Promise.all(
-      creators.map(async (c) => ({
-        ...c,
-        avatar: await resolveKey(c.avatarKey ?? c.user.avatarKey),
-        photos: [],
-        createdAt: c.createdAt.toISOString(),
-      }))
+      creators.map(async (c) => {
+        const photos = await Promise.all(
+          galleryMedia
+            .filter((m) => m.ownerId === c.userId)
+            .map(async (m) => ({
+              id: m.id,
+              ownerId: m.ownerId,
+              type: m.type,
+              url: await resolveKey(m.s3Key),
+              locked: m.locked,
+              requiredTier: m.requiredTier ?? undefined,
+              caption: m.caption ?? undefined,
+              createdAt: m.createdAt.toISOString(),
+            }))
+        );
+        return {
+          ...c,
+          avatar: await resolveKey(c.avatarKey ?? c.user.avatarKey),
+          photos,
+          createdAt: c.createdAt.toISOString(),
+        };
+      })
     ),
     verifications: verMap,
     wallets: walletMap,

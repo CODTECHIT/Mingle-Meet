@@ -43,9 +43,8 @@ function statusTone(status: string): string {
 export const AdminPanelShell: React.FC = () => {
   const {
     state,
-    loginAsDemo,
     navigate,
-    resetDemoData,
+    hydrateAdminBootstrap,
     adminDeleteUser,
     adminDeleteCreator,
     adminDeleteVerification,
@@ -1103,7 +1102,7 @@ export const AdminPanelShell: React.FC = () => {
         desktopOpen={desktopPaneOpen}
         mobileOpen={mobilePaneOpen}
         onCloseMobile={() => setMobilePaneOpen(false)}
-        onSwitchToMobile={(role) => loginAsDemo(role)}
+        onSwitchToMobile={() => navigate('join')}
         onResetSeed={() => setResetConfirmOpen(true)}
       />
 
@@ -1206,12 +1205,12 @@ export const AdminPanelShell: React.FC = () => {
         />
       )}
 
-      {/* Reset Demo Seed Data Confirmation Dialog */}
+      {/* Sync Data Confirmation Dialog */}
       {resetConfirmOpen && (
         <AdminDeleteDialog
-          label="all custom changes and restore default seed data"
+          label="local view and sync latest live data"
           onConfirm={() => {
-            resetDemoData();
+            void hydrateAdminBootstrap();
             setDetailState(null);
             setResetConfirmOpen(false);
           }}

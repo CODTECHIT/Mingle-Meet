@@ -140,7 +140,7 @@ export const MaleHomeScreen: React.FC = () => {
               <Lock size={15} strokeWidth={2.6} />
             </span>
             <SafeImage
-              src={resolvePortrait(activeBanner.portraitKey)}
+              src={activeBanner.imageUrl || resolvePortrait(activeBanner.portraitKey)}
               alt="Private Space Creator"
               className="w-[138px] h-[174px] object-cover object-top"
             />

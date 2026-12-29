@@ -29,7 +29,7 @@ function renderStripIcon(icon: string) {
 }
 
 export const JoinScreen: React.FC = () => {
-  const { navigate, loginAsDemo } = useApp();
+  const { navigate } = useApp();
   const strip = MingleRepository.getConfig().joinFeatureStrip;
 
   return (
@@ -108,17 +108,17 @@ export const JoinScreen: React.FC = () => {
                   variant="outline-gold"
                   size="sm"
                   fullWidth
-                  onClick={() => loginAsDemo('male')}
+                  onClick={() => navigate('onboarding_male')}
                 >
-                  <span className="text-[11px]">Continue as Male</span>
+                  <span className="text-[11px]">Join as Male</span>
                   <ArrowRight size={13} />
                 </GlowButton>
                 <button
                   type="button"
-                  onClick={() => navigate('onboarding_male')}
+                  onClick={() => navigate('login')}
                   className="text-[10px] text-[#FFE36B]/90 underline underline-offset-2 cursor-pointer"
                 >
-                  Create New Account
+                  Already have an account?
                 </button>
               </div>
             </div>
@@ -151,17 +151,17 @@ export const JoinScreen: React.FC = () => {
                   variant="pink"
                   size="sm"
                   fullWidth
-                  onClick={() => loginAsDemo('female')}
+                  onClick={() => navigate('onboarding_female')}
                 >
-                  <span className="text-[11px]">Continue as Female</span>
+                  <span className="text-[11px]">Join as Female</span>
                   <ArrowRight size={13} />
                 </GlowButton>
                 <button
                   type="button"
-                  onClick={() => navigate('onboarding_female')}
+                  onClick={() => navigate('login')}
                   className="text-[10px] text-[#FF8DC0] underline underline-offset-2 cursor-pointer"
                 >
-                  Creator Onboarding
+                  Creator Sign In
                 </button>
               </div>
             </div>
