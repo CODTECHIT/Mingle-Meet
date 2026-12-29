@@ -43,13 +43,19 @@ const registerSchema = z.object({
   city: z.string().trim().max(80).default(''),
   bio: z.string().trim().max(500).default(''),
   avatarKey: z.string().min(1).optional(),
+  phoneNumber: z.string().trim().max(20).optional(),
   idDocumentType: z.enum(['aadhaar', 'pan', 'passport', 'driving_license']).default('aadhaar'),
   idDocumentKey: z.string().min(1),
   selfieKey: z.string().min(1),
+  introVideoKey: z.string().min(1).optional(),
   languages: z.array(z.string()).optional(),
   interests: z.array(z.string()).optional(),
   videoSessionPriceInr: z.coerce.number().int().min(100).max(50000).optional(),
   galleryKeys: z.array(z.string()).optional(),
+  upiId: z.string().trim().max(120).optional(),
+  bankAccountNumber: z.string().trim().max(40).optional(),
+  ifscCode: z.string().trim().max(20).optional(),
+  accountHolderName: z.string().trim().max(120).optional(),
 });
 
 authRouter.get('/check-handle', async (req, res) => {
@@ -101,8 +107,11 @@ authRouter.post('/register', authLimiter, async (req, res) => {
         passwordHash,
         age,
         dateOfBirth: data.dateOfBirth,
+        phoneNumber: data.phoneNumber ?? null,
         avatarKey: data.avatarKey ?? null,
         city: data.city,
+        languages: data.languages?.length ? data.languages : ['English'],
+        interests: data.interests?.length ? data.interests : [],
         verified: false,
         verificationStatus: 'pending',
         planTier: 'free',
@@ -150,6 +159,11 @@ authRouter.post('/register', authLimiter, async (req, res) => {
           languages: data.languages?.length ? data.languages : ['English', 'Hindi'],
           interests: data.interests?.length ? data.interests : ['Chat', 'Music'],
           videoSessionPriceInr: data.videoSessionPriceInr ?? 1000,
+          introVideoKey: data.introVideoKey ?? null,
+          upiId: data.upiId ?? null,
+          bankAccountNumber: data.bankAccountNumber ?? null,
+          ifscCode: data.ifscCode ?? null,
+          accountHolderName: data.accountHolderName ?? null,
         },
       });
     }

@@ -57,6 +57,42 @@ export async function initRealtime(httpServer: HttpServer): Promise<Server> {
       if (sessionId) socket.leave(`live:${sessionId}`);
     });
 
+    socket.on('chat:join', (conversationId: string) => {
+      if (conversationId) socket.join(`chat:${conversationId}`);
+    });
+
+    socket.on('chat:typing', (payload: { conversationId: string; isTyping: boolean }) => {
+      if (payload?.conversationId) {
+        socket.to(`chat:${payload.conversationId}`).emit('chat:typing', {
+          conversationId: payload.conversationId,
+          userId: auth.sub,
+          isTyping: Boolean(payload.isTyping),
+        });
+      }
+    });
+
+    socket.on('live:moderate', (payload: { sessionId: string; targetUserId: string; action: 'mute' | 'kick' | 'block' }) => {
+      if (payload?.sessionId && payload?.targetUserId) {
+        io.to(`live:${payload.sessionId}`).emit('live:moderated', {
+          sessionId: payload.sessionId,
+          targetUserId: payload.targetUserId,
+          action: payload.action,
+          byUserId: auth.sub,
+        });
+      }
+    });
+
+    socket.on('group:moderate', (payload: { roomId: string; targetUserId: string; action: 'approve_speaker' | 'mute' | 'remove' }) => {
+      if (payload?.roomId && payload?.targetUserId) {
+        io.emit('group:moderated', {
+          roomId: payload.roomId,
+          targetUserId: payload.targetUserId,
+          action: payload.action,
+          byUserId: auth.sub,
+        });
+      }
+    });
+
     socket.on('call:signal', (payload: { toUserId: string; signal: unknown }) => {
       if (payload?.toUserId) {
         io.to(`user:${payload.toUserId}`).emit('call:signal', {

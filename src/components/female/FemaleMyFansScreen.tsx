@@ -450,6 +450,48 @@ export const FemaleMyFansScreen: React.FC = () => {
             </span>
           </button>
         </div>
+
+        {/* Per-Service Availability & Quiet Hours */}
+        <div className="pt-1.5 border-t border-[#8A1A4C]/40 flex flex-wrap items-center gap-1.5">
+          {(
+            [
+              ['allowChat', 'Chat'],
+              ['allowAudio', 'Audio'],
+              ['allowVideo', 'Video'],
+              ['allowRandom', 'Random'],
+            ] as const
+          ).map(([key, label]) => {
+            const active = state.availability[key] ?? true;
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => updateAvailability({ [key]: !active })}
+                className={`px-2.5 py-1 rounded-full text-[10px] font-semibold border cursor-pointer ${
+                  active
+                    ? 'bg-[#22C55E]/15 border-[#22C55E]/60 text-[#86EFAC]'
+                    : 'bg-[#13030A] border-[#8A1A4C]/60 text-[#9E8892]'
+                }`}
+              >
+                {active ? '✓' : '✕'} {label}
+              </button>
+            );
+          })}
+          <input
+            type="text"
+            value={state.availability.quietHoursStart ?? ''}
+            onChange={(e) => updateAvailability({ quietHoursStart: e.target.value })}
+            placeholder="Quiet Start (23:00)"
+            className="w-28 rounded-lg bg-[#13030A] border border-[#8A1A4C]/60 px-2 py-1 text-[10px] text-white placeholder-[#9E8892]"
+          />
+          <input
+            type="text"
+            value={state.availability.quietHoursEnd ?? ''}
+            onChange={(e) => updateAvailability({ quietHoursEnd: e.target.value })}
+            placeholder="Quiet End (08:00)"
+            className="w-28 rounded-lg bg-[#13030A] border border-[#8A1A4C]/60 px-2 py-1 text-[10px] text-white placeholder-[#9E8892]"
+          />
+        </div>
       </div>
 
       {/* Booking Tabs */}

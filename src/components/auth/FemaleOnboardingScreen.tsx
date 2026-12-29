@@ -86,8 +86,17 @@ export const FemaleOnboardingScreen: React.FC = () => {
   const [showPw, setShowPw] = useState(false);
   const [dob, setDob] = useState('2001-05-18');
   const [handle, setHandle] = useState('');
+  const [phoneNumber, setPhoneNumber] = useState('');
   const [city, setCity] = useState('');
   const [bio, setBio] = useState('');
+  const [languages, setLanguages] = useState('English, Hindi');
+  const [interests, setInterests] = useState('Music, Travel, Dance');
+  const [upiId, setUpiId] = useState('');
+  const [accountHolderName, setAccountHolderName] = useState('');
+  const [galleryKeys, setGalleryKeys] = useState<string[]>([]);
+  const [introVideoKey, setIntroVideoKey] = useState('');
+  const galleryInputRef = useRef<HTMLInputElement | null>(null);
+  const introVideoInputRef = useRef<HTMLInputElement | null>(null);
 
   // Step 2 Verification
   const [selfieCaptured, setSelfieCaptured] = useState(false);
@@ -104,7 +113,7 @@ export const FemaleOnboardingScreen: React.FC = () => {
   // Step 3 Profile Photo
   const [selectedPhoto, setSelectedPhoto] = useState<string>('');
   const [avatarKey, setAvatarKey] = useState<string>('');
-  const [uploading, setUploading] = useState<'selfie' | 'id' | 'avatar' | null>(null);
+  const [uploading, setUploading] = useState<'selfie' | 'id' | 'avatar' | 'gallery' | 'video' | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   // Step 4 Review
@@ -113,12 +122,24 @@ export const FemaleOnboardingScreen: React.FC = () => {
 
   const handleOk = handle.trim().length >= 3 && isHandleAvailable(handle);
 
-  const handleUpload = async (file: File, kind: 'selfie' | 'id' | 'avatar') => {
+  const handleUpload = async (file: File, kind: 'selfie' | 'id' | 'avatar' | 'gallery' | 'video') => {
     setError('');
     setUploading(kind);
     try {
-      const purpose = kind === 'avatar' ? 'avatar' : kind === 'id' ? 'kyc_id' : 'kyc_selfie';
-      const { objectKey } = await uploadMediaFile({ file, purpose, onboarding: true });
+      const purpose =
+        kind === 'avatar'
+          ? 'avatar'
+          : kind === 'id'
+            ? 'kyc_id'
+            : kind === 'selfie'
+              ? 'kyc_selfie'
+              : 'creator-gallery';
+      const { objectKey } = await uploadMediaFile({
+        file,
+        purpose,
+        type: kind === 'video' ? 'video' : 'photo',
+        onboarding: true,
+      });
       const preview = URL.createObjectURL(file);
       if (kind === 'selfie') {
         setSelfieKey(objectKey);
@@ -128,6 +149,10 @@ export const FemaleOnboardingScreen: React.FC = () => {
         setIdDocumentKey(objectKey);
         setIdFileName(file.name);
         setIdUploaded(true);
+      } else if (kind === 'gallery') {
+        setGalleryKeys((prev) => [...prev, objectKey]);
+      } else if (kind === 'video') {
+        setIntroVideoKey(objectKey);
       } else {
         setAvatarKey(objectKey);
         setSelectedPhoto(preview);
@@ -168,10 +193,17 @@ export const FemaleOnboardingScreen: React.FC = () => {
         fullName,
         email,
         password,
+        phoneNumber: phoneNumber.trim() || undefined,
         handle,
         dateOfBirth: dob,
         city,
         bio,
+        languages: languages.split(',').map((s) => s.trim()).filter(Boolean),
+        interests: interests.split(',').map((s) => s.trim()).filter(Boolean),
+        galleryKeys: galleryKeys.length ? galleryKeys : undefined,
+        introVideoKey: introVideoKey || undefined,
+        upiId: upiId.trim() || undefined,
+        accountHolderName: accountHolderName.trim() || undefined,
         avatar: selectedPhoto || selfiePreview,
         avatarKey: avatarKey || undefined,
         idUploaded: true,
@@ -605,6 +637,94 @@ export const FemaleOnboardingScreen: React.FC = () => {
               placeholder="Short bio about you..."
               className="w-full rounded-xl bg-[#1A050E] border border-[#8A1A4C]/70 px-3.5 py-2 text-xs text-white placeholder-[#D9C9D0]/60 focus:outline-none focus:border-[#FF3D8B]"
             />
+            <input
+              type="tel"
+              value={phoneNumber}
+              onChange={(e) => setPhoneNumber(e.target.value)}
+              placeholder="Mobile Number (optional)"
+              className="w-full rounded-xl bg-[#1A050E] border border-[#8A1A4C]/70 px-3.5 py-2 text-xs text-white placeholder-[#D9C9D0]/60 focus:outline-none focus:border-[#FF3D8B]"
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                type="text"
+                value={languages}
+                onChange={(e) => setLanguages(e.target.value)}
+                placeholder="Languages (English, Hindi)"
+                className="w-full rounded-xl bg-[#1A050E] border border-[#8A1A4C]/70 px-3 py-2 text-xs text-white placeholder-[#D9C9D0]/60 focus:outline-none focus:border-[#FF3D8B]"
+              />
+              <input
+                type="text"
+                value={interests}
+                onChange={(e) => setInterests(e.target.value)}
+                placeholder="Interests (Music, Travel)"
+                className="w-full rounded-xl bg-[#1A050E] border border-[#8A1A4C]/70 px-3 py-2 text-xs text-white placeholder-[#D9C9D0]/60 focus:outline-none focus:border-[#FF3D8B]"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                type="text"
+                value={upiId}
+                onChange={(e) => setUpiId(e.target.value)}
+                placeholder="UPI ID (optional, for payouts)"
+                className="w-full rounded-xl bg-[#1A050E] border border-[#8A1A4C]/70 px-3 py-2 text-xs text-white placeholder-[#D9C9D0]/60 focus:outline-none focus:border-[#FF3D8B]"
+              />
+              <input
+                type="text"
+                value={accountHolderName}
+                onChange={(e) => setAccountHolderName(e.target.value)}
+                placeholder="Bank Account Holder Name"
+                className="w-full rounded-xl bg-[#1A050E] border border-[#8A1A4C]/70 px-3 py-2 text-xs text-white placeholder-[#D9C9D0]/60 focus:outline-none focus:border-[#FF3D8B]"
+              />
+            </div>
+            <input
+              ref={galleryInputRef}
+              type="file"
+              accept="image/*"
+              multiple
+              onChange={(e) => {
+                const files = Array.from(e.target.files ?? []);
+                files.forEach((f) => void handleUpload(f, 'gallery'));
+                e.target.value = '';
+              }}
+              className="hidden"
+            />
+            <input
+              ref={introVideoInputRef}
+              type="file"
+              accept="video/*"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) void handleUpload(f, 'video');
+                e.target.value = '';
+              }}
+              className="hidden"
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => galleryInputRef.current?.click()}
+                disabled={uploading === 'gallery'}
+                className="py-2 px-2.5 rounded-xl bg-[#1A050E] border border-[#FF2D7A]/50 text-[11px] font-medium text-white cursor-pointer"
+              >
+                {uploading === 'gallery'
+                  ? 'Uploading...'
+                  : galleryKeys.length > 0
+                    ? `Gallery (${galleryKeys.length}) ✓`
+                    : '+ Add Gallery Photos'}
+              </button>
+              <button
+                type="button"
+                onClick={() => introVideoInputRef.current?.click()}
+                disabled={uploading === 'video'}
+                className="py-2 px-2.5 rounded-xl bg-[#1A050E] border border-[#FFC928]/50 text-[11px] font-medium text-[#FFE36B] cursor-pointer"
+              >
+                {uploading === 'video'
+                  ? 'Uploading...'
+                  : introVideoKey
+                    ? 'Intro Video ✓'
+                    : '+ Intro Video (Opt)'}
+              </button>
+            </div>
           </div>
 
           <div className="w-full mt-auto pt-4">

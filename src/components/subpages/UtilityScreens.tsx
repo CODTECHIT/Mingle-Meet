@@ -662,6 +662,83 @@ export const HelpSupportScreen: React.FC = () => {
   );
 };
 
+export const BankDetailsScreen: React.FC = () => {
+  const { state, updateCreatorBankDetails, goBack } = useApp();
+  const uid = state.currentUser?.id;
+  const creator = state.creators.find((c) => c.userId === uid);
+  const [accountHolderName, setAccountHolderName] = useState(
+    (creator as { accountHolderName?: string } | undefined)?.accountHolderName ?? state.currentUser?.fullName ?? '',
+  );
+  const [upiId, setUpiId] = useState((creator as { upiId?: string } | undefined)?.upiId ?? '');
+  const [bankAccountNumber, setBankAccountNumber] = useState(
+    (creator as { bankAccountNumber?: string } | undefined)?.bankAccountNumber ?? '',
+  );
+  const [ifscCode, setIfscCode] = useState((creator as { ifscCode?: string } | undefined)?.ifscCode ?? '');
+
+  const handleSave = (e: React.FormEvent) => {
+    e.preventDefault();
+    updateCreatorBankDetails({
+      accountHolderName: accountHolderName.trim() || undefined,
+      upiId: upiId.trim() || undefined,
+      bankAccountNumber: bankAccountNumber.trim() || undefined,
+      ifscCode: ifscCode.trim().toUpperCase() || undefined,
+    });
+    goBack();
+  };
+
+  return (
+    <form onSubmit={handleSave} className="px-4 pt-3 pb-6 space-y-3.5">
+      <div className="mingle-banner-silk light-streak-top light-streak-bottom rounded-2xl p-4">
+        <h1 className="text-base font-bold text-white">Bank &amp; UPI Payout Details</h1>
+        <p className="text-[11px] text-[#E6D6DD] mt-0.5">
+          Save your verified payout destination for faster creator withdrawals.
+        </p>
+      </div>
+      <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-4 space-y-3">
+        <label className="block text-xs text-[#D9C9D0]">
+          Account Holder Name
+          <input
+            value={accountHolderName}
+            onChange={(e) => setAccountHolderName(e.target.value)}
+            placeholder="Full legal name"
+            className="mt-1 w-full h-11 rounded-xl bg-[#13030A] border border-[#8A1A4C] px-3 text-sm text-white"
+          />
+        </label>
+        <label className="block text-xs text-[#D9C9D0]">
+          UPI ID (Optional)
+          <input
+            value={upiId}
+            onChange={(e) => setUpiId(e.target.value)}
+            placeholder="name@okaxis"
+            className="mt-1 w-full h-11 rounded-xl bg-[#13030A] border border-[#8A1A4C] px-3 text-sm text-white"
+          />
+        </label>
+        <label className="block text-xs text-[#D9C9D0]">
+          Bank Account Number (Optional)
+          <input
+            value={bankAccountNumber}
+            onChange={(e) => setBankAccountNumber(e.target.value)}
+            placeholder="Account number"
+            className="mt-1 w-full h-11 rounded-xl bg-[#13030A] border border-[#8A1A4C] px-3 text-sm text-white"
+          />
+        </label>
+        <label className="block text-xs text-[#D9C9D0]">
+          IFSC Code (Optional)
+          <input
+            value={ifscCode}
+            onChange={(e) => setIfscCode(e.target.value.toUpperCase())}
+            placeholder="HDFC0001234"
+            className="mt-1 w-full h-11 rounded-xl bg-[#13030A] border border-[#8A1A4C] px-3 text-sm text-white uppercase"
+          />
+        </label>
+      </div>
+      <GlowButton type="submit" variant="pink" size="lg" fullWidth>
+        Save Payout Details
+      </GlowButton>
+    </form>
+  );
+};
+
 export const LegalDocScreen: React.FC = () => {
   const { state, legalDocType } = useApp();
   const fallback: Record<typeof legalDocType, { title: string; points: string[] }> = {

@@ -57,6 +57,7 @@ adminRouter.get('/bootstrap', async (_req: AuthedRequest, res) => {
     settings,
     notifications,
     galleryMedia,
+    reviewsRaw,
     conversationsRaw,
     auditLogsRaw,
   ] = await Promise.all([
@@ -81,6 +82,7 @@ adminRouter.get('/bootstrap', async (_req: AuthedRequest, res) => {
     prisma.platformSetting.findMany(),
     prisma.notification.findMany({ orderBy: { createdAt: 'desc' }, take: 100 }),
     prisma.mediaAsset.findMany({ where: { purpose: 'gallery' }, orderBy: { createdAt: 'desc' } }),
+    prisma.review.findMany({ orderBy: { createdAt: 'desc' }, take: 100 }),
     prisma.conversation.findMany({
       include: { messages: { orderBy: { createdAt: 'asc' } } },
       orderBy: { lastMessageAt: 'desc' },
@@ -296,6 +298,9 @@ adminRouter.get('/bootstrap', async (_req: AuthedRequest, res) => {
     freeCoinsConfig: settingsMap.freeCoinsConfig,
     randomConnectConfig: settingsMap.randomConnectConfig,
     legalDocs: settingsMap.legalDocs,
+    aiAvatarConfig: settingsMap.aiAvatarConfig,
+    systemConfig: settingsMap.systemConfig,
+    reviews: reviewsRaw.map((r) => ({ ...r, createdAt: r.createdAt.toISOString() })),
   });
 });
 
@@ -906,4 +911,51 @@ adminRouter.patch('/media/:id', requireAdminSection('media'), async (req: Authed
 adminRouter.delete('/media/:id', requireAdminSection('media'), async (req: AuthedRequest, res) => {
   await prisma.mediaAsset.delete({ where: { id: String(req.params.id) } });
   res.json({ ok: true });
+});
+
+adminRouter.post('/creators/:id/private-space-review', requireAdminSection('female_approvals'), async (req: AuthedRequest, res) => {
+  const schema = z.object({ approved: z.boolean() });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid Private Space review payload.' });
+    return;
+  }
+  const creator = await prisma.femaleProfile.update({
+    where: { id: String(req.params.id) },
+    data: { privateSpaceApproved: parsed.data.approved },
+  });
+  await logAudit(req, 'private_space_review', 'FemaleProfile', creator.id, parsed.data);
+  res.json({ ok: true, creator });
+});
+
+adminRouter.patch('/reviews/:id', requireAdminSection('ratings_logs'), async (req: AuthedRequest, res) => {
+  const schema = z.object({ status: z.enum(['visible', 'hidden']) });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid review status.' });
+    return;
+  }
+  const review = await prisma.review.update({
+    where: { id: String(req.params.id) },
+    data: { status: parsed.data.status },
+  });
+  await logAudit(req, 'moderate_review', 'Review', review.id, parsed.data);
+  res.json({ ok: true, review });
+});
+
+adminRouter.post('/settlements/run', requireAdminSection('finances'), async (req: AuthedRequest, res) => {
+  const pendingWallets = await prisma.wallet.findMany({ where: { pendingEarningsInr: { gt: 0 } } });
+  let settledTotal = 0;
+  for (const w of pendingWallets) {
+    settledTotal += w.pendingEarningsInr;
+    await prisma.wallet.update({
+      where: { id: w.id },
+      data: {
+        earningsInrBalance: { increment: w.pendingEarningsInr },
+        pendingEarningsInr: 0,
+      },
+    });
+  }
+  await logAudit(req, 'run_settlement', 'Wallet', undefined, { count: pendingWallets.length, settledTotal });
+  res.json({ ok: true, settledCount: pendingWallets.length, settledTotal });
 });

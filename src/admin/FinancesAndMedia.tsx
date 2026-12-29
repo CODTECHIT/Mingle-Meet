@@ -30,7 +30,7 @@ const RATE_LABELS: { key: keyof CommissionRates; label: string; color: string }[
 ];
 
 export const FinancesPage: React.FC = () => {
-  const { state, adminUpdateCommissionRates } = useApp();
+  const { state, adminUpdateCommissionRates, adminRunSettlements } = useApp();
   const [draft, setDraft] = useState<CommissionRates>(() => ({ ...state.commissionRates }));
 
   const summary = useMemo(() => {
@@ -128,11 +128,20 @@ export const FinancesPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-extrabold text-white">Finances &amp; Female Commissions</h2>
-        <p className="text-sm text-slate-400 mt-1">
-          Set the commission % charged to female creators and track platform profit vs. creator payouts.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-2xl font-extrabold text-white">Finances &amp; Female Commissions</h2>
+          <p className="text-sm text-slate-400 mt-1">
+            Set the commission % charged to female creators and track platform profit vs. creator payouts.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => void adminRunSettlements()}
+          className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white cursor-pointer"
+        >
+          Settle Pending Earnings
+        </button>
       </div>
 
       {/* Top 4 Financial KPIs */}

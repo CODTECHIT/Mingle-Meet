@@ -24,16 +24,22 @@ appRouter.get('/public/config', async (_req, res) => {
     prisma.platformSetting.findMany(),
   ]);
   const settingsMap = Object.fromEntries(settings.map((s) => [s.key, s.value]));
+  const now = new Date();
+  const activeBanners = banners.filter(
+    (b) => (!b.startsAt || b.startsAt <= now) && (!b.endsAt || b.endsAt >= now)
+  );
   res.json({
     plans,
     coinPacks,
     gifts,
-    banners: await Promise.all(banners.map(async (b) => ({ ...b, imageUrl: await resolveKey(b.imageKey) }))),
+    banners: await Promise.all(activeBanners.map(async (b) => ({ ...b, imageUrl: await resolveKey(b.imageKey) }))),
     commissionRates: settingsMap.commissionRates,
     servicePricing: settingsMap.servicePricing,
     freeCoinsConfig: settingsMap.freeCoinsConfig,
     randomConnectConfig: settingsMap.randomConnectConfig,
     legalDocs: settingsMap.legalDocs,
+    aiAvatarConfig: settingsMap.aiAvatarConfig,
+    systemConfig: settingsMap.systemConfig,
   });
 });
 
@@ -924,23 +930,40 @@ appRouter.post('/support/tickets', requireAuth('user'), async (req: AuthedReques
 });
 
 appRouter.post('/creators/:id/rate', requireAuth('user'), async (req: AuthedRequest, res) => {
-  const schema = z.object({ stars: z.coerce.number().int().min(1).max(5) });
+  const schema = z.object({
+    stars: z.coerce.number().int().min(1).max(5),
+    comment: z.string().trim().max(500).optional(),
+  });
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: 'Rating must be between 1 and 5 stars.' });
     return;
   }
-  const creator = await prisma.femaleProfile.findUnique({ where: { id: String(req.params.id) } });
+  const [creator, reviewer] = await Promise.all([
+    prisma.femaleProfile.findUnique({ where: { id: String(req.params.id) } }),
+    prisma.user.findUnique({ where: { id: req.auth!.sub }, select: { fullName: true } }),
+  ]);
   if (!creator) {
     res.status(404).json({ error: 'Creator not found.' });
     return;
   }
   const nextCount = creator.ratingsCount + 1;
   const nextRating = Number(((creator.rating * creator.ratingsCount + parsed.data.stars) / nextCount).toFixed(2));
-  const updated = await prisma.femaleProfile.update({
-    where: { id: creator.id },
-    data: { rating: nextRating, ratingsCount: nextCount },
-  });
+  const [updated] = await prisma.$transaction([
+    prisma.femaleProfile.update({
+      where: { id: creator.id },
+      data: { rating: nextRating, ratingsCount: nextCount },
+    }),
+    prisma.review.create({
+      data: {
+        creatorId: creator.id,
+        reviewerId: req.auth!.sub,
+        reviewerName: reviewer?.fullName ?? 'Member',
+        stars: parsed.data.stars,
+        comment: parsed.data.comment || null,
+      },
+    }),
+  ]);
   res.json({ ok: true, rating: updated.rating, ratingsCount: updated.ratingsCount });
 });
 
@@ -978,6 +1001,31 @@ appRouter.post('/creators/me/fan-room', requireAuth('user'), async (req: AuthedR
   res.json({ ok: true, fanRoomActivated: updated.fanRoomActivated });
 });
 
+appRouter.put('/creators/me/bank-details', requireAuth('user'), async (req: AuthedRequest, res) => {
+  const schema = z.object({
+    accountHolderName: z.string().trim().min(2).max(120).optional(),
+    upiId: z.string().trim().max(120).optional(),
+    bankAccountNumber: z.string().trim().max(40).optional(),
+    ifscCode: z.string().trim().max(20).optional(),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid bank details payload.' });
+    return;
+  }
+  const updated = await prisma.femaleProfile.update({
+    where: { userId: req.auth!.sub },
+    data: parsed.data,
+  });
+  res.json({
+    ok: true,
+    upiId: updated.upiId,
+    bankAccountNumber: updated.bankAccountNumber,
+    ifscCode: updated.ifscCode,
+    accountHolderName: updated.accountHolderName,
+  });
+});
+
 appRouter.put('/availability', requireAuth('user'), async (req: AuthedRequest, res) => {
   const schema = z.object({
     isAvailable: z.boolean().optional(),
@@ -986,6 +1034,12 @@ appRouter.put('/availability', requireAuth('user'), async (req: AuthedRequest, r
     location: z.string().optional(),
     pricePerSessionInr: z.coerce.number().int().min(100).optional(),
     pricePresets: z.array(z.coerce.number().int().min(100)).optional(),
+    allowChat: z.boolean().optional(),
+    allowAudio: z.boolean().optional(),
+    allowVideo: z.boolean().optional(),
+    allowRandom: z.boolean().optional(),
+    quietHoursStart: z.string().optional(),
+    quietHoursEnd: z.string().optional(),
   });
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) {
@@ -1222,6 +1276,70 @@ appRouter.post('/notifications/read-all', requireAuth('user'), async (req: Authe
   await prisma.notification.updateMany({
     where: { userId: req.auth!.sub, read: false },
     data: { read: true },
+  });
+  res.json({ ok: true });
+});
+
+appRouter.patch('/bookings/:id/reschedule', requireAuth('user'), async (req: AuthedRequest, res) => {
+  const schema = z.object({
+    proposedDateLabel: z.string().min(2).max(60),
+    proposedTimeLabel: z.string().min(2).max(60),
+    note: z.string().max(300).optional(),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid reschedule payload.' });
+    return;
+  }
+  const booking = await prisma.booking.update({
+    where: { id: String(req.params.id) },
+    data: {
+      status: 'rescheduled',
+      proposedDateLabel: parsed.data.proposedDateLabel,
+      proposedTimeLabel: parsed.data.proposedTimeLabel,
+      note: parsed.data.note,
+    },
+  });
+  res.json({ ok: true, booking });
+});
+
+appRouter.post('/banners/:id/track', async (req, res) => {
+  const type = req.body?.type === 'click' ? 'clicks' : 'impressions';
+  await prisma.banner.update({
+    where: { id: String(req.params.id) },
+    data: { [type]: { increment: 1 } },
+  }).catch(() => {});
+  res.json({ ok: true });
+});
+
+appRouter.post('/profile/ai-avatar', requireAuth('user'), async (req: AuthedRequest, res) => {
+  const schema = z.object({ avatarKey: z.string().min(1) });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Avatar key required.' });
+    return;
+  }
+  await prisma.user.update({
+    where: { id: req.auth!.sub },
+    data: { avatarKey: parsed.data.avatarKey },
+  });
+  res.json({ ok: true, avatarUrl: await resolveKey(parsed.data.avatarKey) });
+});
+
+appRouter.post('/notifications/subscribe', requireAuth('user'), async (req: AuthedRequest, res) => {
+  const schema = z.object({
+    endpoint: z.string().url(),
+    keys: z.record(z.string()),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid push subscription.' });
+    return;
+  }
+  await prisma.pushSubscription.upsert({
+    where: { endpoint: parsed.data.endpoint },
+    update: { userId: req.auth!.sub, keys: parsed.data.keys },
+    create: { userId: req.auth!.sub, endpoint: parsed.data.endpoint, keys: parsed.data.keys },
   });
   res.json({ ok: true });
 });

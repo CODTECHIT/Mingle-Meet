@@ -52,6 +52,7 @@ import {
   WithdrawScreen,
 } from './components/subpages/CommerceScreens';
 import {
+  BankDetailsScreen,
   EditProfileScreen,
   HelpSupportScreen,
   LegalDocScreen,
@@ -212,6 +213,8 @@ const MingleShell: React.FC = () => {
         return <RewardsScreen />;
       case 'call_history':
         return <CallHistoryScreen />;
+      case 'bank_details':
+        return <BankDetailsScreen />;
       default:
         return <JoinScreen />;
     }

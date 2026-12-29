@@ -12,6 +12,7 @@ import {
   FileCheck,
   Lock,
   Mail,
+  Phone,
   User,
 } from 'lucide-react';
 import { calcAge, useApp } from '../../context/AppContext';
@@ -27,7 +28,10 @@ export const MaleRegistrationScreen: React.FC = () => {
   const [showPw, setShowPw] = useState(false);
   const [dob, setDob] = useState('1998-06-14');
   const [handle, setHandle] = useState('');
+  const [phoneNumber, setPhoneNumber] = useState('');
   const [city, setCity] = useState('');
+  const [languages, setLanguages] = useState('English, Hindi');
+  const [interests, setInterests] = useState('Music, Travel, Movies');
   const [avatarKey, setAvatarKey] = useState('');
   const [avatarPreview, setAvatarPreview] = useState('');
   const [idDocumentKey, setIdDocumentKey] = useState('');
@@ -92,9 +96,12 @@ export const MaleRegistrationScreen: React.FC = () => {
         fullName,
         email,
         password,
+        phoneNumber: phoneNumber.trim() || undefined,
         handle,
         dateOfBirth: dob,
         city,
+        languages: languages.split(',').map((s) => s.trim()).filter(Boolean),
+        interests: interests.split(',').map((s) => s.trim()).filter(Boolean),
         avatar: avatarPreview,
         avatarKey: avatarKey || undefined,
         idUploaded: true,
@@ -151,6 +158,16 @@ export const MaleRegistrationScreen: React.FC = () => {
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="Full Name"
+                className="w-full bg-transparent text-sm text-white placeholder-[#D9C9D0]/60 focus:outline-none"
+              />
+            </label>
+            <label className="flex items-center rounded-2xl bg-[#1A050E] border-[1.5px] border-[#FFC928]/60 px-3.5 h-12">
+              <Phone size={17} className="text-[#FFC928] mr-3 shrink-0" />
+              <input
+                type="tel"
+                value={phoneNumber}
+                onChange={(e) => setPhoneNumber(e.target.value)}
+                placeholder="Mobile Number (optional)"
                 className="w-full bg-transparent text-sm text-white placeholder-[#D9C9D0]/60 focus:outline-none"
               />
             </label>
@@ -242,6 +259,22 @@ export const MaleRegistrationScreen: React.FC = () => {
               placeholder="City (e.g. Hyderabad)"
               className="w-full rounded-xl bg-[#13030A] border border-[#8A1A4C]/70 px-3 py-2.5 text-xs text-white placeholder-[#D9C9D0]/60 focus:outline-none focus:border-[#FFC928]"
             />
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                type="text"
+                value={languages}
+                onChange={(e) => setLanguages(e.target.value)}
+                placeholder="Languages (e.g. English, Hindi)"
+                className="w-full rounded-xl bg-[#13030A] border border-[#8A1A4C]/70 px-3 py-2 text-xs text-white placeholder-[#D9C9D0]/60 focus:outline-none focus:border-[#FFC928]"
+              />
+              <input
+                type="text"
+                value={interests}
+                onChange={(e) => setInterests(e.target.value)}
+                placeholder="Interests (e.g. Music, Travel)"
+                className="w-full rounded-xl bg-[#13030A] border border-[#8A1A4C]/70 px-3 py-2 text-xs text-white placeholder-[#D9C9D0]/60 focus:outline-none focus:border-[#FFC928]"
+              />
+            </div>
             <input
               ref={avatarInputRef}
               type="file"

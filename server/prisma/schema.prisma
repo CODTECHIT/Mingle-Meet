@@ -70,6 +70,7 @@ enum TransactionCategory {
 enum BookingStatus {
   requested
   confirmed
+  rescheduled
   completed
   cancelled
 }
@@ -102,10 +103,13 @@ model User {
   email               String             @unique
   passwordHash        String
   age                 Int
-  dateOfBirth         String
-  avatarKey           String?
-  city                String             @default("")
-  shareLocationOptIn  Boolean            @default(false)
+  dateOfBirth              String
+  phoneNumber              String?
+  avatarKey                String?
+  city                     String             @default("")
+  languages                String[]           @default(["English"])
+  interests                String[]           @default([])
+  shareLocationOptIn       Boolean            @default(false)
   verified            Boolean            @default(false)
   verificationStatus  VerificationStatus @default(pending)
   planTier            PlanTier           @default(free)
@@ -197,6 +201,8 @@ model FemaleProfile {
   fanRoomActivated      Boolean        @default(false)
   topicTags             String[]       @default([])
   currentViewers        Int            @default(0)
+  introVideoKey         String?
+  privateSpaceApproved  Boolean        @default(false)
   upiId                 String?
   bankAccountNumber     String?
   ifscCode              String?
@@ -386,6 +392,7 @@ model Wallet {
   userId             String   @unique
   coinsBalance       Int      @default(0)
   earningsInrBalance Int      @default(0)
+  pendingEarningsInr Int      @default(0)
   rewardsPoints      Int      @default(0)
   lastDailyCheckIn   String?
   freeTalkMinutes    Int      @default(0)
@@ -423,9 +430,10 @@ model Plan {
   priceInr      Int
   durationDays  Int
   durationLabel String
-  popular       Boolean  @default(false)
-  icon          String   @default("diamond")
-  features      String[] @default([])
+  popular             Boolean  @default(false)
+  icon                String   @default("diamond")
+  monthlyRequestQuota Int      @default(5)
+  features            String[] @default([])
   ctaLabel      String   @default("Subscribe")
   active        Boolean  @default(true)
 }
@@ -466,8 +474,11 @@ model Booking {
   timeLabel     String
   durationMins  Int           @default(60)
   priceInr      Int
-  locationLabel String?
-  status        BookingStatus @default(requested)
+  locationLabel     String?
+  proposedDateLabel String?
+  proposedTimeLabel String?
+  note              String?
+  status            BookingStatus @default(requested)
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
 
@@ -487,6 +498,12 @@ model Availability {
   location          String?
   pricePerSessionInr Int          @default(10000)
   pricePresets      Int[]         @default([10000, 15000, 20000])
+  allowChat         Boolean       @default(true)
+  allowAudio        Boolean       @default(true)
+  allowVideo        Boolean       @default(true)
+  allowRandom       Boolean       @default(true)
+  quietHoursStart   String?
+  quietHoursEnd     String?
   updatedAt         DateTime      @updatedAt
 
   creator           FemaleProfile @relation(fields: [creatorId], references: [id], onDelete: Cascade)
@@ -497,9 +514,11 @@ model Payout {
   creatorId   String
   amountInr   Int
   method      String        // "UPI" | "Bank Transfer"
-  destination String
-  status      PayoutStatus  @default(processing)
-  createdAt   DateTime      @default(now())
+  destination     String
+  status          PayoutStatus  @default(processing)
+  rejectionReason String?
+  payoutRef       String?
+  createdAt       DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
 
   creator     FemaleProfile @relation(fields: [creatorId], references: [id], onDelete: Cascade)
@@ -584,6 +603,33 @@ model Banner {
   actionScreen  String
   active        Boolean  @default(true)
   sortOrder     Int      @default(0)
+  startsAt      DateTime?
+  endsAt        DateTime?
+  impressions   Int      @default(0)
+  clicks        Int      @default(0)
+}
+
+model Review {
+  id           String   @id @default(cuid())
+  creatorId    String
+  reviewerId   String
+  reviewerName String
+  stars        Int
+  comment      String?
+  status       String   @default("visible") // "visible" | "hidden"
+  createdAt    DateTime @default(now())
+
+  @@index([creatorId])
+}
+
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  endpoint  String   @unique
+  keys      Json
+  createdAt DateTime @default(now())
+
+  @@index([userId])
 }
 
 model PlatformSetting {

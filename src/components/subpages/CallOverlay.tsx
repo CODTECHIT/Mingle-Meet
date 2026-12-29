@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   CameraOff,
   Coins,
@@ -15,6 +15,8 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Gift } from '../../models/types';
+import { getSocket } from '../../services/socketClient';
+import { createCallPeerConnection, startLocalMedia, stopMediaStream } from '../../services/webrtcClient';
 import { SafeImage } from '../shared/CommonUI';
 import { GiftPickerSheet } from '../shared/GiftPickerSheet';
 
@@ -27,6 +29,10 @@ export const CallOverlay: React.FC = () => {
   const [camOff, setCamOff] = useState(false);
   const [giftOpen, setGiftOpen] = useState(false);
   const [floatingGift, setFloatingGift] = useState<string | null>(null);
+  const localVideoRef = useRef<HTMLVideoElement | null>(null);
+  const remoteVideoRef = useRef<HTMLVideoElement | null>(null);
+  const localStreamRef = useRef<MediaStream | null>(null);
+  const pcRef = useRef<RTCPeerConnection | null>(null);
 
   useEffect(() => {
     if (!activeCall) {
@@ -51,6 +57,77 @@ export const CallOverlay: React.FC = () => {
     }, 1000);
     return () => window.clearInterval(interval);
   }, [activeCall, connected]);
+
+  useEffect(() => {
+    if (!activeCall || !connected) return;
+    let cancelled = false;
+    const partnerId = activeCall.incoming ? activeCall.callerId : activeCall.receiverId;
+    const sock = getSocket();
+
+    (async () => {
+      const stream = await startLocalMedia({
+        audio: true,
+        video: activeCall.type === 'video',
+      });
+      if (cancelled) {
+        stopMediaStream(stream);
+        return;
+      }
+      localStreamRef.current = stream;
+      if (localVideoRef.current && stream) {
+        localVideoRef.current.srcObject = stream;
+      }
+      const pc = createCallPeerConnection(partnerId, stream, (remoteStream) => {
+        if (remoteVideoRef.current) {
+          remoteVideoRef.current.srcObject = remoteStream;
+        }
+      });
+      pcRef.current = pc;
+
+      if (!activeCall.incoming && sock) {
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        sock.emit('call:signal', { toUserId: partnerId, signal: { type: 'offer', sdp: offer } });
+      }
+    })();
+
+    const onSignal = async (payload: { fromUserId: string; signal: { type: string; sdp?: RTCSessionDescriptionInit; candidate?: RTCIceCandidateInit } }) => {
+      const pc = pcRef.current;
+      if (!pc || payload.fromUserId !== partnerId) return;
+      if (payload.signal.type === 'offer' && payload.signal.sdp) {
+        await pc.setRemoteDescription(new RTCSessionDescription(payload.signal.sdp));
+        const ans = await pc.createAnswer();
+        await pc.setLocalDescription(ans);
+        sock?.emit('call:signal', { toUserId: partnerId, signal: { type: 'answer', sdp: ans } });
+      } else if (payload.signal.type === 'answer' && payload.signal.sdp) {
+        await pc.setRemoteDescription(new RTCSessionDescription(payload.signal.sdp));
+      } else if (payload.signal.type === 'ice' && payload.signal.candidate) {
+        await pc.addIceCandidate(new RTCIceCandidate(payload.signal.candidate)).catch(() => {});
+      }
+    };
+
+    sock?.on('call:signal', onSignal);
+    return () => {
+      cancelled = true;
+      sock?.off('call:signal', onSignal);
+      pcRef.current?.close();
+      pcRef.current = null;
+      stopMediaStream(localStreamRef.current);
+      localStreamRef.current = null;
+    };
+  }, [activeCall?.id, connected]);
+
+  useEffect(() => {
+    localStreamRef.current?.getAudioTracks().forEach((t) => {
+      t.enabled = !muted;
+    });
+  }, [muted]);
+
+  useEffect(() => {
+    localStreamRef.current?.getVideoTracks().forEach((t) => {
+      t.enabled = !camOff;
+    });
+  }, [camOff]);
 
   if (!activeCall) return null;
 
@@ -79,6 +156,25 @@ export const CallOverlay: React.FC = () => {
               : 'opacity-90'
           }`}
         />
+        {activeCall.type === 'video' && connected && (
+          <>
+            <video
+              ref={remoteVideoRef}
+              autoPlay
+              playsInline
+              className="absolute inset-0 w-full h-full object-cover"
+            />
+            {!camOff && (
+              <video
+                ref={localVideoRef}
+                autoPlay
+                muted
+                playsInline
+                className="absolute top-16 right-4 z-20 w-24 h-32 rounded-2xl object-cover border-2 border-[#FFC928] shadow-xl bg-black"
+              />
+            )}
+          </>
+        )}
         <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/25 to-[#0A0206]/95" />
 
         {/* Top Bar */}

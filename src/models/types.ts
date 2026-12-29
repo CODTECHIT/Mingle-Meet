@@ -47,7 +47,10 @@ export interface User {
   age: number;
   dateOfBirth: string;
   avatar: string;
+  phoneNumber?: string;
   city: string;
+  languages?: string[];
+  interests?: string[];
   shareLocationOptIn: boolean;
   verified: boolean;
   verificationStatus: VerificationStatus;
@@ -94,6 +97,8 @@ export interface FemaleProfile {
   topicTags: string[];
   currentViewers?: number;
   badgeLabel?: string;
+  introVideoUrl?: string;
+  privateSpaceApproved?: boolean;
   upiId?: string;
   bankAccountNumber?: string;
   ifscCode?: string;
@@ -210,6 +215,7 @@ export interface Wallet {
   userId: string;
   coinsBalance: number;
   earningsInrBalance: number;
+  pendingEarningsInr?: number;
   rewardsPoints: number;
   updatedAt: string;
 }
@@ -247,6 +253,7 @@ export interface Plan {
   durationLabel: string;
   popular?: boolean;
   icon: 'diamond' | 'crown';
+  monthlyRequestQuota?: number;
   features: string[];
   ctaLabel: string;
 }
@@ -270,7 +277,7 @@ export interface Subscription {
   expiresAt: string;
 }
 
-export type BookingStatus = 'requested' | 'confirmed' | 'completed' | 'cancelled';
+export type BookingStatus = 'requested' | 'confirmed' | 'rescheduled' | 'completed' | 'cancelled';
 
 export interface Booking {
   id: string;
@@ -295,6 +302,9 @@ export interface Booking {
   durationMins: number;
   priceInr: number;
   locationLabel?: string;
+  proposedDateLabel?: string;
+  proposedTimeLabel?: string;
+  note?: string;
   status: BookingStatus;
   createdAt: string;
 }
@@ -307,6 +317,12 @@ export interface Availability {
   location?: string;
   pricePerSessionInr: number;
   pricePresets: number[];
+  allowChat?: boolean;
+  allowAudio?: boolean;
+  allowVideo?: boolean;
+  allowRandom?: boolean;
+  quietHoursStart?: string;
+  quietHoursEnd?: string;
 }
 
 export interface Payout {
@@ -316,6 +332,8 @@ export interface Payout {
   method: 'UPI' | 'Bank Transfer';
   destination: string;
   status: 'completed' | 'processing' | 'failed';
+  rejectionReason?: string;
+  payoutRef?: string;
   createdAt: string;
   dateLabel: string;
 }
@@ -501,5 +519,7 @@ export type AppScreen =
   | 'group_rooms'
   | 'rewards'
   | 'call_history'
+  | 'bank_details'
+  | 'ai_avatar'
   // Full-width Admin Panel
   | 'admin_panel';

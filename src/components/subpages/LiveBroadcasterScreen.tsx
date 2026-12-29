@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   CameraOff,
   CheckCircle2,
@@ -16,6 +16,8 @@ import {
   X,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { getSocket } from '../../services/socketClient';
+import { startLocalMedia, stopMediaStream } from '../../services/webrtcClient';
 import { formatInr } from '../../utils/earningsMath';
 import { GlowButton, SafeImage } from '../shared/CommonUI';
 
@@ -34,6 +36,45 @@ export const LiveBroadcasterScreen: React.FC = () => {
   const [noteInput, setNoteInput] = useState('');
   const [showNoteComposer, setShowNoteComposer] = useState(false);
   const [safetySheetOpen, setSafetySheetOpen] = useState(false);
+  const previewVideoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+
+  useEffect(() => {
+    if (phase === 'summary') {
+      stopMediaStream(streamRef.current);
+      streamRef.current = null;
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      const s = await startLocalMedia({ audio: true, video: true });
+      if (cancelled) {
+        stopMediaStream(s);
+        return;
+      }
+      streamRef.current = s;
+      if (previewVideoRef.current && s) {
+        previewVideoRef.current.srcObject = s;
+      }
+    })();
+    return () => {
+      cancelled = true;
+      stopMediaStream(streamRef.current);
+      streamRef.current = null;
+    };
+  }, [phase]);
+
+  useEffect(() => {
+    streamRef.current?.getAudioTracks().forEach((t) => {
+      t.enabled = !micMuted;
+    });
+  }, [micMuted]);
+
+  useEffect(() => {
+    streamRef.current?.getVideoTracks().forEach((t) => {
+      t.enabled = !camOff;
+    });
+  }, [camOff]);
 
   useEffect(() => {
     if (phase !== 'live') return;
@@ -278,6 +319,21 @@ export const LiveBroadcasterScreen: React.FC = () => {
               <li>Automated content moderation monitors video &amp; chat in real time.</li>
               <li>You can report or block disruptive viewers immediately from chat.</li>
             </ul>
+            <button
+              type="button"
+              onClick={() => {
+                getSocket()?.emit('live:moderate', {
+                  sessionId: state.liveSessions[0]?.id ?? 'live',
+                  targetUserId: 'all',
+                  action: 'mute',
+                });
+                setSafetySheetOpen(false);
+                showToast('Chat moderation mode enabled for room.', 'pink');
+              }}
+              className="w-full py-2.5 rounded-full bg-[#FF1469]/20 border border-[#FF1469]/60 text-xs font-semibold text-[#FF8BB3] cursor-pointer"
+            >
+              Mute Disruptive Viewers
+            </button>
             <GlowButton variant="pink" size="sm" fullWidth onClick={() => setSafetySheetOpen(false)}>
               Got It
             </GlowButton>

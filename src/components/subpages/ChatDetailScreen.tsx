@@ -15,6 +15,7 @@ import {
 import { useApp } from '../../context/AppContext';
 import { Gift } from '../../models/types';
 import { uploadMediaFile } from '../../services/mediaUpload';
+import { getSocket } from '../../services/socketClient';
 import { SafeImage, VerifiedTick } from '../shared/CommonUI';
 import { GiftPickerSheet } from '../shared/GiftPickerSheet';
 
@@ -38,6 +39,28 @@ export const ChatDetailScreen: React.FC = () => {
   const [recordSeconds, setRecordSeconds] = useState(0);
   const [playingMsgId, setPlayingMsgId] = useState<string | null>(null);
   const [playProgress, setPlayProgress] = useState<number>(0);
+  const [partnerTyping, setPartnerTyping] = useState(false);
+
+  useEffect(() => {
+    const cid = conv?.id;
+    const sock = getSocket();
+    if (!cid || !sock) return;
+    sock.emit('chat:join', cid);
+    let clearTimer: number | undefined;
+    const onTyping = (payload: { conversationId: string; userId: string; isTyping: boolean }) => {
+      if (payload.conversationId !== cid || payload.userId === state.currentUser?.id) return;
+      setPartnerTyping(payload.isTyping);
+      if (clearTimer) window.clearTimeout(clearTimer);
+      if (payload.isTyping) {
+        clearTimer = window.setTimeout(() => setPartnerTyping(false), 3000);
+      }
+    };
+    sock.on('chat:typing', onTyping);
+    return () => {
+      sock.off('chat:typing', onTyping);
+      if (clearTimer) window.clearTimeout(clearTimer);
+    };
+  }, [conv?.id, state.currentUser?.id]);
 
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -177,7 +200,7 @@ export const ChatDetailScreen: React.FC = () => {
             {conv.verified && <VerifiedTick size="xs" />}
           </div>
           <p className="text-[10.5px] text-[#4ADE80]">
-            {conv.online ? 'Online • Encrypted Chat' : 'Recently active'}
+            {partnerTyping ? 'Typing...' : conv.online ? 'Online • Encrypted Chat' : 'Recently active'}
           </p>
         </div>
 
@@ -357,7 +380,13 @@ export const ChatDetailScreen: React.FC = () => {
 
         <input
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => {
+            setText(e.target.value);
+            getSocket()?.emit('chat:typing', {
+              conversationId: conv.id,
+              isTyping: e.target.value.trim().length > 0,
+            });
+          }}
           placeholder={
             recordingVoice
               ? `Recording 0:${String(recordSeconds).padStart(2, '0')} • tap mic to send`

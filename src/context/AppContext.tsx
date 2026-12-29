@@ -97,10 +97,13 @@ interface AppContextValue {
     fullName: string;
     email: string;
     password?: string;
+    phoneNumber?: string;
     handle: string;
     dateOfBirth: string;
     city?: string;
     bio?: string;
+    languages?: string[];
+    interests?: string[];
     avatar?: string;
     avatarKey?: string;
     idUploaded: boolean;
@@ -110,6 +113,12 @@ interface AppContextValue {
     selfieUploaded: boolean;
     selfieUrl?: string;
     selfieKey?: string;
+    introVideoKey?: string;
+    galleryKeys?: string[];
+    upiId?: string;
+    bankAccountNumber?: string;
+    ifscCode?: string;
+    accountHolderName?: string;
   }) => Promise<{ ok: boolean; error?: string }>;
   isHandleAvailable: (handle: string) => boolean;
   logout: () => void;
@@ -132,9 +141,11 @@ interface AppContextValue {
   activateFanRoom: () => void;
   updateAvailability: (patch: Partial<Availability>) => void;
   respondToBooking: (bookingId: string, status: 'confirmed' | 'cancelled' | 'completed') => void;
+  rescheduleBooking: (bookingId: string, proposedDateLabel: string, proposedTimeLabel: string, note?: string) => void;
   submitWithdrawal: (amountInr: number, method: 'UPI' | 'Bank Transfer', destination: string) => { ok: boolean; error?: string };
   completeBroadcastSession: (title: string, durationSec: number, viewers: number, giftsCount: number, earningsInr: number) => void;
   updateCreatorStudio: (patch: Partial<FemaleProfile>) => void;
+  updateCreatorBankDetails: (patch: { accountHolderName?: string; upiId?: string; bankAccountNumber?: string; ifscCode?: string }) => void;
   addCreatorMedia: (payload: { url: string; caption?: string; locked: boolean; requiredTier?: PlanTier }) => void;
   toggleCreatorMediaLock: (mediaId: string) => void;
   deleteCreatorMedia: (mediaId: string) => void;
@@ -197,7 +208,9 @@ interface AppContextValue {
   createGroupRoom: (payload: { title: string; category: string; language: string; mode: 'audio' | 'video'; visibility: 'public' | 'private'; coinsPerMin: number; maxParticipants: number }) => void;
   joinGroupRoom: (roomId: string) => void;
   submitSupportTicket: (payload: { category: SupportTicket['category']; subject: string; message: string }) => void;
-  submitCreatorRating: (creatorId: string, stars: number) => void;
+  submitCreatorRating: (creatorId: string, stars: number, comment?: string) => void;
+  adminReviewPrivateSpace: (creatorId: string, approved: boolean) => void;
+  adminRunSettlements: () => Promise<void>;
   adminUpdateServicePricing: (pricing: ServicePricing) => void;
   adminUpdateFreeCoinsConfig: (cfg: FreeCoinsConfig) => void;
   adminUpsertCoinPack: (pack: CoinPack, isNew?: boolean) => void;
@@ -1001,13 +1014,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           handle: payload.handle.trim().replace(/^@/, ''),
           email: payload.email.trim().toLowerCase(),
           password: payload.password || undefined,
+          phoneNumber: payload.phoneNumber || undefined,
           dateOfBirth: payload.dateOfBirth,
           city: payload.city || 'Hyderabad',
           bio: payload.bio,
+          languages: payload.languages,
+          interests: payload.interests,
           avatarKey: payload.avatarKey || payload.avatar,
           idDocumentType: payload.idDocumentType ?? 'aadhaar',
           idDocumentKey: payload.idDocumentKey || payload.idDocumentUrl,
           selfieKey: payload.selfieKey || payload.selfieUrl,
+          introVideoKey: payload.introVideoKey,
+          galleryKeys: payload.galleryKeys,
+          upiId: payload.upiId,
+          bankAccountNumber: payload.bankAccountNumber,
+          ifscCode: payload.ifscCode,
+          accountHolderName: payload.accountHolderName,
         }),
       });
       setAccessToken(res.accessToken);
@@ -1377,6 +1399,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const updateAvailability = (patch: Partial<Availability>) => {
+    syncApi('/availability', 'PUT', patch);
     setState((prev) => ({
       ...prev,
       availability: { ...prev.availability, ...patch },
@@ -1384,7 +1407,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     showToast('Availability & session rate updated.', 'pink');
   };
 
+  const rescheduleBooking: AppContextValue['rescheduleBooking'] = (bookingId, proposedDateLabel, proposedTimeLabel, note) => {
+    syncApi(`/bookings/${bookingId}/reschedule`, 'PATCH', { proposedDateLabel, proposedTimeLabel, note });
+    setState((prev) => ({
+      ...prev,
+      bookings: prev.bookings.map((b) =>
+        b.id === bookingId
+          ? { ...b, status: 'rescheduled', proposedDateLabel, proposedTimeLabel, note }
+          : b
+      ),
+    }));
+    showToast('Reschedule proposal sent!', 'gold');
+  };
+
   const respondToBooking = (bookingId: string, status: 'confirmed' | 'cancelled' | 'completed') => {
+    syncApi(`/bookings/${bookingId}`, 'PATCH', { status });
     setState((prev) => {
       const target = prev.bookings.find((b) => b.id === bookingId);
       let nextCreatorTxs = prev.creatorTransactions;
@@ -1523,6 +1560,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         },
       };
     });
+  };
+
+  const updateCreatorBankDetails: AppContextValue['updateCreatorBankDetails'] = (patch) => {
+    if (!state.currentUser) return;
+    syncApi('/creators/me/bank-details', 'PUT', patch);
+    const uid = state.currentUser.id;
+    setState((prev) => ({
+      ...prev,
+      creators: prev.creators.map((c) => (c.userId === uid ? { ...c, ...patch } : c)),
+    }));
+    showToast('Payout & bank details saved!', 'green');
   };
 
   const updateCreatorStudio = (patch: Partial<FemaleProfile>) => {
@@ -2136,10 +2184,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const submitSupportTicket: AppContextValue['submitSupportTicket'] = (payload) => {
     if (!state.currentUser) return;
+    syncApi('/support/tickets', 'POST', payload);
     const ticket: SupportTicket = {
       id: `sup_${Date.now()}`,
       userId: state.currentUser.id,
       userName: state.currentUser.fullName,
+      userRole: state.currentUser.role,
       category: payload.category,
       subject: payload.subject.trim(),
       message: payload.message.trim(),
@@ -2153,7 +2203,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     showToast('Support ticket submitted! Our team will respond shortly.', 'green');
   };
 
-  const submitCreatorRating = (creatorId: string, stars: number) => {
+  const submitCreatorRating = (creatorId: string, stars: number, comment?: string) => {
+    syncApi(`/creators/${creatorId}/rate`, 'POST', { stars, comment });
     setState((prev) => ({
       ...prev,
       creators: prev.creators.map((c) => {
@@ -2168,6 +2219,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }),
     }));
     showToast(`Thanks for rating ${stars} ★!`, 'gold');
+  };
+
+  const adminReviewPrivateSpace = (creatorId: string, approved: boolean) => {
+    syncApi(`/admin/creators/${creatorId}/private-space-review`, 'POST', { approved });
+    setState((prev) => ({
+      ...prev,
+      creators: prev.creators.map((c) =>
+        c.id === creatorId ? { ...c, privateSpaceApproved: approved } : c
+      ),
+    }));
+    showToast(approved ? 'Private Space profile approved!' : 'Private Space visibility suspended.', approved ? 'green' : 'gold');
+  };
+
+  const adminRunSettlements = async () => {
+    const res = await apiRequest<{ settledCount: number; settledTotal: number }>('/admin/settlements/run', { method: 'POST' });
+    await hydrateAdminBootstrap();
+    showToast(`Settled ₹${res.settledTotal.toLocaleString('en-IN')} across ${res.settledCount} creator wallets.`, 'green');
   };
 
   const adminUpdateServicePricing = (pricing: ServicePricing) => {
@@ -2432,9 +2500,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         activateFanRoom,
         updateAvailability,
         respondToBooking,
+        rescheduleBooking,
         submitWithdrawal,
         completeBroadcastSession,
         updateCreatorStudio,
+        updateCreatorBankDetails,
         addCreatorMedia,
         toggleCreatorMediaLock,
         deleteCreatorMedia,
@@ -2488,6 +2558,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         joinGroupRoom,
         submitSupportTicket,
         submitCreatorRating,
+        adminReviewPrivateSpace,
+        adminRunSettlements,
         adminUpdateServicePricing,
         adminUpdateFreeCoinsConfig,
         adminUpsertCoinPack,

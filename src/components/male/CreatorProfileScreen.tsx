@@ -47,6 +47,7 @@ export const CreatorProfileScreen: React.FC = () => {
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [ratingOpen, setRatingOpen] = useState(false);
   const [selectedStars, setSelectedStars] = useState(5);
+  const [reviewComment, setReviewComment] = useState('');
   const [selectedMeet, setSelectedMeet] = useState<'1 Night' | 'Dinner Date' | 'Evening Meetup' | 'Custom Date'>('1 Night');
   const [bookSlot, setBookSlot] = useState('Tonight, 8:30 PM');
 
@@ -483,10 +484,18 @@ export const CreatorProfileScreen: React.FC = () => {
                 </button>
               ))}
             </div>
+            <textarea
+              rows={2}
+              value={reviewComment}
+              onChange={(e) => setReviewComment(e.target.value)}
+              placeholder="Write a short review (optional)..."
+              className="w-full rounded-xl bg-[#13030A] border border-[#8A1A4C]/70 p-2.5 text-xs text-white placeholder-[#D9C9D0]/60 focus:outline-none focus:border-[#FFC928]"
+            />
             <button
               type="button"
               onClick={() => {
-                submitCreatorRating(creator.id, selectedStars);
+                submitCreatorRating(creator.id, selectedStars, reviewComment.trim() || undefined);
+                setReviewComment('');
                 setRatingOpen(false);
               }}
               className="w-full py-2.5 rounded-full text-sm font-bold text-white bg-gradient-to-r from-[#FF1469] to-[#E10B57] shadow-[0_0_16px_rgba(255,20,105,0.5)] cursor-pointer"

@@ -100,9 +100,12 @@ export const FemaleEarningsScreen: React.FC = () => {
         <div className="flex items-center gap-3 min-w-0">
           <Wallet size={30} className="text-[#FFC928] shrink-0 drop-shadow-[0_0_10px_rgba(255,201,40,0.6)]" />
           <div className="min-w-0">
-            <p className="text-xs text-[#E6D6DD]">Total Earnings</p>
+            <p className="text-xs text-[#E6D6DD]">Available Withdrawable Balance</p>
             <p className="text-2xl font-extrabold text-[#FFE36B] tabular-nums leading-tight drop-shadow-[0_0_8px_rgba(255,201,40,0.35)]">
-              ₹ {formatInr(summary.allTimeInr)}
+              ₹ {formatInr(currentWallet.earningsInrBalance)}
+            </p>
+            <p className="text-[11px] text-[#D9C9D0] mt-0.5 tabular-nums">
+              Pending Settlement: ₹ {formatInr(currentWallet.pendingEarningsInr ?? 0)} • Lifetime: ₹ {formatInr(summary.allTimeInr)}
             </p>
           </div>
         </div>
