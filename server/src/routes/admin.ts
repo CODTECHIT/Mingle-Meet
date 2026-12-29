@@ -1,0 +1,533 @@
+import bcrypt from 'bcryptjs';
+import { Router } from 'express';
+import { z } from 'zod';
+import { prisma } from '../lib/prisma.js';
+import { createPresignedViewUrl } from '../lib/s3.js';
+import { AuthedRequest, requireAdminSection, requireAuth } from '../middleware/auth.js';
+
+export const adminRouter = Router();
+
+adminRouter.use(requireAuth('admin'));
+
+async function resolveKey(key: string | null | undefined): Promise<string> {
+  if (!key) return '';
+  if (key.startsWith('http://') || key.startsWith('https://')) return key;
+  return createPresignedViewUrl({ key, expiresInSeconds: 1800 });
+}
+
+async function logAudit(
+  req: AuthedRequest,
+  action: string,
+  entity: string,
+  entityId?: string,
+  details?: object
+) {
+  await prisma.auditLog.create({
+    data: {
+      actorId: req.auth!.sub,
+      actorName: req.auth!.isSuperAdmin ? 'Super Admin' : `Staff (${req.auth!.sub})`,
+      action,
+      entity,
+      entityId,
+      details: details ?? undefined,
+    },
+  });
+}
+
+adminRouter.get('/bootstrap', async (_req: AuthedRequest, res) => {
+  const [
+    users,
+    creators,
+    verifications,
+    wallets,
+    payouts,
+    bookings,
+    transactions,
+    plans,
+    coinPacks,
+    gifts,
+    banners,
+    reports,
+    blocks,
+    supportTickets,
+    liveSessions,
+    groupRooms,
+    callHistory,
+    subAdmins,
+    settings,
+    notifications,
+  ] = await Promise.all([
+    prisma.user.findMany({ orderBy: { createdAt: 'desc' } }),
+    prisma.femaleProfile.findMany({ include: { user: true }, orderBy: { createdAt: 'desc' } }),
+    prisma.verification.findMany(),
+    prisma.wallet.findMany(),
+    prisma.payout.findMany({ orderBy: { createdAt: 'desc' } }),
+    prisma.booking.findMany({ include: { member: true, creator: true }, orderBy: { createdAt: 'desc' } }),
+    prisma.transaction.findMany({ include: { user: true }, orderBy: { createdAt: 'desc' }, take: 300 }),
+    prisma.plan.findMany({ orderBy: { priceInr: 'asc' } }),
+    prisma.coinPack.findMany({ orderBy: { priceInr: 'asc' } }),
+    prisma.gift.findMany({ orderBy: { coins: 'asc' } }),
+    prisma.banner.findMany({ orderBy: { sortOrder: 'asc' } }),
+    prisma.report.findMany({ orderBy: { createdAt: 'desc' } }),
+    prisma.block.findMany({ include: { blockedUser: true }, orderBy: { createdAt: 'desc' } }),
+    prisma.supportTicket.findMany({ orderBy: { createdAt: 'desc' } }),
+    prisma.liveSession.findMany({ include: { host: true }, orderBy: { startedAt: 'desc' } }),
+    prisma.groupRoom.findMany({ orderBy: { createdAt: 'desc' } }),
+    prisma.callRecord.findMany({ orderBy: { createdAt: 'desc' }, take: 200 }),
+    prisma.staffAdmin.findMany({ where: { isSuperAdmin: false }, orderBy: { createdAt: 'desc' } }),
+    prisma.platformSetting.findMany(),
+    prisma.notification.findMany({ orderBy: { createdAt: 'desc' }, take: 100 }),
+  ]);
+
+  const settingsMap = Object.fromEntries(settings.map((s) => [s.key, s.value]));
+  const verMap: Record<string, unknown> = {};
+  for (const v of verifications) {
+    verMap[v.userId] = {
+      ...v,
+      idDocumentUrl: await resolveKey(v.idDocumentKey),
+      selfieUrl: await resolveKey(v.selfieKey),
+      submittedAt: v.submittedAt.toISOString(),
+      reviewedAt: v.reviewedAt?.toISOString(),
+    };
+  }
+
+  const walletMap: Record<string, unknown> = {};
+  for (const w of wallets) {
+    walletMap[w.userId] = w;
+  }
+
+  res.json({
+    registeredUsers: await Promise.all(
+      users.map(async (u) => ({
+        ...u,
+        passwordHash: undefined,
+        avatar: await resolveKey(u.avatarKey),
+        createdAt: u.createdAt.toISOString(),
+      }))
+    ),
+    creators: await Promise.all(
+      creators.map(async (c) => ({
+        ...c,
+        avatar: await resolveKey(c.avatarKey ?? c.user.avatarKey),
+        photos: [],
+        createdAt: c.createdAt.toISOString(),
+      }))
+    ),
+    verifications: verMap,
+    wallets: walletMap,
+    payouts: payouts.map((p) => ({
+      ...p,
+      createdAt: p.createdAt.toISOString(),
+      dateLabel: p.createdAt.toLocaleDateString('en-IN', {
+        day: '2-digit',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+    })),
+    bookings: await Promise.all(
+      bookings.map(async (b) => ({
+        ...b,
+        memberName: b.member.fullName,
+        memberAvatar: await resolveKey(b.member.avatarKey),
+        memberVerified: b.member.verified,
+        creatorName: b.creator.name,
+        creatorAvatar: await resolveKey(b.creator.avatarKey),
+        createdAt: b.createdAt.toISOString(),
+      }))
+    ),
+    creatorTransactions: transactions
+      .filter((t) => t.user.role === 'female')
+      .map((t) => ({
+        ...t,
+        createdAt: t.createdAt.toISOString(),
+        dateLabel: t.createdAt.toLocaleDateString('en-IN', {
+          day: '2-digit',
+          month: 'short',
+          hour: '2-digit',
+          minute: '2-digit',
+        }),
+      })),
+    memberTransactions: transactions
+      .filter((t) => t.user.role === 'male')
+      .map((t) => ({
+        ...t,
+        createdAt: t.createdAt.toISOString(),
+        dateLabel: t.createdAt.toLocaleDateString('en-IN', {
+          day: '2-digit',
+          month: 'short',
+          hour: '2-digit',
+          minute: '2-digit',
+        }),
+      })),
+    plans,
+    coinPacks,
+    gifts,
+    banners: await Promise.all(
+      banners.map(async (b) => ({
+        ...b,
+        imageUrl: await resolveKey(b.imageKey),
+      }))
+    ),
+    reports: reports.map((r) => ({ ...r, createdAt: r.createdAt.toISOString() })),
+    blocks: await Promise.all(
+      blocks.map(async (b) => ({
+        id: b.id,
+        blockerId: b.blockerId,
+        blockedUserId: b.blockedUserId,
+        blockedUserName: b.blockedUser.fullName,
+        blockedUserAvatar: await resolveKey(b.blockedUser.avatarKey),
+        reason: b.reason ?? undefined,
+        createdAt: b.createdAt.toISOString(),
+      }))
+    ),
+    supportTickets: supportTickets.map((t) => ({ ...t, createdAt: t.createdAt.toISOString() })),
+    liveSessions: await Promise.all(
+      liveSessions.map(async (s) => ({
+        ...s,
+        hostName: s.host.name,
+        hostAvatar: await resolveKey(s.host.avatarKey),
+        verified: s.host.verified,
+        startedAtLabel: s.isLive ? 'Live now' : s.startedAt.toLocaleDateString('en-IN'),
+      }))
+    ),
+    groupRooms: await Promise.all(
+      groupRooms.map(async (r) => ({
+        ...r,
+        hostAvatar: await resolveKey(r.hostAvatarKey),
+        createdAt: r.createdAt.toISOString(),
+      }))
+    ),
+    callHistory,
+    subAdmins: subAdmins.map((s) => ({
+      id: s.id,
+      name: s.name,
+      email: s.email,
+      role: s.role,
+      permissions: s.permissions,
+      allowedSections: s.allowedSections,
+      status: s.status,
+      active: s.active,
+      createdAt: s.createdAt.toISOString(),
+    })),
+    notifications: notifications.map((n) => ({
+      ...n,
+      timeLabel: n.createdAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
+    })),
+    commissionRates: settingsMap.commissionRates,
+    servicePricing: settingsMap.servicePricing,
+    freeCoinsConfig: settingsMap.freeCoinsConfig,
+    randomConnectConfig: settingsMap.randomConnectConfig,
+    legalDocs: settingsMap.legalDocs,
+  });
+});
+
+adminRouter.patch('/approvals/:creatorId', requireAdminSection('female_approvals'), async (req: AuthedRequest, res) => {
+  const schema = z.object({
+    status: z.enum(['verified', 'rejected', 'reverification']),
+    reason: z.string().max(500).optional(),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid approval status.' });
+    return;
+  }
+
+  const creator = await prisma.femaleProfile.findUnique({ where: { id: String(req.params.creatorId) } });
+  if (!creator) {
+    res.status(404).json({ error: 'Creator not found.' });
+    return;
+  }
+
+  const isVerified = parsed.data.status === 'verified';
+  const cleanReason = isVerified ? null : (parsed.data.reason?.trim() || null);
+
+  await prisma.$transaction([
+    prisma.femaleProfile.update({ where: { id: creator.id }, data: { verified: isVerified } }),
+    prisma.user.update({
+      where: { id: creator.userId },
+      data: { verified: isVerified, verificationStatus: parsed.data.status },
+    }),
+    prisma.verification.update({
+      where: { userId: creator.userId },
+      data: {
+        status: parsed.data.status,
+        reviewReason: cleanReason,
+        reviewedBy: req.auth!.sub,
+        reviewedAt: new Date(),
+      },
+    }),
+    prisma.notification.create({
+      data: {
+        userId: creator.userId,
+        role: 'female',
+        title: isVerified
+          ? 'Profile Approved!'
+          : parsed.data.status === 'reverification'
+            ? 'Re-verification Required'
+            : 'Verification Rejected',
+        body: isVerified
+          ? 'Your 18+ KYC is verified. You now have full access to calls, live streaming, and withdrawals.'
+          : cleanReason ?? 'Please review your verification status and resubmit KYC.',
+        type: 'system',
+      },
+    }),
+  ]);
+
+  await logAudit(req, `kyc_${parsed.data.status}`, 'FemaleProfile', creator.id, { reason: cleanReason });
+  res.json({ ok: true });
+});
+
+adminRouter.post('/users/:userId/coins', requireAdminSection('males'), async (req: AuthedRequest, res) => {
+  const schema = z.object({ delta: z.coerce.number().int().min(-50000).max(50000) });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid coin delta.' });
+    return;
+  }
+
+  const userId = String(req.params.userId);
+  const wallet = await prisma.wallet.findUnique({ where: { userId } });
+  if (!wallet) {
+    res.status(404).json({ error: 'Wallet not found.' });
+    return;
+  }
+  const nextCoins = Math.max(0, wallet.coinsBalance + parsed.data.delta);
+  await prisma.wallet.update({ where: { userId }, data: { coinsBalance: nextCoins } });
+  await logAudit(req, 'adjust_coins', 'Wallet', userId, { delta: parsed.data.delta, nextCoins });
+  res.json({ ok: true, coinsBalance: nextCoins });
+});
+
+adminRouter.patch('/payouts/:id', requireAdminSection('payouts'), async (req: AuthedRequest, res) => {
+  const schema = z.object({ action: z.enum(['approve', 'refund']) });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid payout action.' });
+    return;
+  }
+
+  const payout = await prisma.payout.findUnique({
+    where: { id: String(req.params.id) },
+    include: { creator: true },
+  });
+  if (!payout) {
+    res.status(404).json({ error: 'Payout not found.' });
+    return;
+  }
+  if (payout.status !== 'processing') {
+    res.status(409).json({ error: 'Payout has already been processed.' });
+    return;
+  }
+
+  if (parsed.data.action === 'approve') {
+    await prisma.payout.update({ where: { id: payout.id }, data: { status: 'completed' } });
+    await logAudit(req, 'payout_approve', 'Payout', payout.id, { amountInr: payout.amountInr });
+    res.json({ ok: true, status: 'completed' });
+    return;
+  }
+
+  await prisma.$transaction([
+    prisma.payout.update({ where: { id: payout.id }, data: { status: 'failed' } }),
+    prisma.wallet.update({
+      where: { userId: payout.creator.userId },
+      data: { earningsInrBalance: { increment: payout.amountInr } },
+    }),
+    prisma.transaction.create({
+      data: {
+        userId: payout.creator.userId,
+        direction: 'credit',
+        category: 'payout',
+        title: 'Withdrawal Refunded',
+        details: payout.destination,
+        amountInr: payout.amountInr,
+      },
+    }),
+  ]);
+  await logAudit(req, 'payout_refund', 'Payout', payout.id, { amountInr: payout.amountInr });
+  res.json({ ok: true, status: 'failed' });
+});
+
+adminRouter.put('/settings/:key', async (req: AuthedRequest, res) => {
+  const key = String(req.params.key);
+  const allowedKeys = new Set([
+    'commissionRates',
+    'servicePricing',
+    'freeCoinsConfig',
+    'randomConnectConfig',
+    'legalDocs',
+  ]);
+  if (!allowedKeys.has(key)) {
+    res.status(400).json({ error: 'Unknown settings key.' });
+    return;
+  }
+  await prisma.platformSetting.upsert({
+    where: { key },
+    update: { value: req.body },
+    create: { key, value: req.body },
+  });
+  await logAudit(req, 'update_setting', 'PlatformSetting', key);
+  res.json({ ok: true });
+});
+
+adminRouter.post('/staff', requireAdminSection('subadmins'), async (req: AuthedRequest, res) => {
+  const schema = z.object({
+    id: z.string().optional(),
+    name: z.string().trim().min(2),
+    email: z.string().trim().email().transform((v) => v.toLowerCase()),
+    password: z.string().min(6).optional(),
+    role: z.string().default('Operations'),
+    permissions: z.array(z.string()).default([]),
+    allowedSections: z.array(z.string()).default(['dashboard']),
+    status: z.enum(['active', 'suspended']).default('active'),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid staff member payload.' });
+    return;
+  }
+  const d = parsed.data;
+  const active = d.status === 'active';
+
+  if (d.id) {
+    const existing = await prisma.staffAdmin.findUnique({ where: { id: d.id } });
+    if (existing) {
+      const passwordHash = d.password ? await bcrypt.hash(d.password, 12) : existing.passwordHash;
+      const updated = await prisma.staffAdmin.update({
+        where: { id: d.id },
+        data: {
+          name: d.name,
+          email: d.email,
+          passwordHash,
+          role: d.role,
+          permissions: d.permissions,
+          allowedSections: d.allowedSections,
+          status: d.status,
+          active,
+        },
+      });
+      await logAudit(req, 'update_staff', 'StaffAdmin', updated.id);
+      res.json({ staff: { ...updated, passwordHash: undefined } });
+      return;
+    }
+  }
+
+  if (!d.password) {
+    res.status(400).json({ error: 'Password is required when creating a new staff account.' });
+    return;
+  }
+  const created = await prisma.staffAdmin.create({
+    data: {
+      name: d.name,
+      email: d.email,
+      passwordHash: await bcrypt.hash(d.password, 12),
+      role: d.role,
+      isSuperAdmin: false,
+      permissions: d.permissions,
+      allowedSections: d.allowedSections,
+      status: d.status,
+      active,
+    },
+  });
+  await logAudit(req, 'create_staff', 'StaffAdmin', created.id);
+  res.status(201).json({ staff: { ...created, passwordHash: undefined } });
+});
+
+adminRouter.delete('/staff/:id', requireAdminSection('subadmins'), async (req: AuthedRequest, res) => {
+  await prisma.staffAdmin.deleteMany({
+    where: { id: String(req.params.id), isSuperAdmin: false },
+  });
+  await logAudit(req, 'delete_staff', 'StaffAdmin', String(req.params.id));
+  res.json({ ok: true });
+});
+
+adminRouter.post('/plans', requireAdminSection('plans'), async (req: AuthedRequest, res) => {
+  const schema = z.object({
+    id: z.string().min(2),
+    name: z.string().min(2),
+    priceInr: z.coerce.number().int().min(1),
+    durationDays: z.coerce.number().int().min(1),
+    durationLabel: z.string().min(1),
+    popular: z.boolean().default(false),
+    icon: z.enum(['diamond', 'crown']).default('diamond'),
+    features: z.array(z.string()).default([]),
+    ctaLabel: z.string().default('Subscribe'),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid subscription plan payload.' });
+    return;
+  }
+  const plan = await prisma.plan.upsert({
+    where: { id: parsed.data.id },
+    update: parsed.data,
+    create: parsed.data,
+  });
+  await logAudit(req, 'upsert_plan', 'Plan', plan.id);
+  res.json({ plan });
+});
+
+adminRouter.post('/gifts', requireAdminSection('gifts'), async (req: AuthedRequest, res) => {
+  const schema = z.object({
+    id: z.string().optional(),
+    name: z.string().min(1),
+    emoji: z.string().min(1),
+    coins: z.coerce.number().int().min(1),
+    inrValue: z.coerce.number().int().min(1),
+    accentColor: z.string().default('#FF1469'),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid gift payload.' });
+    return;
+  }
+  const gift = parsed.data.id
+    ? await prisma.gift.upsert({
+        where: { id: parsed.data.id },
+        update: parsed.data,
+        create: parsed.data,
+      })
+    : await prisma.gift.create({ data: parsed.data });
+  await logAudit(req, 'upsert_gift', 'Gift', gift.id);
+  res.json({ gift });
+});
+
+adminRouter.patch('/reports/:id', requireAdminSection('reports'), async (req: AuthedRequest, res) => {
+  const schema = z.object({
+    status: z.enum(['open', 'investigating', 'resolved', 'dismissed']),
+    resolutionNote: z.string().optional(),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid report update.' });
+    return;
+  }
+  const report = await prisma.report.update({
+    where: { id: String(req.params.id) },
+    data: parsed.data,
+  });
+  await logAudit(req, 'update_report', 'Report', report.id, parsed.data);
+  res.json({ report });
+});
+
+adminRouter.patch('/support/:id', requireAdminSection('support'), async (req: AuthedRequest, res) => {
+  const schema = z.object({
+    status: z.enum(['open', 'in_progress', 'resolved']),
+    adminReply: z.string().optional(),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid support ticket update.' });
+    return;
+  }
+  const ticket = await prisma.supportTicket.update({
+    where: { id: String(req.params.id) },
+    data: parsed.data,
+  });
+  await logAudit(req, 'update_support_ticket', 'SupportTicket', ticket.id, parsed.data);
+  res.json({ ticket });
+});
+
+adminRouter.get('/audit-logs', requireAdminSection('audit_exports'), async (_req, res) => {
+  const logs = await prisma.auditLog.findMany({ orderBy: { createdAt: 'desc' }, take: 200 });
+  res.json({ logs });
+});

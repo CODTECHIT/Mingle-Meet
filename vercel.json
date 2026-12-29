@@ -36,7 +36,15 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!assets/|src/|favicon\\.png|og-image\\.png).*)",
+      "source": "/api/v1/:path*",
+      "destination": "http://16.112.140.28/api/v1/:path*"
+    },
+    {
+      "source": "/health",
+      "destination": "http://16.112.140.28/health"
+    },
+    {
+      "source": "/((?!api/|assets/|src/|favicon\\.png|og-image\\.png).*)",
       "destination": "/index.html"
     }
   ]

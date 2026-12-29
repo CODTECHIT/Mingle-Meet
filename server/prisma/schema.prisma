@@ -1,0 +1,593 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  male
+  female
+}
+
+enum PresenceStatus {
+  online
+  live
+  busy
+  offline
+  new
+}
+
+enum VerificationStatus {
+  pending
+  verified
+  rejected
+  reverification
+}
+
+enum PlanTier {
+  free
+  basic
+  premium
+  diamond
+}
+
+enum MessageKind {
+  text
+  voice
+  photo
+  video_invite
+  gift
+}
+
+enum EarningCategory {
+  video_call
+  voice_call
+  paid_chat
+  live_stream
+  fan_gifts
+}
+
+enum TransactionDirection {
+  credit
+  debit
+}
+
+enum TransactionCategory {
+  video_call
+  voice_call
+  paid_chat
+  live_stream
+  fan_gifts
+  coin_recharge
+  subscription
+  payout
+  session_booking
+}
+
+enum BookingStatus {
+  requested
+  confirmed
+  completed
+  cancelled
+}
+
+enum PayoutStatus {
+  completed
+  processing
+  failed
+}
+
+enum ReportStatus {
+  open
+  investigating
+  resolved
+  dismissed
+}
+
+enum SupportStatus {
+  open
+  in_progress
+  resolved
+}
+
+model User {
+  id                  String             @id @default(cuid())
+  role                UserRole
+  fullName            String
+  handle              String             @unique
+  email               String             @unique
+  passwordHash        String
+  age                 Int
+  dateOfBirth         String
+  avatarKey           String?
+  city                String             @default("")
+  shareLocationOptIn  Boolean            @default(false)
+  verified            Boolean            @default(false)
+  verificationStatus  VerificationStatus @default(pending)
+  planTier            PlanTier           @default(free)
+  bio                 String             @default("")
+  followersCount      Int                @default(0)
+  followingCount      Int                @default(0)
+  likesCount          Int                @default(0)
+  isSuspended         Boolean            @default(false)
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+
+  femaleProfile       FemaleProfile?
+  verification        Verification?
+  wallet              Wallet?
+  mediaAssets         MediaAsset[]
+  refreshTokens       RefreshToken[]
+  subscriptions       Subscription[]
+  transactions        Transaction[]
+  bookingsAsMember    Booking[]          @relation("MemberBookings")
+  supportTickets      SupportTicket[]
+  notifications       Notification[]
+  reportsFiled        Report[]           @relation("ReporterReports")
+  reportsReceived     Report[]           @relation("TargetReports")
+  blocksInitiated     Block[]            @relation("BlockerBlocks")
+  blocksReceived      Block[]            @relation("BlockedBlocks")
+
+  @@index([role])
+  @@index([verificationStatus])
+}
+
+model StaffAdmin {
+  id              String   @id @default(cuid())
+  name            String
+  email           String   @unique
+  passwordHash    String
+  role            String   @default("Operations")
+  isSuperAdmin    Boolean  @default(false)
+  permissions     String[] @default([])
+  allowedSections String[] @default(["dashboard"])
+  status          String   @default("active")
+  active          Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  subjectId String
+  subjectType String // "user" | "admin"
+  expiresAt DateTime
+  revoked   Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user      User?    @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@index([subjectId])
+}
+
+model FemaleProfile {
+  id                    String         @id @default(cuid())
+  userId                String         @unique
+  name                  String
+  handle                String         @unique
+  age                   Int
+  avatarKey             String?
+  status                PresenceStatus @default(online)
+  isNew                 Boolean        @default(true)
+  verified              Boolean        @default(false)
+  isLiveHost            Boolean        @default(false)
+  city                  String         @default("")
+  approxDistanceKm      Int?
+  locationOptIn         Boolean        @default(false)
+  rating                Float          @default(5.0)
+  ratingsCount          Int            @default(0)
+  followersCount        Int            @default(0)
+  followingCount        Int            @default(0)
+  likesCount            Int            @default(0)
+  aboutMe               String         @default("")
+  height                String?
+  bodyType              String?
+  languages             String[]       @default(["English"])
+  interests             String[]       @default([])
+  privateRoomCoinsPerMin Int           @default(60)
+  videoCallCoinsPerMin  Int            @default(60)
+  voiceCallCoinsPerMin  Int            @default(25)
+  videoSessionPriceInr  Int            @default(1000)
+  fanRoomActivated      Boolean        @default(false)
+  topicTags             String[]       @default([])
+  currentViewers        Int            @default(0)
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
+
+  user                  User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  availability          Availability?
+  payouts               Payout[]
+  bookings              Booking[]      @relation("CreatorBookings")
+  liveSessions          LiveSession[]
+
+  @@index([status])
+  @@index([verified])
+}
+
+model Verification {
+  id                 String             @id @default(cuid())
+  userId             String             @unique
+  ageVerified        Boolean            @default(false)
+  dateOfBirth        String
+  idDocumentType     String
+  idDocumentUploaded Boolean            @default(false)
+  idDocumentKey      String?
+  selfieUploaded     Boolean            @default(false)
+  selfieKey          String?
+  status             VerificationStatus @default(pending)
+  reviewReason       String?
+  reviewedBy         String?
+  submittedAt        DateTime           @default(now())
+  reviewedAt         DateTime?
+
+  user               User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model MediaAsset {
+  id           String    @id @default(cuid())
+  ownerId      String
+  purpose      String    // "avatar" | "gallery" | "kyc_id" | "kyc_selfie" | "chat" | "banner"
+  type         String    @default("photo") // "photo" | "video" | "audio"
+  s3Key        String    @unique
+  contentType  String
+  sizeBytes    Int       @default(0)
+  locked       Boolean   @default(false)
+  requiredTier PlanTier?
+  caption      String?
+  createdAt    DateTime  @default(now())
+
+  owner        User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId, purpose])
+}
+
+model Follow {
+  id          String   @id @default(cuid())
+  followerId  String
+  followingId String
+  createdAt   DateTime @default(now())
+
+  @@unique([followerId, followingId])
+}
+
+model Like {
+  id        String   @id @default(cuid())
+  userId    String
+  targetId  String
+  createdAt DateTime @default(now())
+
+  @@unique([userId, targetId])
+}
+
+model Conversation {
+  id             String    @id @default(cuid())
+  maleUserId     String
+  femaleUserId   String
+  isRequest      Boolean   @default(false)
+  hasGiftActivity Boolean  @default(false)
+  lastMessageAt  DateTime  @default(now())
+  createdAt      DateTime  @default(now())
+
+  messages       Message[]
+
+  @@unique([maleUserId, femaleUserId])
+  @@index([maleUserId])
+  @@index([femaleUserId])
+}
+
+model Message {
+  id              String       @id @default(cuid())
+  conversationId  String
+  senderId        String
+  kind            MessageKind  @default(text)
+  text            String       @default("")
+  mediaKey        String?
+  voiceDurationSec Int?
+  giftId          String?
+  giftCoins       Int?
+  read            Boolean      @default(false)
+  createdAt       DateTime     @default(now())
+
+  conversation    Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+}
+
+model LiveSession {
+  id             String        @id @default(cuid())
+  hostId         String
+  title          String
+  topicTags      String[]      @default([])
+  viewersCount   Int           @default(0)
+  giftsCount     Int           @default(0)
+  earningsInr    Int           @default(0)
+  durationLabel  String        @default("Live")
+  isLive         Boolean       @default(true)
+  category       String        @default("Trending")
+  startedAt      DateTime      @default(now())
+  endedAt        DateTime?
+
+  host           FemaleProfile @relation(fields: [hostId], references: [id], onDelete: Cascade)
+  comments       LiveComment[]
+
+  @@index([isLive])
+}
+
+model LiveComment {
+  id        String      @id @default(cuid())
+  sessionId String
+  userId    String
+  userName  String
+  text      String
+  isGift    Boolean     @default(false)
+  isVip     Boolean     @default(false)
+  createdAt DateTime    @default(now())
+
+  session   LiveSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, createdAt])
+}
+
+model GroupRoom {
+  id                String   @id @default(cuid())
+  title             String
+  hostId            String
+  hostName          String
+  hostAvatarKey     String?
+  mode              String   @default("audio") // "audio" | "video"
+  visibility        String   @default("public") // "public" | "private"
+  participantsCount Int      @default(1)
+  maxParticipants   Int      @default(25)
+  coinsPerMin       Int      @default(0)
+  isLive            Boolean  @default(true)
+  createdAt         DateTime @default(now())
+}
+
+model CallRecord {
+  id              String   @id @default(cuid())
+  callerId        String
+  receiverId      String
+  type            String   // "voice" | "video" | "random"
+  status          String   @default("completed") // "completed" | "missed"
+  durationSec     Int      @default(0)
+  coinsOrInr      Int      @default(0)
+  isFemaleEarning Boolean  @default(false)
+  createdAt       DateTime @default(now())
+
+  @@index([callerId])
+  @@index([receiverId])
+}
+
+model Gift {
+  id          String  @id @default(cuid())
+  name        String
+  emoji       String
+  coins       Int
+  inrValue    Int
+  accentColor String  @default("#FF1469")
+  active      Boolean @default(true)
+}
+
+model Wallet {
+  id                 String   @id @default(cuid())
+  userId             String   @unique
+  coinsBalance       Int      @default(0)
+  earningsInrBalance Int      @default(0)
+  rewardsPoints      Int      @default(0)
+  lastDailyCheckIn   String?
+  freeTalkMinutes    Int      @default(0)
+  updatedAt          DateTime @updatedAt
+
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Transaction {
+  id               String               @id @default(cuid())
+  userId           String
+  direction        TransactionDirection
+  category         TransactionCategory
+  title            String
+  details          String               @default("")
+  amountInr        Int                  @default(0)
+  coins            Int?
+  durationMins     Int?
+  messagesCount    Int?
+  viewersCount     Int?
+  giftsCount       Int?
+  counterpartyName String?
+  gatewayOrderId   String?
+  createdAt        DateTime             @default(now())
+
+  user             User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([category])
+}
+
+model Plan {
+  id            String   @id
+  name          String
+  priceInr      Int
+  durationDays  Int
+  durationLabel String
+  popular       Boolean  @default(false)
+  icon          String   @default("diamond")
+  features      String[] @default([])
+  ctaLabel      String   @default("Subscribe")
+  active        Boolean  @default(true)
+}
+
+model CoinPack {
+  id         String  @id @default(cuid())
+  coins      Int
+  bonusCoins Int     @default(0)
+  priceInr   Int
+  popular    Boolean @default(false)
+  active     Boolean @default(true)
+}
+
+model Subscription {
+  id             String    @id @default(cuid())
+  userId         String
+  planId         String
+  planName       String
+  priceInr       Int
+  startedAt      DateTime  @default(now())
+  expiresAt      DateTime
+  status         String    @default("active") // "active" | "expired" | "cancelled"
+  gatewayOrderId String?
+
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+}
+
+model Booking {
+  id            String        @id @default(cuid())
+  memberId      String
+  creatorId     String
+  sessionType   String
+  dateLabel     String
+  timeLabel     String
+  durationMins  Int           @default(60)
+  priceInr      Int
+  locationLabel String?
+  status        BookingStatus @default(requested)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  member        User          @relation("MemberBookings", fields: [memberId], references: [id], onDelete: Cascade)
+  creator       FemaleProfile @relation("CreatorBookings", fields: [creatorId], references: [id], onDelete: Cascade)
+
+  @@index([memberId])
+  @@index([creatorId])
+}
+
+model Availability {
+  id                String        @id @default(cuid())
+  creatorId         String        @unique
+  isAvailable       Boolean       @default(true)
+  selectedDate      String        @default("")
+  timeWindow        String        @default("")
+  location          String?
+  pricePerSessionInr Int          @default(10000)
+  pricePresets      Int[]         @default([10000, 15000, 20000])
+  updatedAt         DateTime      @updatedAt
+
+  creator           FemaleProfile @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+}
+
+model Payout {
+  id          String        @id @default(cuid())
+  creatorId   String
+  amountInr   Int
+  method      String        // "UPI" | "Bank Transfer"
+  destination String
+  status      PayoutStatus  @default(processing)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  creator     FemaleProfile @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+
+  @@index([creatorId])
+  @@index([status])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  role      UserRole
+  title     String
+  body      String
+  type      String   @default("system")
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, read])
+}
+
+model Report {
+  id             String       @id @default(cuid())
+  reporterId     String
+  targetUserId   String
+  targetName     String
+  context        String       // "profile" | "chat" | "call" | "live"
+  reason         String
+  details        String       @default("")
+  status         ReportStatus @default(open)
+  resolutionNote String?
+  createdAt      DateTime     @default(now())
+
+  reporter       User         @relation("ReporterReports", fields: [reporterId], references: [id], onDelete: Cascade)
+  targetUser     User         @relation("TargetReports", fields: [targetUserId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+}
+
+model Block {
+  id            String   @id @default(cuid())
+  blockerId     String
+  blockedUserId String
+  reason        String?
+  createdAt     DateTime @default(now())
+
+  blocker       User     @relation("BlockerBlocks", fields: [blockerId], references: [id], onDelete: Cascade)
+  blockedUser   User     @relation("BlockedBlocks", fields: [blockedUserId], references: [id], onDelete: Cascade)
+
+  @@unique([blockerId, blockedUserId])
+}
+
+model SupportTicket {
+  id         String        @id @default(cuid())
+  userId     String
+  userName   String
+  category   String
+  subject    String
+  message    String
+  status     SupportStatus @default(open)
+  adminReply String?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+}
+
+model Banner {
+  id            String   @id @default(cuid())
+  badge         String
+  headline      String
+  highlightText String
+  subtitle      String
+  ctaText       String
+  imageKey      String?
+  actionScreen  String
+  active        Boolean  @default(true)
+  sortOrder     Int      @default(0)
+}
+
+model PlatformSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String
+  actorName String
+  action    String
+  entity    String
+  entityId  String?
+  details   Json?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}

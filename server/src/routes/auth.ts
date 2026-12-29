@@ -1,0 +1,466 @@
+import crypto from 'node:crypto';
+import bcrypt from 'bcryptjs';
+import { Router } from 'express';
+import jwt from 'jsonwebtoken';
+import { z } from 'zod';
+import { env } from '../config/env.js';
+import { sendOtpEmail } from '../lib/mailer.js';
+import { prisma } from '../lib/prisma.js';
+import { redis } from '../lib/redis.js';
+import { createPresignedViewUrl } from '../lib/s3.js';
+import { hashToken, signAccessToken, signRefreshToken } from '../middleware/auth.js';
+import { authLimiter, otpLimiter } from '../middleware/rateLimit.js';
+
+export const authRouter = Router();
+
+function calcAge(dob: string): number {
+  const birth = new Date(dob);
+  if (Number.isNaN(birth.getTime())) return 0;
+  const now = new Date();
+  let age = now.getFullYear() - birth.getFullYear();
+  const m = now.getMonth() - birth.getMonth();
+  if (m < 0 || (m === 0 && now.getDate() < birth.getDate())) age--;
+  return age;
+}
+
+function setRefreshCookie(res: import('express').Response, token: string) {
+  res.cookie('mingle_rt', token, {
+    httpOnly: true,
+    secure: env.NODE_ENV === 'production',
+    sameSite: env.NODE_ENV === 'production' ? 'none' : 'lax',
+    maxAge: env.JWT_REFRESH_EXPIRES_DAYS * 24 * 60 * 60 * 1000,
+    path: '/api/v1/auth',
+  });
+}
+
+const registerSchema = z.object({
+  role: z.enum(['male', 'female']),
+  fullName: z.string().trim().min(2).max(80),
+  email: z.string().trim().email().transform((v) => v.toLowerCase()),
+  password: z.string().min(6).max(128),
+  handle: z.string().trim().min(3).max(32),
+  dateOfBirth: z.string().min(8),
+  city: z.string().trim().max(80).default(''),
+  bio: z.string().trim().max(500).default(''),
+  avatarKey: z.string().min(1).optional(),
+  idDocumentType: z.enum(['aadhaar', 'pan', 'passport', 'driving_license']).default('aadhaar'),
+  idDocumentKey: z.string().min(1),
+  selfieKey: z.string().min(1),
+  languages: z.array(z.string()).optional(),
+  interests: z.array(z.string()).optional(),
+  videoSessionPriceInr: z.coerce.number().int().min(100).max(50000).optional(),
+  galleryKeys: z.array(z.string()).optional(),
+});
+
+authRouter.get('/check-handle', async (req, res) => {
+  const raw = String(req.query.handle ?? '').trim().replace(/^@/, '').toLowerCase();
+  if (raw.length < 3) {
+    res.json({ available: false });
+    return;
+  }
+  const normalized = `@${raw}`;
+  const existing = await prisma.user.findUnique({ where: { handle: normalized }, select: { id: true } });
+  res.json({ available: !existing });
+});
+
+authRouter.post('/register', authLimiter, async (req, res) => {
+  const parsed = registerSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid registration details.', details: parsed.error.flatten() });
+    return;
+  }
+
+  const data = parsed.data;
+  const age = calcAge(data.dateOfBirth);
+  if (age < 18) {
+    res.status(400).json({ error: 'You must be 18 years or older to join Mingle.' });
+    return;
+  }
+
+  const cleanHandle = `@${data.handle.replace(/^@/, '').toLowerCase()}`;
+  const existingEmail = await prisma.user.findUnique({ where: { email: data.email } });
+  if (existingEmail) {
+    res.status(409).json({ error: 'An account with this email already exists.' });
+    return;
+  }
+  const existingHandle = await prisma.user.findUnique({ where: { handle: cleanHandle } });
+  if (existingHandle) {
+    res.status(409).json({ error: 'This handle is already taken.' });
+    return;
+  }
+
+  const passwordHash = await bcrypt.hash(data.password, 12);
+
+  const user = await prisma.$transaction(async (tx) => {
+    const created = await tx.user.create({
+      data: {
+        role: data.role,
+        fullName: data.fullName,
+        handle: cleanHandle,
+        email: data.email,
+        passwordHash,
+        age,
+        dateOfBirth: data.dateOfBirth,
+        avatarKey: data.avatarKey ?? null,
+        city: data.city,
+        verified: false,
+        verificationStatus: 'pending',
+        planTier: 'free',
+        bio: data.bio,
+      },
+    });
+
+    await tx.wallet.create({
+      data: {
+        userId: created.id,
+        coinsBalance: 0,
+        earningsInrBalance: 0,
+        rewardsPoints: 0,
+      },
+    });
+
+    await tx.verification.create({
+      data: {
+        userId: created.id,
+        ageVerified: true,
+        dateOfBirth: data.dateOfBirth,
+        idDocumentType: data.idDocumentType,
+        idDocumentUploaded: true,
+        idDocumentKey: data.idDocumentKey,
+        selfieUploaded: true,
+        selfieKey: data.selfieKey,
+        status: 'pending',
+      },
+    });
+
+    if (data.role === 'female') {
+      await tx.femaleProfile.create({
+        data: {
+          userId: created.id,
+          name: data.fullName.split(' ')[0] || data.fullName,
+          handle: cleanHandle,
+          age,
+          avatarKey: data.avatarKey ?? null,
+          status: 'online',
+          isNew: true,
+          verified: false,
+          isLiveHost: true,
+          city: data.city,
+          aboutMe: data.bio,
+          languages: data.languages?.length ? data.languages : ['English', 'Hindi'],
+          interests: data.interests?.length ? data.interests : ['Chat', 'Music'],
+          videoSessionPriceInr: data.videoSessionPriceInr ?? 1000,
+        },
+      });
+    }
+
+    if (data.galleryKeys?.length) {
+      await tx.mediaAsset.createMany({
+        data: data.galleryKeys.map((k) => ({
+          ownerId: created.id,
+          purpose: 'gallery',
+          type: 'photo',
+          s3Key: k,
+          contentType: 'image/jpeg',
+        })),
+        skipDuplicates: true,
+      });
+    }
+
+    return created;
+  });
+
+  const accessToken = signAccessToken({ sub: user.id, scope: 'user', role: user.role });
+  const refreshToken = signRefreshToken({ sub: user.id, scope: 'user' });
+  await prisma.refreshToken.create({
+    data: {
+      tokenHash: hashToken(refreshToken),
+      subjectId: user.id,
+      subjectType: 'user',
+      expiresAt: new Date(Date.now() + env.JWT_REFRESH_EXPIRES_DAYS * 86400000),
+    },
+  });
+  setRefreshCookie(res, refreshToken);
+
+  const avatarUrl = user.avatarKey ? await createPresignedViewUrl({ key: user.avatarKey }) : '';
+  res.status(201).json({
+    accessToken,
+    user: {
+      id: user.id,
+      role: user.role,
+      fullName: user.fullName,
+      handle: user.handle,
+      email: user.email,
+      age: user.age,
+      dateOfBirth: user.dateOfBirth,
+      avatar: avatarUrl,
+      city: user.city,
+      shareLocationOptIn: user.shareLocationOptIn,
+      verified: user.verified,
+      verificationStatus: user.verificationStatus,
+      planTier: user.planTier,
+      bio: user.bio,
+      followersCount: user.followersCount,
+      followingCount: user.followingCount,
+      likesCount: user.likesCount,
+      createdAt: user.createdAt.toISOString(),
+    },
+  });
+});
+
+const loginSchema = z.object({
+  email: z.string().trim().email().transform((v) => v.toLowerCase()),
+  password: z.string().min(1),
+});
+
+authRouter.post('/login', authLimiter, async (req, res) => {
+  const parsed = loginSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Valid email and password are required.' });
+    return;
+  }
+
+  const user = await prisma.user.findUnique({ where: { email: parsed.data.email } });
+  if (!user || !(await bcrypt.compare(parsed.data.password, user.passwordHash))) {
+    res.status(401).json({ error: 'Incorrect email or password.' });
+    return;
+  }
+  if (user.isSuspended) {
+    res.status(403).json({ error: 'This account has been suspended. Contact support.' });
+    return;
+  }
+
+  const accessToken = signAccessToken({ sub: user.id, scope: 'user', role: user.role });
+  const refreshToken = signRefreshToken({ sub: user.id, scope: 'user' });
+  await prisma.refreshToken.create({
+    data: {
+      tokenHash: hashToken(refreshToken),
+      subjectId: user.id,
+      subjectType: 'user',
+      expiresAt: new Date(Date.now() + env.JWT_REFRESH_EXPIRES_DAYS * 86400000),
+    },
+  });
+  setRefreshCookie(res, refreshToken);
+
+  const avatarUrl = user.avatarKey ? await createPresignedViewUrl({ key: user.avatarKey }) : '';
+  res.json({
+    accessToken,
+    user: {
+      id: user.id,
+      role: user.role,
+      fullName: user.fullName,
+      handle: user.handle,
+      email: user.email,
+      age: user.age,
+      dateOfBirth: user.dateOfBirth,
+      avatar: avatarUrl,
+      city: user.city,
+      shareLocationOptIn: user.shareLocationOptIn,
+      verified: user.verified,
+      verificationStatus: user.verificationStatus,
+      planTier: user.planTier,
+      bio: user.bio,
+      followersCount: user.followersCount,
+      followingCount: user.followingCount,
+      likesCount: user.likesCount,
+      createdAt: user.createdAt.toISOString(),
+    },
+  });
+});
+
+authRouter.post('/admin/login', authLimiter, async (req, res) => {
+  const parsed = loginSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Valid email and password are required.' });
+    return;
+  }
+
+  const admin = await prisma.staffAdmin.findUnique({ where: { email: parsed.data.email } });
+  if (!admin || !(await bcrypt.compare(parsed.data.password, admin.passwordHash))) {
+    res.status(401).json({ error: 'Incorrect email or password.' });
+    return;
+  }
+  if (!admin.active || admin.status === 'suspended') {
+    res.status(403).json({ error: 'This staff account is suspended. Contact Super Admin.' });
+    return;
+  }
+
+  const allowedSections = admin.isSuperAdmin ? ['all'] : admin.allowedSections;
+  const accessToken = signAccessToken({
+    sub: admin.id,
+    scope: 'admin',
+    isSuperAdmin: admin.isSuperAdmin,
+    allowedSections,
+  });
+  const refreshToken = signRefreshToken({ sub: admin.id, scope: 'admin' });
+  await prisma.refreshToken.create({
+    data: {
+      tokenHash: hashToken(refreshToken),
+      subjectId: admin.id,
+      subjectType: 'admin',
+      expiresAt: new Date(Date.now() + env.JWT_REFRESH_EXPIRES_DAYS * 86400000),
+    },
+  });
+  setRefreshCookie(res, refreshToken);
+
+  res.json({
+    accessToken,
+    session: {
+      id: admin.id,
+      role: admin.isSuperAdmin ? 'superadmin' : 'staff',
+      name: admin.name,
+      department: admin.role,
+      allowedSections: admin.isSuperAdmin ? 'all' : allowedSections,
+    },
+  });
+});
+
+authRouter.post('/refresh', async (req, res) => {
+  const token = req.cookies?.mingle_rt;
+  if (!token) {
+    res.status(401).json({ error: 'No refresh token provided.' });
+    return;
+  }
+  try {
+    const decoded = jwt.verify(token, env.JWT_REFRESH_SECRET) as { sub: string; scope: 'user' | 'admin' };
+    const stored = await prisma.refreshToken.findUnique({ where: { tokenHash: hashToken(token) } });
+    if (!stored || stored.revoked || stored.expiresAt < new Date()) {
+      res.status(401).json({ error: 'Refresh session expired.' });
+      return;
+    }
+
+    if (decoded.scope === 'admin') {
+      const admin = await prisma.staffAdmin.findUnique({ where: { id: decoded.sub } });
+      if (!admin || !admin.active || admin.status === 'suspended') {
+        res.status(403).json({ error: 'Admin account unavailable.' });
+        return;
+      }
+      const accessToken = signAccessToken({
+        sub: admin.id,
+        scope: 'admin',
+        isSuperAdmin: admin.isSuperAdmin,
+        allowedSections: admin.isSuperAdmin ? ['all'] : admin.allowedSections,
+      });
+      res.json({ accessToken });
+      return;
+    }
+
+    const user = await prisma.user.findUnique({ where: { id: decoded.sub } });
+    if (!user || user.isSuspended) {
+      res.status(403).json({ error: 'User account unavailable.' });
+      return;
+    }
+    const accessToken = signAccessToken({ sub: user.id, scope: 'user', role: user.role });
+    res.json({ accessToken });
+  } catch {
+    res.status(401).json({ error: 'Invalid refresh token.' });
+  }
+});
+
+authRouter.post('/logout', async (req, res) => {
+  const token = req.cookies?.mingle_rt;
+  if (token) {
+    await prisma.refreshToken.updateMany({
+      where: { tokenHash: hashToken(token) },
+      data: { revoked: true },
+    });
+  }
+  res.clearCookie('mingle_rt', { path: '/api/v1/auth' });
+  res.json({ ok: true });
+});
+
+const forgotSchema = z.object({
+  email: z.string().trim().email().transform((v) => v.toLowerCase()),
+  scope: z.enum(['user', 'admin']).default('user'),
+});
+
+authRouter.post('/forgot-password', otpLimiter, async (req, res) => {
+  const parsed = forgotSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Enter a valid email address.' });
+    return;
+  }
+  const { email, scope } = parsed.data;
+  const exists =
+    scope === 'admin'
+      ? await prisma.staffAdmin.findUnique({ where: { email }, select: { id: true } })
+      : await prisma.user.findUnique({ where: { email }, select: { id: true } });
+
+  if (!exists) {
+    res.status(404).json({ error: 'No account found with this email address.' });
+    return;
+  }
+
+  const code = String(crypto.randomInt(100000, 999999));
+  await redis.set(`otp:${scope}:${email}`, await bcrypt.hash(code, 8), 'EX', 600);
+  await sendOtpEmail({
+    to: email,
+    code,
+    context: scope === 'admin' ? 'admin_reset' : 'user_reset',
+  });
+
+  res.json({ ok: true, message: `Verification code sent to ${email}.` });
+});
+
+const verifyOtpSchema = z.object({
+  email: z.string().trim().email().transform((v) => v.toLowerCase()),
+  code: z.string().trim().length(6),
+  scope: z.enum(['user', 'admin']).default('user'),
+});
+
+authRouter.post('/verify-otp', otpLimiter, async (req, res) => {
+  const parsed = verifyOtpSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Enter a valid 6-digit verification code.' });
+    return;
+  }
+  const { email, code, scope } = parsed.data;
+  const hashed = await redis.get(`otp:${scope}:${email}`);
+  if (!hashed || !(await bcrypt.compare(code, hashed))) {
+    res.status(400).json({ error: 'Invalid or expired verification code.' });
+    return;
+  }
+
+  const resetToken = crypto.randomUUID();
+  await redis.set(`reset:${scope}:${email}`, resetToken, 'EX', 600);
+  await redis.del(`otp:${scope}:${email}`);
+  res.json({ ok: true, resetToken });
+});
+
+const resetPasswordSchema = z.object({
+  email: z.string().trim().email().transform((v) => v.toLowerCase()),
+  resetToken: z.string().min(10),
+  newPassword: z.string().min(6).max(128),
+  scope: z.enum(['user', 'admin']).default('user'),
+});
+
+authRouter.post('/reset-password', authLimiter, async (req, res) => {
+  const parsed = resetPasswordSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid password reset request.' });
+    return;
+  }
+  const { email, resetToken, newPassword, scope } = parsed.data;
+  const stored = await redis.get(`reset:${scope}:${email}`);
+  if (!stored || stored !== resetToken) {
+    res.status(400).json({ error: 'Reset session expired. Please verify your code again.' });
+    return;
+  }
+
+  const passwordHash = await bcrypt.hash(newPassword, 12);
+  if (scope === 'admin') {
+    const admin = await prisma.staffAdmin.update({
+      where: { email },
+      data: { passwordHash },
+    });
+    await prisma.refreshToken.updateMany({ where: { subjectId: admin.id }, data: { revoked: true } });
+  } else {
+    const user = await prisma.user.update({
+      where: { email },
+      data: { passwordHash },
+    });
+    await prisma.refreshToken.updateMany({ where: { subjectId: user.id }, data: { revoked: true } });
+  }
+  await redis.del(`reset:${scope}:${email}`);
+  res.json({ ok: true, message: 'Password updated successfully.' });
+});
