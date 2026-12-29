@@ -89,6 +89,25 @@ export interface PersistedAppState {
   subAdmins: SubAdmin[];
   lastDailyCheckIn: string | null;
   freeTalkMinutes: number;
+  chats?: Array<{
+    id: string;
+    creatorId: string;
+    creatorName: string;
+    creatorAvatar: string;
+    memberName?: string;
+    lastMessage: string;
+    lastTimestamp: string;
+    messages: Array<{ id: string; sender: string; text: string; timestamp: string }>;
+  }>;
+  auditLogs?: Array<{
+    id: string;
+    actorId: string;
+    actorName: string;
+    action: string;
+    entity: string;
+    entityId?: string;
+    createdAt: string;
+  }>;
   legalDocs?: Record<'about' | 'terms' | 'privacy' | 'guidelines', { title: string; points: string[] }>;
   randomConnectConfig?: { enabled: boolean; allowText: boolean; allowAudio: boolean; allowVideo: boolean };
 }
@@ -141,9 +160,12 @@ export function buildEmptyState(): PersistedAppState {
     creatorPastStreams: [],
     bookings: [],
     availability: {
-      days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
-      timeSlots: ['7:00 PM', '8:30 PM', '10:00 PM'],
+      creatorId: '',
+      isAvailable: true,
+      selectedDate: '22 Dec, 2026',
+      timeWindow: '7:00 PM – 11:00 PM',
       location: 'Hyderabad',
+      pricePerSessionInr: 10000,
       pricePresets: [10000, 15000, 20000],
     },
     creatorOnline: false,
@@ -164,6 +186,8 @@ export function buildEmptyState(): PersistedAppState {
     subAdmins: [],
     lastDailyCheckIn: null,
     freeTalkMinutes: 0,
+    chats: [],
+    auditLogs: [],
     legalDocs: configSeed.legalDocs as PersistedAppState['legalDocs'],
     randomConnectConfig: {
       enabled: true,

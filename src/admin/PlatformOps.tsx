@@ -229,7 +229,7 @@ export const PricingAndRewardsPage: React.FC = () => {
               {state.coinPacks.map((pack) => (
                 <tr key={pack.id} className="hover:bg-[#FF1469]/10">
                   <td className="px-3 py-2.5 text-xs font-bold text-white whitespace-nowrap">{pack.coins} Coins</td>
-                  <td className="px-3 py-2.5 text-xs font-semibold text-[#34D399] whitespace-nowrap">+{pack.bonus}</td>
+                  <td className="px-3 py-2.5 text-xs font-semibold text-[#34D399] whitespace-nowrap">+{pack.bonusCoins ?? pack.bonus ?? 0}</td>
                   <td className="px-3 py-2.5 text-xs font-bold text-[#FFC928] whitespace-nowrap">{fmtInr(pack.priceInr)}</td>
                   <td className="px-3 py-2.5 whitespace-nowrap">
                     {pack.tag ? <Badge value={pack.tag} tone="gold" /> : <span className="text-xs text-[#9E8892]">—</span>}
@@ -280,8 +280,8 @@ export const PricingAndRewardsPage: React.FC = () => {
               {numField('Base Coins', packModal.pack.coins, (v) =>
                 setPackModal({ ...packModal, pack: { ...packModal.pack, coins: v } }),
               )}
-              {numField('Bonus Coins', packModal.pack.bonus, (v) =>
-                setPackModal({ ...packModal, pack: { ...packModal.pack, bonus: v } }),
+              {numField('Bonus Coins', packModal.pack.bonusCoins ?? packModal.pack.bonus ?? 0, (v) =>
+                setPackModal({ ...packModal, pack: { ...packModal.pack, bonusCoins: v, bonus: v } }),
               )}
               {numField('Price (INR)', packModal.pack.priceInr, (v) =>
                 setPackModal({ ...packModal, pack: { ...packModal.pack, priceInr: v } }),

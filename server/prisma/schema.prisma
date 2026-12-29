@@ -91,6 +91,7 @@ enum SupportStatus {
   open
   in_progress
   resolved
+  closed
 }
 
 model User {
@@ -111,9 +112,10 @@ model User {
   bio                 String             @default("")
   followersCount      Int                @default(0)
   followingCount      Int                @default(0)
-  likesCount          Int                @default(0)
-  isSuspended         Boolean            @default(false)
-  createdAt           DateTime           @default(now())
+  likesCount              Int                @default(0)
+  isSuspended             Boolean            @default(false)
+  pushNotificationsEnabled Boolean           @default(true)
+  createdAt               DateTime           @default(now())
   updatedAt           DateTime           @updatedAt
 
   femaleProfile       FemaleProfile?
@@ -195,6 +197,10 @@ model FemaleProfile {
   fanRoomActivated      Boolean        @default(false)
   topicTags             String[]       @default([])
   currentViewers        Int            @default(0)
+  upiId                 String?
+  bankAccountNumber     String?
+  ifscCode              String?
+  accountHolderName     String?
   createdAt             DateTime       @default(now())
   updatedAt             DateTime       @updatedAt
 
@@ -306,6 +312,7 @@ model LiveSession {
   giftsCount     Int           @default(0)
   earningsInr    Int           @default(0)
   durationLabel  String        @default("Live")
+  pinnedNote     String?
   isLive         Boolean       @default(true)
   category       String        @default("Trending")
   startedAt      DateTime      @default(now())
@@ -338,6 +345,8 @@ model GroupRoom {
   hostId            String
   hostName          String
   hostAvatarKey     String?
+  category          String   @default("General")
+  language          String   @default("English")
   mode              String   @default("audio") // "audio" | "video"
   visibility        String   @default("public") // "public" | "private"
   participantsCount Int      @default(1)
@@ -427,6 +436,7 @@ model CoinPack {
   bonusCoins Int     @default(0)
   priceInr   Int
   popular    Boolean @default(false)
+  tag        String?
   active     Boolean @default(true)
 }
 
@@ -439,6 +449,7 @@ model Subscription {
   startedAt      DateTime  @default(now())
   expiresAt      DateTime
   status         String    @default("active") // "active" | "expired" | "cancelled"
+  paymentMethod  String    @default("upi")
   gatewayOrderId String?
 
   user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -547,6 +558,7 @@ model SupportTicket {
   id         String        @id @default(cuid())
   userId     String
   userName   String
+  userRole   UserRole      @default(male)
   category   String
   subject    String
   message    String
@@ -562,11 +574,12 @@ model SupportTicket {
 
 model Banner {
   id            String   @id @default(cuid())
-  badge         String
+  badge         String   @default("Featured")
   headline      String
-  highlightText String
+  highlightText String   @default("")
   subtitle      String
   ctaText       String
+  features      String[] @default([])
   imageKey      String?
   actionScreen  String
   active        Boolean  @default(true)

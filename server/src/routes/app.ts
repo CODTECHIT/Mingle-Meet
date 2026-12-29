@@ -94,7 +94,7 @@ appRouter.get('/bootstrap', requireAuth('user'), async (req: AuthedRequest, res)
       orderBy: { lastMessageAt: 'desc' },
     }),
     prisma.liveSession.findMany({
-      include: { host: true },
+      include: { host: true, comments: { orderBy: { createdAt: 'asc' }, take: 50 } },
       orderBy: { startedAt: 'desc' },
       take: 30,
     }),
@@ -168,6 +168,78 @@ appRouter.get('/bootstrap', requireAuth('user'), async (req: AuthedRequest, res)
         fanRoomActivated: c.fanRoomActivated,
         topicTags: c.topicTags,
         currentViewers: c.currentViewers,
+        ...(c.userId === uid
+          ? {
+              upiId: c.upiId ?? undefined,
+              bankAccountNumber: c.bankAccountNumber ?? undefined,
+              ifscCode: c.ifscCode ?? undefined,
+              accountHolderName: c.accountHolderName ?? undefined,
+            }
+          : {}),
+      };
+    })
+  );
+
+  // Compute Top Fans for female creators from recent credit transactions
+  const topFans: Array<{
+    id: string;
+    name: string;
+    avatar: string;
+    spentInr: number;
+    rank: number;
+    online: boolean;
+    badge: string;
+  }> = [];
+  if (user.role === 'female') {
+    const fanTotals = new Map<string, number>();
+    for (const t of transactionsRaw) {
+      if (t.direction === 'credit' && t.counterpartyName) {
+        fanTotals.set(t.counterpartyName, (fanTotals.get(t.counterpartyName) ?? 0) + t.amountInr);
+      }
+    }
+    const sortedFans = [...fanTotals.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10);
+    if (sortedFans.length > 0) {
+      const fanUsers = await prisma.user.findMany({
+        where: { fullName: { in: sortedFans.map(([name]) => name) }, role: 'male' },
+      });
+      const fanUserMap = new Map(fanUsers.map((u) => [u.fullName, u]));
+      for (let idx = 0; idx < sortedFans.length; idx++) {
+        const [name, spentInr] = sortedFans[idx];
+        const fu = fanUserMap.get(name);
+        topFans.push({
+          id: fu?.id ?? `fan_${idx}`,
+          name,
+          avatar: await resolveKey(fu?.avatarKey),
+          spentInr,
+          rank: idx + 1,
+          online: true,
+          badge: fu?.planTier === 'diamond' ? 'Diamond' : fu?.planTier === 'premium' ? 'VIP' : 'Top Fan',
+        });
+      }
+    }
+  }
+
+  // Enrich callHistory with partnerName, partnerAvatar, dateLabel
+  const callPartnerIds = [...new Set(callHistoryRaw.map((c) => (c.callerId === uid ? c.receiverId : c.callerId)))];
+  const callPartners = callPartnerIds.length
+    ? await prisma.user.findMany({ where: { id: { in: callPartnerIds } } })
+    : [];
+  const callPartnerMap = new Map(callPartners.map((u) => [u.id, u]));
+  const callHistory = await Promise.all(
+    callHistoryRaw.map(async (c) => {
+      const partnerId = c.callerId === uid ? c.receiverId : c.callerId;
+      const partner = callPartnerMap.get(partnerId);
+      return {
+        id: c.id,
+        partnerId,
+        partnerName: partner?.fullName ?? 'Member',
+        partnerAvatar: await resolveKey(partner?.avatarKey),
+        type: c.type,
+        status: c.status,
+        durationSec: c.durationSec,
+        coinsOrInr: c.coinsOrInr,
+        isFemaleEarning: c.isFemaleEarning,
+        dateLabel: c.createdAt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }),
       };
     })
   );
@@ -263,6 +335,15 @@ appRouter.get('/bootstrap', requireAuth('user'), async (req: AuthedRequest, res)
         hostAvatar: await resolveKey(s.host.avatarKey),
         verified: s.host.verified,
         startedAtLabel: s.isLive ? 'Live now' : s.startedAt.toLocaleDateString('en-IN'),
+        comments: s.comments.map((cm) => ({
+          id: cm.id,
+          userId: cm.userId,
+          userName: cm.userName,
+          badge: cm.isVip ? 'VIP' : undefined,
+          text: cm.text,
+          giftEmoji: cm.isGift ? '🎁' : undefined,
+          createdAt: cm.createdAt.toISOString(),
+        })),
       }))
     ),
     groupRooms: await Promise.all(
@@ -297,7 +378,8 @@ appRouter.get('/bootstrap', requireAuth('user'), async (req: AuthedRequest, res)
         createdAt: b.createdAt.toISOString(),
       }))
     ),
-    callHistory: callHistoryRaw,
+    callHistory,
+    topFans,
     supportTickets: supportTicketsRaw.map((t) => ({ ...t, createdAt: t.createdAt.toISOString() })),
     followedIds: followsRaw.map((f) => f.followingId),
     likedIds: likesRaw.map((l) => l.targetId),
@@ -434,6 +516,7 @@ appRouter.post('/creators/:id/like', requireAuth('user'), async (req: AuthedRequ
 appRouter.post('/subscriptions/activate', requireAuth('user'), async (req: AuthedRequest, res) => {
   const schema = z.object({
     planId: z.string().min(1),
+    paymentMethod: z.enum(['upi', 'card', 'store']).default('upi'),
     gatewayOrderId: z.string().optional(),
   });
   const parsed = schema.safeParse(req.body);
@@ -460,6 +543,7 @@ appRouter.post('/subscriptions/activate', requireAuth('user'), async (req: Authe
         planName: plan.name,
         priceInr: plan.priceInr,
         expiresAt,
+        paymentMethod: parsed.data.paymentMethod,
         gatewayOrderId: parsed.data.gatewayOrderId,
       },
     });
@@ -832,6 +916,7 @@ appRouter.post('/support/tickets', requireAuth('user'), async (req: AuthedReques
     data: {
       userId: req.auth!.sub,
       userName: user?.fullName ?? 'Member',
+      userRole: user?.role ?? 'male',
       ...parsed.data,
     },
   });
@@ -1034,6 +1119,7 @@ appRouter.post('/live/start', requireAuth('user'), async (req: AuthedRequest, re
     title: z.string().trim().min(2).max(120),
     category: z.string().default('Trending'),
     topicTags: z.array(z.string()).default(['Live', 'Chat']),
+    pinnedNote: z.string().max(240).optional(),
   });
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) {
@@ -1051,6 +1137,7 @@ appRouter.post('/live/start', requireAuth('user'), async (req: AuthedRequest, re
       title: parsed.data.title,
       category: parsed.data.category,
       topicTags: parsed.data.topicTags,
+      pinnedNote: parsed.data.pinnedNote,
       isLive: true,
     },
   });
@@ -1099,6 +1186,8 @@ appRouter.post('/live/:id/comment', requireAuth('user'), async (req: AuthedReque
 appRouter.post('/group-rooms', requireAuth('user'), async (req: AuthedRequest, res) => {
   const schema = z.object({
     title: z.string().trim().min(2).max(100),
+    category: z.string().default('General'),
+    language: z.string().default('English'),
     mode: z.enum(['audio', 'video']).default('audio'),
     visibility: z.enum(['public', 'private']).default('public'),
     coinsPerMin: z.coerce.number().int().min(0).default(0),

@@ -309,6 +309,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       notifications: NotificationItem[];
       blocks: Block[];
       callHistory: CallRecord[];
+      topFans?: PersistedAppState['topFans'];
       supportTickets: SupportTicket[];
       followedIds: string[];
       likedIds: string[];
@@ -345,6 +346,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       notifications: data.notifications ?? [],
       blocks: data.blocks ?? [],
       callHistory: data.callHistory ?? [],
+      topFans: data.topFans ?? prev.topFans,
       supportTickets: data.supportTickets ?? [],
       followedCreatorIds: data.followedIds ?? [],
       likedCreatorIds: data.likedIds ?? [],

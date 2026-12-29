@@ -128,7 +128,8 @@ export const FemaleHomeScreen: React.FC = () => {
                   <Star key={n} size={11} className="text-[#FFC928]" fill="#FFC928" />
                 ))}
                 <span className="text-[11px] font-semibold text-white ml-1 tabular-nums">
-                  4.9 (12.8K)
+                  {((state.creators.find((c) => c.userId === user.id)?.rating) ?? 5.0).toFixed(1)} (
+                  {state.creators.find((c) => c.userId === user.id)?.ratingsCount ?? 0})
                 </span>
               </div>
               <button

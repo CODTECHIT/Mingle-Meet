@@ -56,6 +56,8 @@ export interface User {
   followersCount: number;
   followingCount: number;
   likesCount: number;
+  isSuspended?: boolean;
+  pushNotificationsEnabled?: boolean;
   createdAt: string;
 }
 
@@ -92,6 +94,10 @@ export interface FemaleProfile {
   topicTags: string[];
   currentViewers?: number;
   badgeLabel?: string;
+  upiId?: string;
+  bankAccountNumber?: string;
+  ifscCode?: string;
+  accountHolderName?: string;
 }
 
 export interface Follow {
@@ -183,6 +189,8 @@ export interface LiveSession {
   earningsInr: number;
   durationLabel: string;
   startedAtLabel: string;
+  pinnedNote?: string;
+  comments?: LiveComment[];
   isLive: boolean;
   isPrivateRoom?: boolean;
   coinsPerMin?: number;
@@ -247,8 +255,10 @@ export interface CoinPack {
   id: string;
   coins: number;
   bonusCoins: number;
+  bonus?: number;
   priceInr: number;
   popular?: boolean;
+  tag?: string;
 }
 
 export interface Subscription {
@@ -425,10 +435,11 @@ export interface SupportTicket {
   id: string;
   userId: string;
   userName: string;
+  userRole?: UserRole;
   category: 'Payment' | 'Withdrawal' | 'Verification' | 'Safety' | 'Technical';
   subject: string;
   message: string;
-  status: 'open' | 'in_progress' | 'resolved';
+  status: 'open' | 'in_progress' | 'resolved' | 'closed';
   adminReply?: string;
   createdAt: string;
 }

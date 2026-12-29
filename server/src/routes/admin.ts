@@ -57,6 +57,8 @@ adminRouter.get('/bootstrap', async (_req: AuthedRequest, res) => {
     settings,
     notifications,
     galleryMedia,
+    conversationsRaw,
+    auditLogsRaw,
   ] = await Promise.all([
     prisma.user.findMany({ orderBy: { createdAt: 'desc' } }),
     prisma.femaleProfile.findMany({ include: { user: true }, orderBy: { createdAt: 'desc' } }),
@@ -79,6 +81,12 @@ adminRouter.get('/bootstrap', async (_req: AuthedRequest, res) => {
     prisma.platformSetting.findMany(),
     prisma.notification.findMany({ orderBy: { createdAt: 'desc' }, take: 100 }),
     prisma.mediaAsset.findMany({ where: { purpose: 'gallery' }, orderBy: { createdAt: 'desc' } }),
+    prisma.conversation.findMany({
+      include: { messages: { orderBy: { createdAt: 'asc' } } },
+      orderBy: { lastMessageAt: 'desc' },
+      take: 100,
+    }),
+    prisma.auditLog.findMany({ orderBy: { createdAt: 'desc' }, take: 150 }),
   ]);
 
   const settingsMap = Object.fromEntries(settings.map((s) => [s.key, s.value]));
@@ -97,6 +105,55 @@ adminRouter.get('/bootstrap', async (_req: AuthedRequest, res) => {
   for (const w of wallets) {
     walletMap[w.userId] = w;
   }
+
+  const userByIdMap = new Map(users.map((u) => [u.id, u]));
+  const creatorByUserIdMap = new Map(creators.map((c) => [c.userId, c]));
+
+  const enrichedCalls = await Promise.all(
+    callHistory.map(async (c) => {
+      const receiverCreator = creatorByUserIdMap.get(c.receiverId) ?? creatorByUserIdMap.get(c.callerId);
+      const partner = receiverCreator ?? userByIdMap.get(c.receiverId) ?? userByIdMap.get(c.callerId);
+      const name = receiverCreator ? receiverCreator.name : (userByIdMap.get(c.receiverId)?.fullName ?? 'Member');
+      const avatarKey = receiverCreator ? (receiverCreator.avatarKey ?? receiverCreator.user.avatarKey) : userByIdMap.get(c.receiverId)?.avatarKey;
+      return {
+        ...c,
+        creatorId: receiverCreator?.id ?? c.receiverId,
+        creatorName: name,
+        creatorAvatar: await resolveKey(avatarKey),
+        partnerId: c.receiverId,
+        partnerName: name,
+        partnerAvatar: await resolveKey(avatarKey),
+        coinsSpent: c.coinsOrInr,
+        timestamp: c.createdAt.toISOString(),
+        dateLabel: c.createdAt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }),
+        createdAt: c.createdAt.toISOString(),
+      };
+    })
+  );
+
+  const chats = await Promise.all(
+    conversationsRaw.map(async (conv) => {
+      const creator = creatorByUserIdMap.get(conv.femaleUserId);
+      const femaleUser = userByIdMap.get(conv.femaleUserId);
+      const maleUser = userByIdMap.get(conv.maleUserId);
+      const last = conv.messages[conv.messages.length - 1];
+      return {
+        id: conv.id,
+        creatorId: creator?.id ?? conv.femaleUserId,
+        creatorName: creator?.name ?? femaleUser?.fullName ?? 'Creator',
+        creatorAvatar: await resolveKey(creator?.avatarKey ?? femaleUser?.avatarKey),
+        memberName: maleUser?.fullName ?? 'Member',
+        lastMessage: last?.text ?? '',
+        lastTimestamp: conv.lastMessageAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
+        messages: conv.messages.map((m) => ({
+          id: m.id,
+          sender: m.senderId === conv.maleUserId ? (maleUser?.fullName ?? 'Member') : (creator?.name ?? 'Creator'),
+          text: m.text,
+          timestamp: m.createdAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
+        })),
+      };
+    })
+  );
 
   res.json({
     registeredUsers: await Promise.all(
@@ -216,7 +273,9 @@ adminRouter.get('/bootstrap', async (_req: AuthedRequest, res) => {
         createdAt: r.createdAt.toISOString(),
       }))
     ),
-    callHistory,
+    callHistory: enrichedCalls,
+    chats,
+    auditLogs: auditLogsRaw.map((a) => ({ ...a, createdAt: a.createdAt.toISOString() })),
     subAdmins: subAdmins.map((s) => ({
       id: s.id,
       name: s.name,
@@ -529,7 +588,7 @@ adminRouter.patch('/reports/:id', requireAdminSection('reports'), async (req: Au
 
 adminRouter.patch('/support/:id', requireAdminSection('support'), async (req: AuthedRequest, res) => {
   const schema = z.object({
-    status: z.enum(['open', 'in_progress', 'resolved']),
+    status: z.enum(['open', 'in_progress', 'resolved', 'closed']),
     adminReply: z.string().optional(),
   });
   const parsed = schema.safeParse(req.body);
@@ -632,18 +691,27 @@ adminRouter.post('/coin-packs', requireAdminSection('pricing'), async (req: Auth
   const schema = z.object({
     id: z.string().optional(),
     coins: z.coerce.number().int().min(10),
-    bonusCoins: z.coerce.number().int().min(0).default(0),
+    bonusCoins: z.coerce.number().int().min(0).optional(),
+    bonus: z.coerce.number().int().min(0).optional(),
     priceInr: z.coerce.number().int().min(10),
     popular: z.boolean().default(false),
+    tag: z.string().optional(),
   });
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: 'Invalid coin pack payload.' });
     return;
   }
+  const data = {
+    coins: parsed.data.coins,
+    bonusCoins: parsed.data.bonusCoins ?? parsed.data.bonus ?? 0,
+    priceInr: parsed.data.priceInr,
+    popular: parsed.data.popular || Boolean(parsed.data.tag),
+    tag: parsed.data.tag,
+  };
   const pack = parsed.data.id
-    ? await prisma.coinPack.upsert({ where: { id: parsed.data.id }, update: parsed.data, create: parsed.data })
-    : await prisma.coinPack.create({ data: parsed.data });
+    ? await prisma.coinPack.upsert({ where: { id: parsed.data.id }, update: data, create: { id: parsed.data.id, ...data } })
+    : await prisma.coinPack.create({ data });
   await logAudit(req, 'upsert_coin_pack', 'CoinPack', pack.id);
   res.json({ pack });
 });
@@ -659,12 +727,17 @@ adminRouter.post('/banners', requireAdminSection('banners'), async (req: AuthedR
   const schema = z.object({
     id: z.string().optional(),
     badge: z.string().default('Featured'),
-    headline: z.string().min(1),
+    headline: z.string().optional(),
+    title: z.string().optional(),
     highlightText: z.string().default(''),
     subtitle: z.string().default(''),
-    ctaText: z.string().default('Explore'),
+    ctaText: z.string().optional(),
+    cta: z.string().optional(),
+    features: z.array(z.string()).default([]),
     imageKey: z.string().optional(),
-    actionScreen: z.string().default('male_discover'),
+    imageUrl: z.string().optional(),
+    actionScreen: z.string().optional(),
+    targetScreen: z.string().optional(),
     active: z.boolean().default(true),
   });
   const parsed = schema.safeParse(req.body);
@@ -672,9 +745,20 @@ adminRouter.post('/banners', requireAdminSection('banners'), async (req: AuthedR
     res.status(400).json({ error: 'Invalid banner payload.' });
     return;
   }
+  const data = {
+    badge: parsed.data.badge,
+    headline: parsed.data.headline ?? parsed.data.title ?? 'Mingle Event',
+    highlightText: parsed.data.highlightText,
+    subtitle: parsed.data.subtitle,
+    ctaText: parsed.data.ctaText ?? parsed.data.cta ?? 'Explore Now',
+    features: parsed.data.features,
+    imageKey: parsed.data.imageKey ?? parsed.data.imageUrl,
+    actionScreen: parsed.data.actionScreen ?? parsed.data.targetScreen ?? 'discover',
+    active: parsed.data.active,
+  };
   const banner = parsed.data.id
-    ? await prisma.banner.upsert({ where: { id: parsed.data.id }, update: parsed.data, create: parsed.data })
-    : await prisma.banner.create({ data: parsed.data });
+    ? await prisma.banner.upsert({ where: { id: parsed.data.id }, update: data, create: { id: parsed.data.id, ...data } })
+    : await prisma.banner.create({ data });
   await logAudit(req, 'upsert_banner', 'Banner', banner.id);
   res.json({ banner });
 });
@@ -766,6 +850,8 @@ adminRouter.post('/group-rooms', requireAdminSection('group_rooms'), async (req:
     id: z.string().optional(),
     title: z.string().min(2),
     hostName: z.string().min(1),
+    category: z.string().default('General'),
+    language: z.string().default('English'),
     mode: z.enum(['audio', 'video']).default('audio'),
     visibility: z.enum(['public', 'private']).default('public'),
     maxParticipants: z.coerce.number().int().min(2).default(25),

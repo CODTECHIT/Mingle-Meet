@@ -453,6 +453,26 @@ export const AuditAndExportsPage: React.FC = () => {
   const auditEvents = useMemo(() => {
     const events: { id: string; group: 'finance' | 'safety' | 'users'; title: string; detail: string; status: string; date: string }[] = [];
 
+    if (state.auditLogs && state.auditLogs.length > 0) {
+      state.auditLogs.forEach((a) => {
+        const group: 'finance' | 'safety' | 'users' =
+          a.entity === 'Payout' || a.entity === 'Plan' || a.entity === 'CoinPack'
+            ? 'finance'
+            : a.entity === 'Report' || a.entity === 'SupportTicket' || a.entity === 'Block'
+              ? 'safety'
+              : 'users';
+        events.push({
+          id: a.id,
+          group,
+          title: `${a.action.replace(/_/g, ' ')} — ${a.entity}`,
+          detail: `${a.actorName}${a.entityId ? ` (${a.entityId})` : ''}`,
+          status: 'logged',
+          date: a.createdAt,
+        });
+      });
+      return events.filter((e) => filter === 'all' || e.group === filter);
+    }
+
     state.payouts.forEach((p) => {
       events.push({
         id: `aud-p-${p.id}`,
