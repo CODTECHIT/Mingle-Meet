@@ -815,3 +815,302 @@ appRouter.post('/support/tickets', requireAuth('user'), async (req: AuthedReques
   });
   res.status(201).json({ ticket });
 });
+
+appRouter.post('/creators/:id/rate', requireAuth('user'), async (req: AuthedRequest, res) => {
+  const schema = z.object({ stars: z.coerce.number().int().min(1).max(5) });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Rating must be between 1 and 5 stars.' });
+    return;
+  }
+  const creator = await prisma.femaleProfile.findUnique({ where: { id: String(req.params.id) } });
+  if (!creator) {
+    res.status(404).json({ error: 'Creator not found.' });
+    return;
+  }
+  const nextCount = creator.ratingsCount + 1;
+  const nextRating = Number(((creator.rating * creator.ratingsCount + parsed.data.stars) / nextCount).toFixed(2));
+  const updated = await prisma.femaleProfile.update({
+    where: { id: creator.id },
+    data: { rating: nextRating, ratingsCount: nextCount },
+  });
+  res.json({ ok: true, rating: updated.rating, ratingsCount: updated.ratingsCount });
+});
+
+appRouter.patch('/creators/me/rates', requireAuth('user'), async (req: AuthedRequest, res) => {
+  const schema = z.object({
+    videoCallCoinsPerMin: z.coerce.number().int().min(0).optional(),
+    voiceCallCoinsPerMin: z.coerce.number().int().min(0).optional(),
+    privateRoomCoinsPerMin: z.coerce.number().int().min(0).optional(),
+    videoSessionPriceInr: z.coerce.number().int().min(100).optional(),
+    topicTags: z.array(z.string()).optional(),
+    languages: z.array(z.string()).optional(),
+    interests: z.array(z.string()).optional(),
+    aboutMe: z.string().max(500).optional(),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid creator rates payload.' });
+    return;
+  }
+  const updated = await prisma.femaleProfile.update({
+    where: { userId: req.auth!.sub },
+    data: parsed.data,
+  });
+  res.json({ ok: true, creator: updated });
+});
+
+appRouter.post('/creators/me/fan-room', requireAuth('user'), async (req: AuthedRequest, res) => {
+  const schema = z.object({ activated: z.boolean().default(true) });
+  const parsed = schema.safeParse(req.body);
+  const activated = parsed.success ? parsed.data.activated : true;
+  const updated = await prisma.femaleProfile.update({
+    where: { userId: req.auth!.sub },
+    data: { fanRoomActivated: activated },
+  });
+  res.json({ ok: true, fanRoomActivated: updated.fanRoomActivated });
+});
+
+appRouter.put('/availability', requireAuth('user'), async (req: AuthedRequest, res) => {
+  const schema = z.object({
+    isAvailable: z.boolean().optional(),
+    selectedDate: z.string().optional(),
+    timeWindow: z.string().optional(),
+    location: z.string().optional(),
+    pricePerSessionInr: z.coerce.number().int().min(100).optional(),
+    pricePresets: z.array(z.coerce.number().int().min(100)).optional(),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid availability payload.' });
+    return;
+  }
+  const creator = await prisma.femaleProfile.findUnique({ where: { userId: req.auth!.sub } });
+  if (!creator) {
+    res.status(404).json({ error: 'Creator profile not found.' });
+    return;
+  }
+  const availability = await prisma.availability.upsert({
+    where: { creatorId: creator.id },
+    update: parsed.data,
+    create: { creatorId: creator.id, ...parsed.data },
+  });
+  res.json({ ok: true, availability });
+});
+
+appRouter.post('/subscriptions/cancel', requireAuth('user'), async (req: AuthedRequest, res) => {
+  await prisma.$transaction([
+    prisma.subscription.updateMany({
+      where: { userId: req.auth!.sub, status: 'active' },
+      data: { status: 'cancelled' },
+    }),
+    prisma.user.update({
+      where: { id: req.auth!.sub },
+      data: { planTier: 'free' },
+    }),
+  ]);
+  res.json({ ok: true });
+});
+
+appRouter.post('/coins/recharge', requireAuth('user'), async (req: AuthedRequest, res) => {
+  const schema = z.object({
+    packId: z.string().min(1),
+    gatewayOrderId: z.string().optional(),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid coin pack recharge request.' });
+    return;
+  }
+  const pack = await prisma.coinPack.findUnique({ where: { id: parsed.data.packId } });
+  if (!pack) {
+    res.status(404).json({ error: 'Coin pack not found.' });
+    return;
+  }
+  const totalCoins = pack.coins + pack.bonusCoins;
+  const wallet = await prisma.$transaction(async (tx) => {
+    const updated = await tx.wallet.update({
+      where: { userId: req.auth!.sub },
+      data: { coinsBalance: { increment: totalCoins } },
+    });
+    await tx.transaction.create({
+      data: {
+        userId: req.auth!.sub,
+        direction: 'debit',
+        category: 'coin_recharge',
+        title: `${pack.coins} + ${pack.bonusCoins} Gift Coins`,
+        details: 'Coin pack recharge',
+        amountInr: pack.priceInr,
+        coins: totalCoins,
+        gatewayOrderId: parsed.data.gatewayOrderId,
+      },
+    });
+    return updated;
+  });
+  res.json({ ok: true, coinsBalance: wallet.coinsBalance });
+});
+
+appRouter.post('/rewards/daily-checkin', requireAuth('user'), async (req: AuthedRequest, res) => {
+  const today = new Date().toISOString().slice(0, 10);
+  const [wallet, cfgSetting] = await Promise.all([
+    prisma.wallet.findUnique({ where: { userId: req.auth!.sub } }),
+    prisma.platformSetting.findUnique({ where: { key: 'freeCoinsConfig' } }),
+  ]);
+  if (!wallet) {
+    res.status(404).json({ error: 'Wallet not found.' });
+    return;
+  }
+  if (wallet.lastDailyCheckIn === today) {
+    res.status(409).json({ error: 'Daily check-in already claimed today.' });
+    return;
+  }
+  const cfg = (cfgSetting?.value as { dailyCheckInCoins?: number } | null) ?? {};
+  const bonus = cfg.dailyCheckInCoins ?? 15;
+  const updated = await prisma.wallet.update({
+    where: { userId: req.auth!.sub },
+    data: {
+      coinsBalance: { increment: bonus },
+      rewardsPoints: { increment: 10 },
+      lastDailyCheckIn: today,
+    },
+  });
+  res.json({ ok: true, coinsBalance: updated.coinsBalance, lastDailyCheckIn: today, bonus });
+});
+
+appRouter.post('/conversations', requireAuth('user'), async (req: AuthedRequest, res) => {
+  const schema = z.object({ partnerUserId: z.string().min(1) });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Partner user ID required.' });
+    return;
+  }
+  const me = await prisma.user.findUnique({ where: { id: req.auth!.sub } });
+  if (!me) {
+    res.status(404).json({ error: 'User not found.' });
+    return;
+  }
+  const maleUserId = me.role === 'male' ? me.id : parsed.data.partnerUserId;
+  const femaleUserId = me.role === 'female' ? me.id : parsed.data.partnerUserId;
+  const conv = await prisma.conversation.upsert({
+    where: { maleUserId_femaleUserId: { maleUserId, femaleUserId } },
+    update: {},
+    create: { maleUserId, femaleUserId },
+  });
+  res.json({ conversationId: conv.id });
+});
+
+appRouter.post('/conversations/:id/read', requireAuth('user'), async (req: AuthedRequest, res) => {
+  await prisma.message.updateMany({
+    where: { conversationId: String(req.params.id), senderId: { not: req.auth!.sub }, read: false },
+    data: { read: true },
+  });
+  res.json({ ok: true });
+});
+
+appRouter.post('/live/start', requireAuth('user'), async (req: AuthedRequest, res) => {
+  const schema = z.object({
+    title: z.string().trim().min(2).max(120),
+    category: z.string().default('Trending'),
+    topicTags: z.array(z.string()).default(['Live', 'Chat']),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid live stream payload.' });
+    return;
+  }
+  const creator = await prisma.femaleProfile.findUnique({ where: { userId: req.auth!.sub } });
+  if (!creator) {
+    res.status(403).json({ error: 'Creator profile required to go live.' });
+    return;
+  }
+  const session = await prisma.liveSession.create({
+    data: {
+      hostId: creator.id,
+      title: parsed.data.title,
+      category: parsed.data.category,
+      topicTags: parsed.data.topicTags,
+      isLive: true,
+    },
+  });
+  await prisma.femaleProfile.update({ where: { id: creator.id }, data: { status: 'live' } });
+  getIO()?.emit('presence:update', { creatorId: creator.id, status: 'live' });
+  res.status(201).json({ session });
+});
+
+appRouter.post('/live/:id/end', requireAuth('user'), async (req: AuthedRequest, res) => {
+  const sessionId = String(req.params.id);
+  const creator = await prisma.femaleProfile.findUnique({ where: { userId: req.auth!.sub } });
+  if (!creator) {
+    res.status(403).json({ error: 'Creator profile required.' });
+    return;
+  }
+  await prisma.liveSession.updateMany({
+    where: { id: sessionId, hostId: creator.id },
+    data: { isLive: false, endedAt: new Date() },
+  });
+  await prisma.femaleProfile.update({ where: { id: creator.id }, data: { status: 'online' } });
+  getIO()?.emit('presence:update', { creatorId: creator.id, status: 'online' });
+  res.json({ ok: true });
+});
+
+appRouter.post('/live/:id/comment', requireAuth('user'), async (req: AuthedRequest, res) => {
+  const schema = z.object({ text: z.string().trim().min(1).max(300) });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Comment text required.' });
+    return;
+  }
+  const user = await prisma.user.findUnique({ where: { id: req.auth!.sub } });
+  const comment = await prisma.liveComment.create({
+    data: {
+      sessionId: String(req.params.id),
+      userId: req.auth!.sub,
+      userName: user?.fullName ?? 'Member',
+      text: parsed.data.text,
+      isVip: user?.planTier === 'diamond' || user?.planTier === 'premium',
+    },
+  });
+  getIO()?.to(`live:${req.params.id}`).emit('live:comment', comment);
+  res.status(201).json({ comment });
+});
+
+appRouter.post('/group-rooms', requireAuth('user'), async (req: AuthedRequest, res) => {
+  const schema = z.object({
+    title: z.string().trim().min(2).max(100),
+    mode: z.enum(['audio', 'video']).default('audio'),
+    visibility: z.enum(['public', 'private']).default('public'),
+    coinsPerMin: z.coerce.number().int().min(0).default(0),
+    maxParticipants: z.coerce.number().int().min(2).max(100).default(25),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid group room payload.' });
+    return;
+  }
+  const user = await prisma.user.findUnique({ where: { id: req.auth!.sub } });
+  const room = await prisma.groupRoom.create({
+    data: {
+      ...parsed.data,
+      hostId: req.auth!.sub,
+      hostName: user?.fullName ?? 'Host',
+      hostAvatarKey: user?.avatarKey,
+    },
+  });
+  res.status(201).json({ room });
+});
+
+appRouter.post('/group-rooms/:id/join', requireAuth('user'), async (req: AuthedRequest, res) => {
+  const room = await prisma.groupRoom.update({
+    where: { id: String(req.params.id) },
+    data: { participantsCount: { increment: 1 } },
+  });
+  res.json({ room });
+});
+
+appRouter.post('/notifications/read-all', requireAuth('user'), async (req: AuthedRequest, res) => {
+  await prisma.notification.updateMany({
+    where: { userId: req.auth!.sub, read: false },
+    data: { read: true },
+  });
+  res.json({ ok: true });
+});

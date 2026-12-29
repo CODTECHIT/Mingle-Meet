@@ -531,3 +531,275 @@ adminRouter.get('/audit-logs', requireAdminSection('audit_exports'), async (_req
   const logs = await prisma.auditLog.findMany({ orderBy: { createdAt: 'desc' }, take: 200 });
   res.json({ logs });
 });
+
+adminRouter.patch('/users/:id', requireAdminSection('males'), async (req: AuthedRequest, res) => {
+  const schema = z.object({
+    fullName: z.string().min(2).optional(),
+    city: z.string().optional(),
+    planTier: z.enum(['free', 'basic', 'premium', 'diamond']).optional(),
+    verificationStatus: z.enum(['pending', 'verified', 'rejected', 'reverification']).optional(),
+    isSuspended: z.boolean().optional(),
+    bio: z.string().optional(),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid user update payload.' });
+    return;
+  }
+  const user = await prisma.user.update({
+    where: { id: String(req.params.id) },
+    data: {
+      ...parsed.data,
+      ...(parsed.data.verificationStatus !== undefined
+        ? { verified: parsed.data.verificationStatus === 'verified' }
+        : {}),
+    },
+  });
+  await logAudit(req, 'update_user', 'User', user.id, parsed.data);
+  res.json({ user: { ...user, passwordHash: undefined } });
+});
+
+adminRouter.delete('/users/:id', requireAdminSection('males'), async (req: AuthedRequest, res) => {
+  const id = String(req.params.id);
+  await prisma.user.delete({ where: { id } });
+  await logAudit(req, 'delete_user', 'User', id);
+  res.json({ ok: true });
+});
+
+adminRouter.patch('/creators/:id', requireAdminSection('creators'), async (req: AuthedRequest, res) => {
+  const schema = z.object({
+    name: z.string().min(1).optional(),
+    city: z.string().optional(),
+    status: z.enum(['online', 'live', 'busy', 'offline', 'new']).optional(),
+    videoSessionPriceInr: z.coerce.number().int().min(100).optional(),
+    fanRoomActivated: z.boolean().optional(),
+    rating: z.coerce.number().min(1).max(5).optional(),
+    aboutMe: z.string().optional(),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid creator update payload.' });
+    return;
+  }
+  const creator = await prisma.femaleProfile.update({
+    where: { id: String(req.params.id) },
+    data: parsed.data,
+  });
+  await logAudit(req, 'update_creator', 'FemaleProfile', creator.id, parsed.data);
+  res.json({ creator });
+});
+
+adminRouter.delete('/creators/:id', requireAdminSection('creators'), async (req: AuthedRequest, res) => {
+  const id = String(req.params.id);
+  await prisma.femaleProfile.delete({ where: { id } });
+  await logAudit(req, 'delete_creator', 'FemaleProfile', id);
+  res.json({ ok: true });
+});
+
+adminRouter.delete('/plans/:id', requireAdminSection('plans'), async (req: AuthedRequest, res) => {
+  const id = String(req.params.id);
+  await prisma.plan.delete({ where: { id } });
+  await logAudit(req, 'delete_plan', 'Plan', id);
+  res.json({ ok: true });
+});
+
+adminRouter.delete('/gifts/:id', requireAdminSection('gifts'), async (req: AuthedRequest, res) => {
+  const id = String(req.params.id);
+  await prisma.gift.delete({ where: { id } });
+  await logAudit(req, 'delete_gift', 'Gift', id);
+  res.json({ ok: true });
+});
+
+adminRouter.post('/coin-packs', requireAdminSection('pricing'), async (req: AuthedRequest, res) => {
+  const schema = z.object({
+    id: z.string().optional(),
+    coins: z.coerce.number().int().min(10),
+    bonusCoins: z.coerce.number().int().min(0).default(0),
+    priceInr: z.coerce.number().int().min(10),
+    popular: z.boolean().default(false),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid coin pack payload.' });
+    return;
+  }
+  const pack = parsed.data.id
+    ? await prisma.coinPack.upsert({ where: { id: parsed.data.id }, update: parsed.data, create: parsed.data })
+    : await prisma.coinPack.create({ data: parsed.data });
+  await logAudit(req, 'upsert_coin_pack', 'CoinPack', pack.id);
+  res.json({ pack });
+});
+
+adminRouter.delete('/coin-packs/:id', requireAdminSection('pricing'), async (req: AuthedRequest, res) => {
+  const id = String(req.params.id);
+  await prisma.coinPack.delete({ where: { id } });
+  await logAudit(req, 'delete_coin_pack', 'CoinPack', id);
+  res.json({ ok: true });
+});
+
+adminRouter.post('/banners', requireAdminSection('banners'), async (req: AuthedRequest, res) => {
+  const schema = z.object({
+    id: z.string().optional(),
+    badge: z.string().default('Featured'),
+    headline: z.string().min(1),
+    highlightText: z.string().default(''),
+    subtitle: z.string().default(''),
+    ctaText: z.string().default('Explore'),
+    imageKey: z.string().optional(),
+    actionScreen: z.string().default('male_discover'),
+    active: z.boolean().default(true),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid banner payload.' });
+    return;
+  }
+  const banner = parsed.data.id
+    ? await prisma.banner.upsert({ where: { id: parsed.data.id }, update: parsed.data, create: parsed.data })
+    : await prisma.banner.create({ data: parsed.data });
+  await logAudit(req, 'upsert_banner', 'Banner', banner.id);
+  res.json({ banner });
+});
+
+adminRouter.delete('/banners/:id', requireAdminSection('banners'), async (req: AuthedRequest, res) => {
+  const id = String(req.params.id);
+  await prisma.banner.delete({ where: { id } });
+  await logAudit(req, 'delete_banner', 'Banner', id);
+  res.json({ ok: true });
+});
+
+adminRouter.post('/announcements', requireAdminSection('announcements'), async (req: AuthedRequest, res) => {
+  const schema = z.object({
+    title: z.string().min(2),
+    body: z.string().min(2),
+    targetRole: z.enum(['all', 'male', 'female']).default('all'),
+    type: z.string().default('system'),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid announcement payload.' });
+    return;
+  }
+  const users = await prisma.user.findMany({
+    where: parsed.data.targetRole === 'all' ? {} : { role: parsed.data.targetRole },
+    select: { id: true, role: true },
+  });
+  if (users.length > 0) {
+    await prisma.notification.createMany({
+      data: users.map((u) => ({
+        userId: u.id,
+        role: u.role,
+        title: parsed.data.title,
+        body: parsed.data.body,
+        type: parsed.data.type,
+      })),
+    });
+  }
+  await logAudit(req, 'send_announcement', 'Notification', undefined, { count: users.length });
+  res.status(201).json({ ok: true, count: users.length });
+});
+
+adminRouter.delete('/announcements/:id', requireAdminSection('announcements'), async (req: AuthedRequest, res) => {
+  await prisma.notification.delete({ where: { id: String(req.params.id) } });
+  res.json({ ok: true });
+});
+
+adminRouter.patch('/bookings/:id', requireAdminSection('bookings'), async (req: AuthedRequest, res) => {
+  const schema = z.object({ status: z.enum(['requested', 'confirmed', 'completed', 'cancelled']) });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid booking status.' });
+    return;
+  }
+  const booking = await prisma.booking.update({
+    where: { id: String(req.params.id) },
+    data: parsed.data,
+  });
+  await logAudit(req, 'update_booking', 'Booking', booking.id, parsed.data);
+  res.json({ booking });
+});
+
+adminRouter.delete('/bookings/:id', requireAdminSection('bookings'), async (req: AuthedRequest, res) => {
+  await prisma.booking.delete({ where: { id: String(req.params.id) } });
+  res.json({ ok: true });
+});
+
+adminRouter.patch('/live/:id', requireAdminSection('live'), async (req: AuthedRequest, res) => {
+  const schema = z.object({ isLive: z.boolean() });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid live session update.' });
+    return;
+  }
+  const session = await prisma.liveSession.update({
+    where: { id: String(req.params.id) },
+    data: { isLive: parsed.data.isLive, ...(parsed.data.isLive ? {} : { endedAt: new Date() }) },
+  });
+  res.json({ session });
+});
+
+adminRouter.delete('/live/:id', requireAdminSection('live'), async (req: AuthedRequest, res) => {
+  await prisma.liveSession.delete({ where: { id: String(req.params.id) } });
+  res.json({ ok: true });
+});
+
+adminRouter.post('/group-rooms', requireAdminSection('group_rooms'), async (req: AuthedRequest, res) => {
+  const schema = z.object({
+    id: z.string().optional(),
+    title: z.string().min(2),
+    hostName: z.string().min(1),
+    mode: z.enum(['audio', 'video']).default('audio'),
+    visibility: z.enum(['public', 'private']).default('public'),
+    maxParticipants: z.coerce.number().int().min(2).default(25),
+    coinsPerMin: z.coerce.number().int().min(0).default(0),
+    isLive: z.boolean().default(true),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid group room payload.' });
+    return;
+  }
+  const room = parsed.data.id
+    ? await prisma.groupRoom.update({ where: { id: parsed.data.id }, data: parsed.data })
+    : await prisma.groupRoom.create({ data: { ...parsed.data, hostId: req.auth!.sub } });
+  res.json({ room });
+});
+
+adminRouter.delete('/group-rooms/:id', requireAdminSection('group_rooms'), async (req: AuthedRequest, res) => {
+  await prisma.groupRoom.delete({ where: { id: String(req.params.id) } });
+  res.json({ ok: true });
+});
+
+adminRouter.delete('/reports/:id', requireAdminSection('reports'), async (req: AuthedRequest, res) => {
+  await prisma.report.delete({ where: { id: String(req.params.id) } });
+  res.json({ ok: true });
+});
+
+adminRouter.delete('/support/:id', requireAdminSection('support'), async (req: AuthedRequest, res) => {
+  await prisma.supportTicket.delete({ where: { id: String(req.params.id) } });
+  res.json({ ok: true });
+});
+
+adminRouter.delete('/blocks/:id', requireAdminSection('blocks'), async (req: AuthedRequest, res) => {
+  await prisma.block.delete({ where: { id: String(req.params.id) } });
+  res.json({ ok: true });
+});
+
+adminRouter.patch('/media/:id', requireAdminSection('media'), async (req: AuthedRequest, res) => {
+  const schema = z.object({ locked: z.boolean() });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid media update.' });
+    return;
+  }
+  const asset = await prisma.mediaAsset.update({
+    where: { id: String(req.params.id) },
+    data: { locked: parsed.data.locked },
+  });
+  res.json({ asset });
+});
+
+adminRouter.delete('/media/:id', requireAdminSection('media'), async (req: AuthedRequest, res) => {
+  await prisma.mediaAsset.delete({ where: { id: String(req.params.id) } });
+  res.json({ ok: true });
+});

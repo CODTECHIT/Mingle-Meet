@@ -6,6 +6,7 @@ import {
   buildObjectKey,
   createPresignedUploadUrl,
   createPresignedViewUrl,
+  deleteS3Object,
   isAllowedMime,
   MediaPurpose,
   verifyObjectExists,
@@ -124,4 +125,34 @@ mediaRouter.get('/view-url', requireAuth(), async (req: AuthedRequest, res) => {
 
   const url = await createPresignedViewUrl({ key, expiresInSeconds: 300 });
   res.json({ url });
+});
+
+mediaRouter.patch('/:id/lock', requireAuth('user'), async (req: AuthedRequest, res) => {
+  const id = String(req.params.id);
+  const existing = await prisma.mediaAsset.findUnique({ where: { id } });
+  if (!existing || existing.ownerId !== req.auth!.sub) {
+    res.status(404).json({ error: 'Media item not found.' });
+    return;
+  }
+  const updated = await prisma.mediaAsset.update({
+    where: { id },
+    data: { locked: !existing.locked },
+  });
+  res.json({ ok: true, locked: updated.locked });
+});
+
+mediaRouter.delete('/:id', requireAuth('user'), async (req: AuthedRequest, res) => {
+  const id = String(req.params.id);
+  const existing = await prisma.mediaAsset.findUnique({ where: { id } });
+  if (!existing || existing.ownerId !== req.auth!.sub) {
+    res.status(404).json({ error: 'Media item not found.' });
+    return;
+  }
+  await prisma.mediaAsset.delete({ where: { id } });
+  try {
+    await deleteS3Object(existing.s3Key);
+  } catch {
+    // Ignore S3 cleanup failure if already removed
+  }
+  res.json({ ok: true });
 });
