@@ -33,29 +33,31 @@ function setRefreshCookie(res: import('express').Response, token: string) {
   });
 }
 
+const emptyToUndefined = (v: unknown) => (v === '' || v === null ? undefined : v);
+
 const registerSchema = z.object({
   role: z.enum(['male', 'female']),
-  fullName: z.string().trim().min(2).max(80),
-  email: z.string().trim().email().transform((v) => v.toLowerCase()),
-  password: z.string().min(6).max(128),
-  handle: z.string().trim().min(3).max(32),
-  dateOfBirth: z.string().min(8),
+  fullName: z.string().trim().min(2, 'Full name must be at least 2 characters.').max(80),
+  email: z.string().trim().email('Please enter a valid email address.').transform((v) => v.toLowerCase()),
+  password: z.string().min(6, 'Password must be at least 6 characters.').max(128),
+  handle: z.string().trim().min(3, 'Handle must be at least 3 characters.').max(32),
+  dateOfBirth: z.string().min(8, 'Valid date of birth is required.'),
   city: z.string().trim().max(80).default(''),
   bio: z.string().trim().max(500).default(''),
-  avatarKey: z.string().min(1).optional(),
-  phoneNumber: z.string().trim().max(20).optional(),
+  avatarKey: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+  phoneNumber: z.preprocess(emptyToUndefined, z.string().trim().max(20).optional()),
   idDocumentType: z.enum(['aadhaar', 'pan', 'passport', 'driving_license']).default('aadhaar'),
-  idDocumentKey: z.string().min(1),
-  selfieKey: z.string().min(1),
-  introVideoKey: z.string().min(1).optional(),
+  idDocumentKey: z.string().min(1, 'ID document is required.'),
+  selfieKey: z.string().min(1, 'Live selfie is required.'),
+  introVideoKey: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
   languages: z.array(z.string()).optional(),
   interests: z.array(z.string()).optional(),
   videoSessionPriceInr: z.coerce.number().int().min(100).max(50000).optional(),
   galleryKeys: z.array(z.string()).optional(),
-  upiId: z.string().trim().max(120).optional(),
-  bankAccountNumber: z.string().trim().max(40).optional(),
-  ifscCode: z.string().trim().max(20).optional(),
-  accountHolderName: z.string().trim().max(120).optional(),
+  upiId: z.preprocess(emptyToUndefined, z.string().trim().max(120).optional()),
+  bankAccountNumber: z.preprocess(emptyToUndefined, z.string().trim().max(40).optional()),
+  ifscCode: z.preprocess(emptyToUndefined, z.string().trim().max(20).optional()),
+  accountHolderName: z.preprocess(emptyToUndefined, z.string().trim().max(120).optional()),
 });
 
 authRouter.get('/check-handle', async (req, res) => {
@@ -72,7 +74,11 @@ authRouter.get('/check-handle', async (req, res) => {
 authRouter.post('/register', authLimiter, async (req, res) => {
   const parsed = registerSchema.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: 'Invalid registration details.', details: parsed.error.flatten() });
+    const firstIssue = parsed.error.issues[0];
+    res.status(400).json({
+      error: firstIssue?.message || 'Invalid registration details.',
+      details: parsed.error.flatten(),
+    });
     return;
   }
 
