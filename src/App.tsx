@@ -296,15 +296,15 @@ const MingleShell: React.FC = () => {
 
 class MingleErrorBoundary extends React.Component<
   { children: React.ReactNode },
-  { hasError: boolean }
+  { hasError: boolean; errorMessage?: string }
 > {
   constructor(props: { children: React.ReactNode }) {
     super(props);
     this.state = { hasError: false };
   }
 
-  static getDerivedStateFromError() {
-    return { hasError: true };
+  static getDerivedStateFromError(error: Error) {
+    return { hasError: true, errorMessage: error?.message || String(error) };
   }
 
   render() {
@@ -316,6 +316,11 @@ class MingleErrorBoundary extends React.Component<
             <p className="text-xs text-[#D9C9D0] leading-relaxed">
               Mingle ran into an unexpected error. You can safely reset your local session and reload the app.
             </p>
+            {this.state.errorMessage && (
+              <p className="text-[10px] text-[#FF8A8E] bg-[#1A050E] rounded-xl p-2 break-words">
+                {this.state.errorMessage}
+              </p>
+            )}
             <button
               type="button"
               onClick={() => {

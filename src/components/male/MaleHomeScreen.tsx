@@ -46,6 +46,7 @@ export const MaleHomeScreen: React.FC = () => {
   const [cityFilter, setCityFilter] = useState('All');
 
   useEffect(() => {
+    if (banners.length <= 1) return;
     const timer = window.setInterval(() => {
       setSlideIdx((prev) => (prev + 1) % banners.length);
     }, 5000);
@@ -63,7 +64,22 @@ export const MaleHomeScreen: React.FC = () => {
     });
   }, [visibleCreators, activeFilter, cityFilter]);
 
-  const activeBanner = banners[slideIdx];
+  const activeBanner = (banners[slideIdx % Math.max(1, banners.length)] ?? {
+    id: 'default',
+    titleScript: 'Private',
+    titleAccent: 'Space',
+    features: ['Chat', 'Voice', 'Video', 'Live'],
+    subtitle: 'Connect with verified 18+ creators on Mingle.',
+    ctaLabel: 'Explore',
+    portraitKey: 'ananya',
+  }) as (typeof banners)[number] & {
+    headline?: string;
+    highlightText?: string;
+    ctaText?: string;
+    features?: string[];
+    imageUrl?: string;
+  };
+  const bannerFeatures = activeBanner.features ?? [];
   const cities = ['All', ...Array.from(new Set(visibleCreators.map((c) => c.city)))];
 
   return (
@@ -99,15 +115,15 @@ export const MaleHomeScreen: React.FC = () => {
             </div>
             <div className="flex items-baseline gap-1.5 leading-none">
               <span className="font-script text-[31px] font-bold gold-text-gradient drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]">
-                {activeBanner.titleScript}
+                {activeBanner.titleScript || activeBanner.headline || 'Private'}
               </span>
               <span className="font-script text-[31px] font-bold pink-text-gradient drop-shadow-[0_2px_10px_rgba(255,20,105,0.8)]">
-                {activeBanner.titleAccent}
+                {activeBanner.titleAccent || activeBanner.highlightText || 'Space'}
               </span>
             </div>
 
             <div className="flex items-center flex-wrap gap-x-2.5 gap-y-0.5 text-[10px] font-semibold text-white mt-1.5 drop-shadow">
-              {activeBanner.features.map((feat, idx) => (
+              {bannerFeatures.map((feat, idx) => (
                 <span key={feat} className="inline-flex items-center gap-1">
                   {idx === 0 && <MessageCircle size={10} className="text-[#FF99C8]" fill="currentColor" />}
                   {idx === 1 && <Phone size={10} className="text-[#FFE36B]" fill="currentColor" />}
@@ -129,7 +145,7 @@ export const MaleHomeScreen: React.FC = () => {
               }
               className="mt-2.5 inline-flex items-center gap-1.5 rounded-full mingle-btn-gold px-4 py-1.5 text-xs font-extrabold text-[#1A050E] active:scale-95 transition-transform cursor-pointer"
             >
-              <span>{activeBanner.ctaLabel}</span>
+              <span>{activeBanner.ctaLabel || activeBanner.ctaText || 'Explore'}</span>
               <ArrowRight size={13} strokeWidth={2.8} />
             </button>
           </div>
