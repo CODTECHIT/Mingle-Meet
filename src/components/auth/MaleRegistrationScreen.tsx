@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { calcAge, useApp } from '../../context/AppContext';
 import { uploadMediaFile } from '../../services/mediaUpload';
+import { MINGLE_ASSETS } from '../../theme/theme';
 import { GlowButton, StepIndicator } from '../shared/CommonUI';
 
 export const MaleRegistrationScreen: React.FC = () => {

@@ -1,6 +1,14 @@
 import { apiRequest } from './apiClient';
 
-export type UploadPurpose = 'avatar' | 'gallery' | 'kyc_id' | 'kyc_selfie' | 'chat' | 'banner';
+export type UploadPurpose =
+  | 'avatar'
+  | 'gallery'
+  | 'creator-gallery'
+  | 'kyc_id'
+  | 'kyc_selfie'
+  | 'chat'
+  | 'chat-media'
+  | 'banner';
 
 export async function uploadMediaFile(params: {
   file: File | Blob;
@@ -12,13 +20,19 @@ export async function uploadMediaFile(params: {
 }): Promise<{ objectKey: string; url?: string }> {
   const contentType = params.file.type || 'image/jpeg';
   const endpoint = params.onboarding ? '/media/onboarding-upload-url' : '/media/upload-url';
+  const normalizedPurpose =
+    params.purpose === 'creator-gallery'
+      ? 'gallery'
+      : params.purpose === 'chat-media'
+        ? 'chat'
+        : params.purpose;
 
   const { uploadUrl, objectKey } = await apiRequest<{ uploadUrl: string; objectKey: string }>(
     endpoint,
     {
       method: 'POST',
       body: JSON.stringify({
-        purpose: params.purpose,
+        purpose: normalizedPurpose,
         contentType,
         type: params.type ?? 'photo',
         locked: params.locked,

@@ -41,6 +41,13 @@ export const ChatDetailScreen: React.FC = () => {
   const [playProgress, setPlayProgress] = useState<number>(0);
   const [partnerTyping, setPartnerTyping] = useState(false);
 
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const conv =
+    activeConversations.find((c) => c.id === selectedConversationId) ?? activeConversations[0];
+  const myId = state.currentUser?.id ?? 'u_rahul';
+
   useEffect(() => {
     const cid = conv?.id;
     const sock = getSocket();
@@ -61,13 +68,6 @@ export const ChatDetailScreen: React.FC = () => {
       if (clearTimer) window.clearTimeout(clearTimer);
     };
   }, [conv?.id, state.currentUser?.id]);
-
-  const scrollRef = useRef<HTMLDivElement | null>(null);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
-
-  const conv =
-    activeConversations.find((c) => c.id === selectedConversationId) ?? activeConversations[0];
-  const myId = state.currentUser?.id ?? 'u_rahul';
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
