@@ -325,6 +325,13 @@ authRouter.post('/admin/login', authLimiter, async (req, res) => {
 
   res.json({
     accessToken,
+    staff: {
+      id: admin.id,
+      isSuperAdmin: admin.isSuperAdmin,
+      name: admin.name,
+      role: admin.role,
+      allowedSections: admin.isSuperAdmin ? ['all'] : allowedSections,
+    },
     session: {
       id: admin.id,
       role: admin.isSuperAdmin ? 'superadmin' : 'staff',
@@ -335,46 +342,63 @@ authRouter.post('/admin/login', authLimiter, async (req, res) => {
   });
 });
 
-authRouter.post('/refresh', async (req, res) => {
-  const token = req.cookies?.mingle_rt;
+async function resolveRefreshSession(token: string | undefined): Promise<
+  | { ok: true; accessToken: string }
+  | { ok: false; status: 401 | 403; error: string }
+> {
   if (!token) {
-    res.status(401).json({ error: 'No refresh token provided.' });
-    return;
+    return { ok: false, status: 401, error: 'No refresh token provided.' };
   }
   try {
     const decoded = jwt.verify(token, env.JWT_REFRESH_SECRET) as { sub: string; scope: 'user' | 'admin' };
     const stored = await prisma.refreshToken.findUnique({ where: { tokenHash: hashToken(token) } });
     if (!stored || stored.revoked || stored.expiresAt < new Date()) {
-      res.status(401).json({ error: 'Refresh session expired.' });
-      return;
+      return { ok: false, status: 401, error: 'Refresh session expired.' };
     }
-
     if (decoded.scope === 'admin') {
       const admin = await prisma.staffAdmin.findUnique({ where: { id: decoded.sub } });
       if (!admin || !admin.active || admin.status === 'suspended') {
-        res.status(403).json({ error: 'Admin account unavailable.' });
-        return;
+        return { ok: false, status: 403, error: 'Admin account unavailable.' };
       }
-      const accessToken = signAccessToken({
-        sub: admin.id,
-        scope: 'admin',
-        isSuperAdmin: admin.isSuperAdmin,
-        allowedSections: admin.isSuperAdmin ? ['all'] : admin.allowedSections,
-      });
-      res.json({ accessToken });
-      return;
+      return {
+        ok: true,
+        accessToken: signAccessToken({
+          sub: admin.id,
+          scope: 'admin',
+          isSuperAdmin: admin.isSuperAdmin,
+          allowedSections: admin.isSuperAdmin ? ['all'] : admin.allowedSections,
+        }),
+      };
     }
-
     const user = await prisma.user.findUnique({ where: { id: decoded.sub } });
     if (!user || user.isSuspended) {
-      res.status(403).json({ error: 'User account unavailable.' });
-      return;
+      return { ok: false, status: 403, error: 'User account unavailable.' };
     }
-    const accessToken = signAccessToken({ sub: user.id, scope: 'user', role: user.role });
-    res.json({ accessToken });
+    return {
+      ok: true,
+      accessToken: signAccessToken({ sub: user.id, scope: 'user', role: user.role }),
+    };
   } catch {
-    res.status(401).json({ error: 'Invalid refresh token.' });
+    return { ok: false, status: 401, error: 'Invalid refresh token.' };
   }
+}
+
+authRouter.post('/restore', async (req, res) => {
+  const result = await resolveRefreshSession(req.cookies?.mingle_rt);
+  if (!result.ok) {
+    res.json({ authenticated: false, accessToken: null });
+    return;
+  }
+  res.json({ authenticated: true, accessToken: result.accessToken });
+});
+
+authRouter.post('/refresh', async (req, res) => {
+  const result = await resolveRefreshSession(req.cookies?.mingle_rt);
+  if (!result.ok) {
+    res.status(result.status).json({ error: result.error });
+    return;
+  }
+  res.json({ accessToken: result.accessToken });
 });
 
 authRouter.post('/logout', async (req, res) => {

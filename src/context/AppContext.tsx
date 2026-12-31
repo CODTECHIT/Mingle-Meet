@@ -381,14 +381,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }));
   };
 
+  const didInitRef = React.useRef(false);
+
   useEffect(() => {
+    if (didInitRef.current) return;
+    didInitRef.current = true;
     void hydratePublicConfig();
     if (/^\/admin(\/|$)/i.test(window.location.pathname)) return;
     (async () => {
       try {
-        const refreshed = await apiRequest<{ accessToken: string }>('/auth/refresh', { method: 'POST' });
-        if (refreshed?.accessToken) {
-          setAccessToken(refreshed.accessToken);
+        const restored = await apiRequest<{ authenticated: boolean; accessToken: string | null }>(
+          '/auth/restore',
+          { method: 'POST' },
+        );
+        if (restored?.authenticated && restored.accessToken) {
+          setAccessToken(restored.accessToken);
           const user = await hydrateUserBootstrap();
           if (user) {
             connectSocket();
