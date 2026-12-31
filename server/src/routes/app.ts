@@ -1343,3 +1343,9 @@ appRouter.post('/notifications/subscribe', requireAuth('user'), async (req: Auth
   });
   res.json({ ok: true });
 });
+
+appRouter.delete('/account', requireAuth('user'), async (req: AuthedRequest, res) => {
+  await prisma.user.delete({ where: { id: req.auth!.sub } });
+  res.clearCookie('mingle_rt', { path: '/' });
+  res.json({ ok: true });
+});

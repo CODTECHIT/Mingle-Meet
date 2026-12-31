@@ -1689,15 +1689,39 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const deleteAccount = () => {
+    syncApi('/account', 'DELETE');
+    setAccessToken(null);
+    disconnectSocket();
     const fresh = MingleRepository.resetState();
-    setState(fresh);
+    setState((prev) => ({
+      ...fresh,
+      plans: prev.plans,
+      coinPacks: prev.coinPacks,
+      gifts: prev.gifts,
+      banners: prev.banners,
+      commissionRates: prev.commissionRates,
+      servicePricing: prev.servicePricing,
+      freeCoinsConfig: prev.freeCoinsConfig,
+      randomConnectConfig: prev.randomConnectConfig,
+      legalDocs: prev.legalDocs,
+    }));
     setHistory([]);
     setScreen('join');
-    showToast('Account removed and local session cleared.', 'red');
+    showToast('Account permanently deleted.', 'red');
   };
 
   // --- Admin Panel Full CRUD Operations ---
   const adminUpsertUser = (user: User, isNew = false) => {
+    if (!isNew) {
+      syncApi(`/admin/users/${user.id}`, 'PATCH', {
+        fullName: user.fullName,
+        city: user.city,
+        planTier: user.planTier,
+        verificationStatus: user.verificationStatus,
+        isSuspended: user.isSuspended,
+        bio: user.bio,
+      });
+    }
     setState((prev) => {
       const exists = prev.registeredUsers.some((u) => u.id === user.id);
       const nextUsers = exists
@@ -1763,6 +1787,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const adminUpsertCreator = (creator: FemaleProfile, isNew = false) => {
+    if (!isNew) {
+      syncApi(`/admin/creators/${creator.id}`, 'PATCH', {
+        name: creator.name,
+        city: creator.city,
+        status: creator.status,
+        videoSessionPriceInr: creator.videoSessionPriceInr,
+        fanRoomActivated: creator.fanRoomActivated,
+        rating: creator.rating,
+        aboutMe: creator.aboutMe,
+      });
+    }
     setState((prev) => {
       const exists = prev.creators.some((c) => c.id === creator.id);
       return {
@@ -1779,6 +1814,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const adminDeleteCreator = (creatorId: string) => {
+    syncApi(`/admin/creators/${creatorId}`, 'DELETE');
     setState((prev) => ({
       ...prev,
       creators: prev.creators.filter((c) => c.id !== creatorId),
@@ -1818,6 +1854,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const adminUpsertLiveSession = (session: LiveSession, isNew = false) => {
+    if (!isNew) {
+      syncApi(`/admin/live/${session.id}`, 'PATCH', { isLive: session.isLive });
+    }
     setState((prev) => {
       const exists = prev.liveSessions.some((s) => s.id === session.id);
       return {
@@ -1831,6 +1870,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const adminDeleteLiveSession = (sessionId: string) => {
+    syncApi(`/admin/live/${sessionId}`, 'DELETE');
     setState((prev) => ({
       ...prev,
       liveSessions: prev.liveSessions.filter((s) => s.id !== sessionId),
@@ -1839,6 +1879,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const adminUpsertBooking = (booking: Booking, isNew = false) => {
+    if (!isNew) {
+      syncApi(`/admin/bookings/${booking.id}`, 'PATCH', { status: booking.status });
+    }
     setState((prev) => {
       const exists = prev.bookings.some((b) => b.id === booking.id);
       return {
@@ -2382,6 +2425,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const adminUpsertGift = (gift: Gift, isNew = false) => {
+    syncApi('/admin/gifts', 'POST', gift);
     setState((prev) => {
       const exists = prev.gifts.some((g) => g.id === gift.id);
       return {
@@ -2402,6 +2446,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const adminUpsertReport = (report: Report, isNew = false) => {
+    if (!isNew) {
+      syncApi(`/admin/reports/${report.id}`, 'PATCH', {
+        status: report.status ?? 'open',
+        resolutionNote: report.resolutionNote,
+      });
+    }
     setState((prev) => {
       const exists = prev.reports.some((r) => r.id === report.id);
       return {
@@ -2415,6 +2465,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const adminDeleteReport = (reportId: string) => {
+    syncApi(`/admin/reports/${reportId}`, 'DELETE');
     setState((prev) => ({
       ...prev,
       reports: prev.reports.filter((r) => r.id !== reportId),
