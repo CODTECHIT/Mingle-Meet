@@ -42,6 +42,7 @@ export const FemaleHomeScreen: React.FC = () => {
   const [period, setPeriod] = useState<EarningsPeriod>('month');
 
   const user = state.currentUser!;
+  const selfCreator = state.creators.find((c) => c.userId === user.id);
   const summary = useMemo(
     () => computeEarningsSummary(userCreatorTransactions, period),
     [userCreatorTransactions, period]
@@ -91,9 +92,11 @@ export const FemaleHomeScreen: React.FC = () => {
 
             {/* Live Host, Verified, Online Toggle */}
             <div className="flex items-center flex-wrap gap-1.5 mt-1.5">
-              <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-[#4A0828] to-[#290516] border border-[#FF3D8B]/80 px-2 py-0.5 text-[9.5px] font-semibold text-white shadow-[0_0_8px_rgba(255,20,105,0.35)]">
-                <Video size={10} className="text-[#FF4D97]" /> Live Host
-              </span>
+              {selfCreator?.isLiveHost && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-[#4A0828] to-[#290516] border border-[#FF3D8B]/80 px-2 py-0.5 text-[9.5px] font-semibold text-white shadow-[0_0_8px_rgba(255,20,105,0.35)]">
+                  <Video size={10} className="text-[#FF4D97]" /> Live Host
+                </span>
+              )}
               <button
                 type="button"
                 onClick={() => navigate('verification_status')}
@@ -128,8 +131,7 @@ export const FemaleHomeScreen: React.FC = () => {
                   <Star key={n} size={11} className="text-[#FFC928]" fill="#FFC928" />
                 ))}
                 <span className="text-[11px] font-semibold text-white ml-1 tabular-nums">
-                  {((state.creators.find((c) => c.userId === user.id)?.rating) ?? 5.0).toFixed(1)} (
-                  {state.creators.find((c) => c.userId === user.id)?.ratingsCount ?? 0})
+                  {(selfCreator?.rating ?? 5.0).toFixed(1)} ({selfCreator?.ratingsCount ?? 0})
                 </span>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
@@ -156,19 +158,19 @@ export const FemaleHomeScreen: React.FC = () => {
         <div className="grid grid-cols-3 divide-x divide-[#FF2D7A]/40 rounded-xl bg-[#14030B]/90 border border-[#FF2D7A]/45 light-streak-top py-2 mt-2.5 text-center">
           <div>
             <p className="text-sm font-bold text-white tabular-nums">
-              {formatCompact(user.followersCount)}
+              {formatCompact(selfCreator?.followersCount ?? user.followersCount)}
             </p>
             <p className="text-[10px] text-[#D9C9D0]">Followers</p>
           </div>
           <div>
             <p className="text-sm font-bold text-white tabular-nums">
-              {formatCompact(user.followingCount)}
+              {formatCompact(state.followedCreatorIds.length || selfCreator?.followingCount || user.followingCount)}
             </p>
             <p className="text-[10px] text-[#D9C9D0]">Following</p>
           </div>
           <div>
             <p className="text-sm font-bold text-white tabular-nums">
-              {formatCompact(user.likesCount)}
+              {formatCompact(selfCreator?.likesCount ?? user.likesCount)}
             </p>
             <p className="text-[10px] text-[#D9C9D0]">Likes</p>
           </div>
