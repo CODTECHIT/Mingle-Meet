@@ -243,6 +243,11 @@ export const SafeImage: React.FC<{
   className?: string;
 }> = ({ src, alt, className = '' }) => {
   const [failed, setFailed] = useState(false);
+
+  React.useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
   if (failed || !src) {
     return (
       <div
@@ -256,6 +261,8 @@ export const SafeImage: React.FC<{
     <img
       src={src}
       alt={alt}
+      loading="eager"
+      decoding="async"
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
       className={className}

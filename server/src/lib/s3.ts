@@ -68,15 +68,41 @@ export async function createPresignedUploadUrl(params: {
   return getSignedUrl(s3Client, command, { expiresIn: params.expiresInSeconds ?? 120 });
 }
 
+const presignedViewCache = new Map<string, { url: string; hourBucket: number }>();
+
 export async function createPresignedViewUrl(params: {
   key: string;
   expiresInSeconds?: number;
 }): Promise<string> {
+  const now = new Date();
+  const hourBucket = Date.UTC(
+    now.getUTCFullYear(),
+    now.getUTCMonth(),
+    now.getUTCDate(),
+    now.getUTCHours(),
+    0,
+    0
+  );
+  const cacheKey = params.key;
+  const cached = presignedViewCache.get(cacheKey);
+  if (cached && cached.hourBucket === hourBucket) {
+    return cached.url;
+  }
+
   const command = new GetObjectCommand({
     Bucket: env.AWS_S3_BUCKET,
     Key: params.key,
   });
-  return getSignedUrl(s3Client, command, { expiresIn: params.expiresInSeconds ?? 900 });
+  const url = await getSignedUrl(s3Client, command, {
+    expiresIn: Math.max(params.expiresInSeconds ?? 21600, 21600),
+    signingDate: new Date(hourBucket),
+  });
+
+  if (presignedViewCache.size > 2000) {
+    presignedViewCache.clear();
+  }
+  presignedViewCache.set(cacheKey, { url, hourBucket });
+  return url;
 }
 
 export async function verifyObjectExists(key: string): Promise<{ exists: boolean; contentLength: number }> {

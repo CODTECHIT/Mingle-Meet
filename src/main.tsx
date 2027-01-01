@@ -10,6 +10,11 @@ function lazyWithRetry<T extends { default: React.ComponentType<unknown> }>(
   return lazy(async () => {
     try {
       const mod = await importer();
+      if (window.location.search.includes('_chunk_retry=')) {
+        const clean = new URL(window.location.href);
+        clean.searchParams.delete('_chunk_retry');
+        window.history.replaceState(window.history.state, '', clean.pathname + clean.search + clean.hash);
+      }
       return mod;
     } catch (err) {
       const url = new URL(window.location.href);

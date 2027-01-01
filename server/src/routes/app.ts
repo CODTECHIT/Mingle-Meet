@@ -136,12 +136,24 @@ appRouter.get('/bootstrap', requireAuth('user'), async (req: AuthedRequest, res)
 
   const settingsMap = Object.fromEntries(settings.map((s) => [s.key, s.value]));
 
+  const creatorUserIds = creatorsRaw.map((c) => c.userId);
+  const allGalleryMedia =
+    creatorUserIds.length > 0
+      ? await prisma.mediaAsset.findMany({
+          where: { ownerId: { in: creatorUserIds }, purpose: 'gallery' },
+          orderBy: { createdAt: 'desc' },
+        })
+      : [];
+  const galleryByOwner = new Map<string, typeof allGalleryMedia>();
+  for (const m of allGalleryMedia) {
+    const arr = galleryByOwner.get(m.ownerId) ?? [];
+    arr.push(m);
+    galleryByOwner.set(m.ownerId, arr);
+  }
+
   const creators = await Promise.all(
     creatorsRaw.map(async (c) => {
-      const media = await prisma.mediaAsset.findMany({
-        where: { ownerId: c.userId, purpose: 'gallery' },
-        orderBy: { createdAt: 'desc' },
-      });
+      const media = galleryByOwner.get(c.userId) ?? [];
       const photos = await Promise.all(
         media.map(async (m) => ({
           id: m.id,
