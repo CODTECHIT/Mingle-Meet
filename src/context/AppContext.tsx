@@ -54,6 +54,7 @@ interface ReportTarget {
 
 interface AppContextValue {
   state: PersistedAppState;
+  restoringSession: boolean;
   screen: AppScreen;
   history: AppScreen[];
   drawerOpen: boolean;
@@ -308,6 +309,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [screen, setScreen] = useState<AppScreen>(initialScreenFromPath);
   const [history, setHistory] = useState<AppScreen[]>([]);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [restoringSession, setRestoringSession] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    const p = window.location.pathname.toLowerCase();
+    return p === '/male' || p === '/female';
+  });
 
   const screenRef = React.useRef<AppScreen>(screen);
   const historyRef = React.useRef<AppScreen[]>(history);
@@ -527,6 +533,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
       } catch {
         // Not logged in
+      } finally {
+        setRestoringSession(false);
       }
     })();
   }, []);
@@ -3063,6 +3071,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     <AppContext.Provider
       value={{
         state,
+        restoringSession,
         screen,
         history,
         drawerOpen,

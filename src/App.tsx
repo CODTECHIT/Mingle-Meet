@@ -85,13 +85,13 @@ const TAB_ROUTES: Set<AppScreen> = new Set([
 ]);
 
 const MingleShell: React.FC = () => {
-  const { state, screen, toast, navigate } = useApp();
+  const { state, restoringSession, screen, toast, navigate } = useApp();
   const [showSplash, setShowSplash] = useState(() => !state.currentUser);
   useEffect(() => {
-    if (!showSplash) return;
-    const t = setTimeout(() => setShowSplash(false), 1200);
+    if (!showSplash || restoringSession) return;
+    const t = setTimeout(() => setShowSplash(false), 600);
     return () => clearTimeout(t);
-  }, [showSplash]);
+  }, [showSplash, restoringSession]);
 
   const isAdmin = screen === 'admin_panel';
   const toastNode = toast ? (
@@ -259,7 +259,7 @@ const MingleShell: React.FC = () => {
         {toastNode}
 
         {/* Animated Splash Screen */}
-        {showSplash && (
+        {(showSplash || restoringSession) && (
           <button
             type="button"
             onClick={() => setShowSplash(false)}

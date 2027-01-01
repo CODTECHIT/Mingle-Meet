@@ -22,7 +22,6 @@ export interface EarningsSummary {
   breakdown: CategoryBreakdownItem[];
 }
 
-const REFERENCE_DATE = new Date('2026-12-22T23:59:59.000Z');
 const EARNING_CATEGORIES: EarningCategory[] = [
   'video_call',
   'voice_call',
@@ -47,21 +46,22 @@ function isInPeriod(isoDate: string, period: EarningsPeriod): boolean {
   const date = new Date(isoDate);
   if (Number.isNaN(date.getTime())) return false;
   if (period === 'all') return true;
+  const now = new Date();
   if (period === 'today') {
     return (
-      date.getUTCFullYear() === REFERENCE_DATE.getUTCFullYear() &&
-      date.getUTCMonth() === REFERENCE_DATE.getUTCMonth() &&
-      date.getUTCDate() === REFERENCE_DATE.getUTCDate()
+      date.getFullYear() === now.getFullYear() &&
+      date.getMonth() === now.getMonth() &&
+      date.getDate() === now.getDate()
     );
   }
   if (period === 'week') {
-    const diffMs = REFERENCE_DATE.getTime() - date.getTime();
-    return diffMs >= 0 && diffMs <= 7 * 24 * 60 * 60 * 1000;
+    const diffMs = now.getTime() - date.getTime();
+    return diffMs >= -60000 && diffMs <= 7 * 24 * 60 * 60 * 1000;
   }
   if (period === 'month') {
     return (
-      date.getUTCFullYear() === REFERENCE_DATE.getUTCFullYear() &&
-      date.getUTCMonth() === REFERENCE_DATE.getUTCMonth()
+      date.getFullYear() === now.getFullYear() &&
+      date.getMonth() === now.getMonth()
     );
   }
   return true;
