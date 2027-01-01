@@ -109,6 +109,7 @@ const LoginScreen: React.FC<{ onLogin: (s: AdminSession) => void }> = ({ onLogin
   const [fpStep, setFpStep] = useState<'email' | 'code' | 'reset'>('email');
   const [fpEmail, setFpEmail] = useState('');
   const [fpCodeInput, setFpCodeInput] = useState('');
+  const [fpResetToken, setFpResetToken] = useState('');
   const [fpNewPass, setFpNewPass] = useState('');
   const [fpConfirmPass, setFpConfirmPass] = useState('');
   const [fpShowPass, setFpShowPass] = useState(false);
@@ -183,10 +184,11 @@ const LoginScreen: React.FC<{ onLogin: (s: AdminSession) => void }> = ({ onLogin
     setFpError('');
     setFpLoading(true);
     try {
-      await apiRequest('/auth/verify-otp', {
+      const res = await apiRequest<{ resetToken: string }>('/auth/verify-otp', {
         method: 'POST',
-        body: JSON.stringify({ email: fpEmail.trim().toLowerCase(), otp: fpCodeInput.trim(), scope: 'admin' }),
+        body: JSON.stringify({ email: fpEmail.trim().toLowerCase(), code: fpCodeInput.trim(), scope: 'admin' }),
       });
+      setFpResetToken(res.resetToken);
       setFpStep('reset');
     } catch (err) {
       setFpError(err instanceof Error ? err.message : 'Invalid verification code.');
@@ -212,7 +214,7 @@ const LoginScreen: React.FC<{ onLogin: (s: AdminSession) => void }> = ({ onLogin
         method: 'POST',
         body: JSON.stringify({
           email: fpEmail.trim().toLowerCase(),
-          otp: fpCodeInput.trim(),
+          resetToken: fpResetToken,
           newPassword: fpNewPass,
           scope: 'admin',
         }),

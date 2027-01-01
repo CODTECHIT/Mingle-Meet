@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { env } from '../config/env.js';
 import { sendOtpEmail } from '../lib/mailer.js';
 import { prisma } from '../lib/prisma.js';
-import { redis } from '../lib/redis.js';
+import { kvDel, kvGet, kvSet } from '../lib/redis.js';
 import { createPresignedViewUrl } from '../lib/s3.js';
 import { hashToken, signAccessToken, signRefreshToken } from '../middleware/auth.js';
 import { authLimiter, otpLimiter } from '../middleware/rateLimit.js';
@@ -436,12 +436,19 @@ authRouter.post('/forgot-password', otpLimiter, async (req, res) => {
   }
 
   const code = String(crypto.randomInt(100000, 999999));
-  await redis.set(`otp:${scope}:${email}`, await bcrypt.hash(code, 8), 'EX', 600);
-  await sendOtpEmail({
-    to: email,
-    code,
-    context: scope === 'admin' ? 'admin_reset' : 'user_reset',
-  });
+  await kvSet(`otp:${scope}:${email}`, await bcrypt.hash(code, 8), 600);
+  try {
+    await sendOtpEmail({
+      to: email,
+      code,
+      context: scope === 'admin' ? 'admin_reset' : 'user_reset',
+    });
+  } catch (err) {
+    res.status(503).json({
+      error: err instanceof Error ? err.message : 'Email OTP delivery is not configured yet.',
+    });
+    return;
+  }
 
   res.json({ ok: true, message: `Verification code sent to ${email}.` });
 });
@@ -459,15 +466,15 @@ authRouter.post('/verify-otp', otpLimiter, async (req, res) => {
     return;
   }
   const { email, code, scope } = parsed.data;
-  const hashed = await redis.get(`otp:${scope}:${email}`);
+  const hashed = await kvGet(`otp:${scope}:${email}`);
   if (!hashed || !(await bcrypt.compare(code, hashed))) {
     res.status(400).json({ error: 'Invalid or expired verification code.' });
     return;
   }
 
   const resetToken = crypto.randomUUID();
-  await redis.set(`reset:${scope}:${email}`, resetToken, 'EX', 600);
-  await redis.del(`otp:${scope}:${email}`);
+  await kvSet(`reset:${scope}:${email}`, resetToken, 600);
+  await kvDel(`otp:${scope}:${email}`);
   res.json({ ok: true, resetToken });
 });
 
@@ -485,7 +492,7 @@ authRouter.post('/reset-password', authLimiter, async (req, res) => {
     return;
   }
   const { email, resetToken, newPassword, scope } = parsed.data;
-  const stored = await redis.get(`reset:${scope}:${email}`);
+  const stored = await kvGet(`reset:${scope}:${email}`);
   if (!stored || stored !== resetToken) {
     res.status(400).json({ error: 'Reset session expired. Please verify your code again.' });
     return;
@@ -505,6 +512,6 @@ authRouter.post('/reset-password', authLimiter, async (req, res) => {
     });
     await prisma.refreshToken.updateMany({ where: { subjectId: user.id }, data: { revoked: true } });
   }
-  await redis.del(`reset:${scope}:${email}`);
+  await kvDel(`reset:${scope}:${email}`);
   res.json({ ok: true, message: 'Password updated successfully.' });
 });

@@ -126,7 +126,6 @@ model User {
   verification        Verification?
   wallet              Wallet?
   mediaAssets         MediaAsset[]
-  refreshTokens       RefreshToken[]
   subscriptions       Subscription[]
   transactions        Transaction[]
   bookingsAsMember    Booking[]          @relation("MemberBookings")
@@ -164,8 +163,6 @@ model RefreshToken {
   expiresAt DateTime
   revoked   Boolean  @default(false)
   createdAt DateTime @default(now())
-
-  user      User?    @relation(fields: [subjectId], references: [id], onDelete: Cascade)
 
   @@index([subjectId])
 }
