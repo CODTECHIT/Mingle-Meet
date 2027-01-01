@@ -2298,6 +2298,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     ledger: 'creator' | 'member',
     isNew = false
   ) => {
+    if (isNew) {
+      syncApi('/admin/transactions', 'POST', {
+        userId: tx.userId,
+        direction: tx.direction,
+        category: tx.category,
+        title: tx.title,
+        details: tx.details,
+        amountInr: tx.amountInr,
+        coins: tx.coins ?? null,
+        counterpartyName: tx.counterpartyName ?? null,
+      });
+    } else {
+      syncApi(`/admin/transactions/${tx.id}`, 'PATCH', {
+        direction: tx.direction,
+        category: tx.category,
+        title: tx.title,
+        details: tx.details,
+        amountInr: tx.amountInr,
+        coins: tx.coins ?? null,
+        counterpartyName: tx.counterpartyName ?? null,
+      });
+    }
     setState((prev) => {
       const key = ledger === 'creator' ? 'creatorTransactions' : 'memberTransactions';
       const exists = prev[key].some((t) => t.id === tx.id);
@@ -2310,6 +2332,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const adminDeleteTransaction = (txId: string, ledger: 'creator' | 'member') => {
+    syncApi(`/admin/transactions/${txId}`, 'DELETE');
     setState((prev) => {
       const key = ledger === 'creator' ? 'creatorTransactions' : 'memberTransactions';
       return {

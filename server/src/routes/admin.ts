@@ -999,6 +999,69 @@ adminRouter.delete('/support/:id', requireAdminSection('support'), async (req: A
   res.json({ ok: true });
 });
 
+const txCategoryEnum = z.enum([
+  'video_call',
+  'voice_call',
+  'paid_chat',
+  'live_stream',
+  'fan_gifts',
+  'coin_recharge',
+  'subscription',
+  'payout',
+  'session_booking',
+]);
+
+adminRouter.post('/transactions', requireAdminSection('finances'), async (req: AuthedRequest, res) => {
+  const schema = z.object({
+    userId: z.string().min(1),
+    direction: z.enum(['credit', 'debit']).default('credit'),
+    category: txCategoryEnum.default('coin_recharge'),
+    title: z.string().trim().min(1),
+    details: z.string().default(''),
+    amountInr: z.coerce.number().int().min(0).default(0),
+    coins: z.coerce.number().int().nullable().optional(),
+    counterpartyName: z.string().nullable().optional(),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid transaction payload.' });
+    return;
+  }
+  const tx = await prisma.transaction.create({ data: parsed.data });
+  await logAudit(req, 'create_transaction', 'Transaction', tx.id, parsed.data);
+  res.status(201).json({ transaction: tx });
+});
+
+adminRouter.patch('/transactions/:id', requireAdminSection('finances'), async (req: AuthedRequest, res) => {
+  const schema = z.object({
+    direction: z.enum(['credit', 'debit']).optional(),
+    category: txCategoryEnum.optional(),
+    title: z.string().trim().min(1).optional(),
+    details: z.string().optional(),
+    amountInr: z.coerce.number().int().min(0).optional(),
+    coins: z.coerce.number().int().nullable().optional(),
+    counterpartyName: z.string().nullable().optional(),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid transaction update.' });
+    return;
+  }
+  const tx = await prisma.transaction.update({
+    where: { id: String(req.params.id) },
+    data: parsed.data,
+  });
+  await logAudit(req, 'update_transaction', 'Transaction', tx.id, parsed.data);
+  res.json({ transaction: tx });
+});
+
+adminRouter.delete('/transactions/:id', requireAdminSection('finances'), async (req: AuthedRequest, res) => {
+  const id = String(req.params.id);
+  await prisma.transaction.delete({ where: { id } });
+  await logAudit(req, 'delete_transaction', 'Transaction', id);
+  res.json({ ok: true });
+});
+
 adminRouter.patch('/blocks/:id', requireAdminSection('blocks'), async (req: AuthedRequest, res) => {
   const schema = z.object({
     reason: z.string().trim().max(300).nullable().optional(),
