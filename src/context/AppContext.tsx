@@ -132,7 +132,7 @@ interface AppContextValue {
     payload: { kind: 'text' | 'voice' | 'photo' | 'video_invite' | 'gift'; text: string; gift?: Gift; voiceDurationSec?: number; mediaUrl?: string }
   ) => void;
   sendGiftInLive: (sessionId: string, gift: Gift) => boolean;
-  rechargeCoins: (coins: number, bonusCoins: number, priceInr: number) => void;
+  rechargeCoins: (coins: number, bonusCoins: number, priceInr: number, packId?: string) => Promise<void>;
   activateSubscription: (planId: PlanTier, priceInr: number, days: number) => void;
   bookSession: (creator: FemaleProfile, sessionType: Booking['sessionType'], dateLabel: string, timeLabel: string) => boolean;
 
@@ -1382,42 +1382,39 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return true;
   };
 
-  const rechargeCoins = (coins: number, bonusCoins: number, priceInr: number) => {
+  const rechargeCoins = async (coins: number, bonusCoins: number, priceInr: number, packId?: string) => {
     if (!state.currentUser) return;
-    syncApi('/coins/recharge', 'POST', { coins, bonusCoins, priceInr });
-    const total = coins + bonusCoins;
-    setState((prev) => {
-      const uid = prev.currentUser!.id;
-      const w = prev.wallets[uid] ?? currentWallet;
-      return {
-        ...prev,
-        wallets: {
-          ...prev.wallets,
-          [uid]: {
-            ...w,
-            coinsBalance: w.coinsBalance + total,
-            rewardsPoints: w.rewardsPoints + Math.round(bonusCoins / 2),
-            updatedAt: new Date().toISOString(),
+    const uid = state.currentUser.id;
+    try {
+      const res = await apiRequest<{
+        ok: boolean;
+        coinsBalance: number;
+        rewardsPoints: number;
+        transaction: Transaction;
+      }>('/coins/recharge', {
+        method: 'POST',
+        body: JSON.stringify({ packId, coins, bonusCoins, priceInr }),
+      });
+      setState((prev) => {
+        const w = prev.wallets[uid] ?? currentWallet;
+        return {
+          ...prev,
+          wallets: {
+            ...prev.wallets,
+            [uid]: {
+              ...w,
+              coinsBalance: res.coinsBalance,
+              rewardsPoints: res.rewardsPoints,
+              updatedAt: new Date().toISOString(),
+            },
           },
-        },
-        memberTransactions: [
-          {
-            id: `mtx_${Date.now()}`,
-            userId: uid,
-            direction: 'credit',
-            category: 'coin_recharge',
-            title: 'Coin Pack Recharge',
-            details: `${coins} + ${bonusCoins} bonus coins`,
-            amountInr: priceInr,
-            coins: total,
-            createdAt: '2026-12-22T22:20:00.000Z',
-            dateLabel: nowDateLabel(),
-          },
-          ...prev.memberTransactions,
-        ],
-      };
-    });
-    showToast(`+${total} coins added to your wallet!`, 'gold');
+          memberTransactions: [res.transaction, ...prev.memberTransactions],
+        };
+      });
+      showToast(`+${coins + bonusCoins} coins added to your wallet!`, 'gold');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Coin recharge failed. Please try again.', 'red');
+    }
   };
 
   const activateSubscription = (planId: PlanTier, priceInr: number, days: number) => {

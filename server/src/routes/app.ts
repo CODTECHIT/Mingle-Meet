@@ -1206,40 +1206,72 @@ appRouter.post('/subscriptions/cancel', requireAuth('user'), async (req: AuthedR
 
 appRouter.post('/coins/recharge', requireAuth('user'), async (req: AuthedRequest, res) => {
   const schema = z.object({
-    packId: z.string().min(1),
+    packId: z.string().min(1).optional(),
+    coins: z.coerce.number().int().min(1).optional(),
+    bonusCoins: z.coerce.number().int().min(0).optional(),
+    priceInr: z.coerce.number().int().min(1).optional(),
     gatewayOrderId: z.string().optional(),
   });
   const parsed = schema.safeParse(req.body);
-  if (!parsed.success) {
+  if (!parsed.success || (!parsed.data.packId && (!parsed.data.coins || !parsed.data.priceInr))) {
     res.status(400).json({ error: 'Invalid coin pack recharge request.' });
     return;
   }
-  const pack = await prisma.coinPack.findUnique({ where: { id: parsed.data.packId } });
+  const pack = parsed.data.packId
+    ? await prisma.coinPack.findUnique({ where: { id: parsed.data.packId } })
+    : await prisma.coinPack.findFirst({
+        where: { coins: parsed.data.coins, priceInr: parsed.data.priceInr },
+      });
   if (!pack) {
     res.status(404).json({ error: 'Coin pack not found.' });
     return;
   }
   const totalCoins = pack.coins + pack.bonusCoins;
-  const wallet = await prisma.$transaction(async (tx) => {
-    const updated = await tx.wallet.update({
+  const bonusRewards = Math.round(pack.bonusCoins / 2);
+  const result = await prisma.$transaction(async (tx) => {
+    const updated = await tx.wallet.upsert({
       where: { userId: req.auth!.sub },
-      data: { coinsBalance: { increment: totalCoins } },
+      update: {
+        coinsBalance: { increment: totalCoins },
+        rewardsPoints: { increment: bonusRewards },
+      },
+      create: {
+        userId: req.auth!.sub,
+        coinsBalance: totalCoins,
+        earningsInrBalance: 0,
+        rewardsPoints: bonusRewards,
+        freeTalkMinutes: 0,
+      },
     });
-    await tx.transaction.create({
+    const createdTx = await tx.transaction.create({
       data: {
         userId: req.auth!.sub,
-        direction: 'debit',
+        direction: 'credit',
         category: 'coin_recharge',
-        title: `${pack.coins} + ${pack.bonusCoins} Gift Coins`,
-        details: 'Coin pack recharge',
+        title: 'Coin Pack Recharge',
+        details: `${pack.coins} + ${pack.bonusCoins} bonus coins`,
         amountInr: pack.priceInr,
         coins: totalCoins,
         gatewayOrderId: parsed.data.gatewayOrderId,
       },
     });
-    return updated;
+    return { wallet: updated, transaction: createdTx };
   });
-  res.json({ ok: true, coinsBalance: wallet.coinsBalance });
+  res.json({
+    ok: true,
+    coinsBalance: result.wallet.coinsBalance,
+    rewardsPoints: result.wallet.rewardsPoints,
+    transaction: {
+      ...result.transaction,
+      createdAt: result.transaction.createdAt.toISOString(),
+      dateLabel: result.transaction.createdAt.toLocaleDateString('en-IN', {
+        day: '2-digit',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+    },
+  });
 });
 
 appRouter.post('/rewards/daily-checkin', requireAuth('user'), async (req: AuthedRequest, res) => {

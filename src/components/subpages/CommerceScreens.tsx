@@ -46,7 +46,7 @@ export const WalletScreen: React.FC = () => {
             <button
               key={pack.id}
               type="button"
-              onClick={() => rechargeCoins(pack.coins, pack.bonusCoins, pack.priceInr)}
+              onClick={() => rechargeCoins(pack.coins, pack.bonusCoins, pack.priceInr, pack.id)}
               className={`relative rounded-2xl p-3.5 text-left active:scale-[0.98] transition-transform cursor-pointer ${
                 pack.popular ? 'mingle-panel-gold' : 'mingle-panel-pink'
               }`}
