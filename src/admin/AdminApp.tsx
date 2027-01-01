@@ -1996,9 +1996,35 @@ const Console: React.FC<{ session: AdminSession; onLogout: () => void }> = ({ se
   );
 };
 
+const ADMIN_SESSION_STORAGE_KEY = 'mingle_admin_session';
+
+function readStoredAdminSession(): AdminSession | null {
+  try {
+    const raw = window.sessionStorage.getItem(ADMIN_SESSION_STORAGE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw) as AdminSession;
+  } catch {
+    return null;
+  }
+}
+
+function saveStoredAdminSession(session: AdminSession | null): void {
+  try {
+    if (session) {
+      window.sessionStorage.setItem(ADMIN_SESSION_STORAGE_KEY, JSON.stringify(session));
+    } else {
+      window.sessionStorage.removeItem(ADMIN_SESSION_STORAGE_KEY);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
 const AdminGate: React.FC = () => {
-  const [session, setSession] = useState<AdminSession | null>(null);
-  const [showSplash, setShowSplash] = useState(true);
+  const { hydrateAdminBootstrap } = useApp();
+  const [session, setSession] = useState<AdminSession | null>(() => readStoredAdminSession());
+  const [restoring, setRestoring] = useState<boolean>(() => !readStoredAdminSession());
+  const [showSplash, setShowSplash] = useState<boolean>(() => !readStoredAdminSession());
 
   useEffect(() => {
     document.title = 'Mingle Admin';
@@ -2012,12 +2038,63 @@ const AdminGate: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const stored = readStoredAdminSession();
+      if (stored) {
+        try {
+          await hydrateAdminBootstrap();
+          if (!cancelled) setRestoring(false);
+          return;
+        } catch {
+          // Stored token expired; try refresh cookie below
+        }
+      }
+      try {
+        const res = await apiRequest<{
+          authenticated: boolean;
+          scope?: string;
+          accessToken: string | null;
+          staff?: { isSuperAdmin?: boolean; name: string; department: string; allowedSections: 'all' | SectionId[] };
+        }>('/auth/restore', { method: 'POST' });
+        if (!cancelled && res.authenticated && res.scope === 'admin' && res.accessToken && res.staff) {
+          setAccessToken(res.accessToken);
+          await hydrateAdminBootstrap();
+          const restoredSession: AdminSession = {
+            role: res.staff.isSuperAdmin ? 'superadmin' : 'staff',
+            name: res.staff.name,
+            department: res.staff.department,
+            allowedSections: res.staff.isSuperAdmin ? 'all' : res.staff.allowedSections,
+          };
+          saveStoredAdminSession(restoredSession);
+          setSession(restoredSession);
+        } else if (!cancelled && stored) {
+          saveStoredAdminSession(null);
+          setAccessToken(null);
+          setSession(null);
+        }
+      } catch {
+        if (!cancelled && stored) {
+          saveStoredAdminSession(null);
+          setAccessToken(null);
+          setSession(null);
+        }
+      } finally {
+        if (!cancelled) setRestoring(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
     if (!showSplash) return;
     const t = setTimeout(() => setShowSplash(false), 1200);
     return () => clearTimeout(t);
   }, [showSplash]);
 
-  if (!session && showSplash) {
+  if (!session && (showSplash || restoring)) {
     return (
       <button
         type="button"
@@ -2052,12 +2129,22 @@ const AdminGate: React.FC = () => {
     );
   }
 
-  if (!session) return <LoginScreen onLogin={(s) => setSession(s)} />;
+  if (!session) {
+    return (
+      <LoginScreen
+        onLogin={(s) => {
+          saveStoredAdminSession(s);
+          setSession(s);
+        }}
+      />
+    );
+  }
   return (
     <Console
       session={session}
       onLogout={() => {
         void apiRequest('/auth/logout', { method: 'POST' }).catch(() => {});
+        saveStoredAdminSession(null);
         setAccessToken(null);
         setSession(null);
       }}

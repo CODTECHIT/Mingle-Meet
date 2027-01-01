@@ -1,10 +1,36 @@
 const API_BASE =
   (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') || '/api/v1';
 
-let accessToken: string | null = null;
+function tokenStorageKey(): string {
+  if (typeof window !== 'undefined' && /^\/admin(\/|$)/i.test(window.location.pathname)) {
+    return 'mingle_admin_token';
+  }
+  return 'mingle_user_token';
+}
+
+function readStoredToken(): string | null {
+  try {
+    return typeof window !== 'undefined' ? window.sessionStorage.getItem(tokenStorageKey()) : null;
+  } catch {
+    return null;
+  }
+}
+
+let accessToken: string | null = readStoredToken();
 
 export function setAccessToken(token: string | null): void {
   accessToken = token;
+  try {
+    if (typeof window !== 'undefined') {
+      if (token) {
+        window.sessionStorage.setItem(tokenStorageKey(), token);
+      } else {
+        window.sessionStorage.removeItem(tokenStorageKey());
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
 }
 
 export function getAccessToken(): string | null {
@@ -20,7 +46,7 @@ async function refreshAccessToken(): Promise<string | null> {
     if (!res.ok) return null;
     const data = (await res.json()) as { accessToken?: string };
     if (data.accessToken) {
-      accessToken = data.accessToken;
+      setAccessToken(data.accessToken);
       return data.accessToken;
     }
     return null;

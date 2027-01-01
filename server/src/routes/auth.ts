@@ -400,7 +400,17 @@ authRouter.post('/admin/login', authLimiter, async (req, res) => {
 });
 
 async function resolveRefreshSession(token: string | undefined): Promise<
-  | { ok: true; accessToken: string }
+  | {
+      ok: true;
+      accessToken: string;
+      scope: 'user' | 'admin';
+      staff?: {
+        isSuperAdmin: boolean;
+        name: string;
+        department: string;
+        allowedSections: 'all' | string[];
+      };
+    }
   | { ok: false; status: 401 | 403; error: string }
 > {
   if (!token) {
@@ -419,12 +429,19 @@ async function resolveRefreshSession(token: string | undefined): Promise<
       }
       return {
         ok: true,
+        scope: 'admin',
         accessToken: signAccessToken({
           sub: admin.id,
           scope: 'admin',
           isSuperAdmin: admin.isSuperAdmin,
           allowedSections: admin.isSuperAdmin ? ['all'] : admin.allowedSections,
         }),
+        staff: {
+          isSuperAdmin: admin.isSuperAdmin,
+          name: admin.name,
+          department: admin.role,
+          allowedSections: admin.isSuperAdmin ? 'all' : admin.allowedSections,
+        },
       };
     }
     const user = await prisma.user.findUnique({ where: { id: decoded.sub } });
@@ -433,6 +450,7 @@ async function resolveRefreshSession(token: string | undefined): Promise<
     }
     return {
       ok: true,
+      scope: 'user',
       accessToken: signAccessToken({ sub: user.id, scope: 'user', role: user.role }),
     };
   } catch {
@@ -446,7 +464,12 @@ authRouter.post('/restore', async (req, res) => {
     res.json({ authenticated: false, accessToken: null });
     return;
   }
-  res.json({ authenticated: true, accessToken: result.accessToken });
+  res.json({
+    authenticated: true,
+    scope: result.scope,
+    accessToken: result.accessToken,
+    ...(result.staff ? { staff: result.staff } : {}),
+  });
 });
 
 authRouter.post('/refresh', async (req, res) => {

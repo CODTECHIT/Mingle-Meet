@@ -34,7 +34,7 @@ import {
   MingleRepository,
   PersistedAppState,
 } from '../repository/mingleRepository';
-import { apiRequest, setAccessToken } from '../services/apiClient';
+import { apiRequest, getAccessToken, setAccessToken } from '../services/apiClient';
 import { connectSocket, disconnectSocket } from '../services/socketClient';
 
 interface ToastMessage {
@@ -409,7 +409,39 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     didInitRef.current = true;
     void hydratePublicConfig();
     if (/^\/admin(\/|$)/i.test(window.location.pathname)) return;
+    const AUTH_SCREENS = new Set<AppScreen>([
+      'join',
+      'login',
+      'male_register',
+      'female_register',
+      'forgot_password',
+      'verification_status',
+    ]);
+    const restoreScreen = (role: 'male' | 'female') => {
+      try {
+        const saved = window.sessionStorage.getItem('mingle_active_screen') as AppScreen | null;
+        if (saved && !AUTH_SCREENS.has(saved)) {
+          setScreen(saved);
+          return;
+        }
+      } catch {
+        // ignore
+      }
+      setScreen(role === 'male' ? 'male_home' : 'female_home');
+    };
     (async () => {
+      if (getAccessToken()) {
+        try {
+          const user = await hydrateUserBootstrap();
+          if (user) {
+            connectSocket();
+            restoreScreen(user.role);
+            return;
+          }
+        } catch {
+          // fallback to refresh cookie
+        }
+      }
       try {
         const restored = await apiRequest<{ authenticated: boolean; accessToken: string | null }>(
           '/auth/restore',
@@ -420,7 +452,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           const user = await hydrateUserBootstrap();
           if (user) {
             connectSocket();
-            setScreen(user.role === 'male' ? 'male_home' : 'female_home');
+            restoreScreen(user.role);
           }
         }
       } catch {
@@ -428,6 +460,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
     })();
   }, []);
+
+  useEffect(() => {
+    if (/^\/admin(\/|$)/i.test(window.location.pathname)) return;
+    const AUTH_SCREENS = new Set<AppScreen>([
+      'join',
+      'login',
+      'male_register',
+      'female_register',
+      'forgot_password',
+    ]);
+    try {
+      if (!AUTH_SCREENS.has(screen)) {
+        window.sessionStorage.setItem('mingle_active_screen', screen);
+      }
+    } catch {
+      // ignore
+    }
+  }, [screen]);
 
   useEffect(() => {
     const uid = state.currentUser?.id;
@@ -1110,6 +1160,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const logout = () => {
     setDrawerOpen(false);
     setActiveCall(null);
+    try {
+      window.sessionStorage.removeItem('mingle_active_screen');
+    } catch {
+      // ignore
+    }
     void apiRequest('/auth/logout', { method: 'POST' }).catch(() => {});
     setAccessToken(null);
     disconnectSocket();
