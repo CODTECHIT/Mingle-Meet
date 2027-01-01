@@ -1268,7 +1268,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         method: 'POST',
         body: JSON.stringify({ email: email.trim().toLowerCase(), password, role }),
       });
-      setAccessToken(res.accessToken);
+      setAccessToken(res.accessToken, res.user.role);
       const user = (await hydrateUserBootstrap()) ?? res.user;
       connectSocket();
       setHistory([]);
@@ -1322,8 +1322,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           accountHolderName: payload.accountHolderName,
         }),
       });
-      setAccessToken(res.accessToken);
-      await hydrateUserBootstrap();
+      setAccessToken(res.accessToken, res.user.role);
+      const user = await hydrateUserBootstrap();
       connectSocket();
       return { ok: true };
     } catch (err) {

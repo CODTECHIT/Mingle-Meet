@@ -42,14 +42,31 @@ function calcAge(dob: string): number {
   return Math.max(0, age);
 }
 
-function setRefreshCookie(res: import('express').Response, token: string) {
-  res.cookie('mingle_rt', token, {
+function setRefreshCookie(
+  res: import('express').Response,
+  token: string,
+  panel?: 'male' | 'female' | 'admin'
+) {
+  const opts = {
     httpOnly: true,
     secure: env.NODE_ENV === 'production',
-    sameSite: env.NODE_ENV === 'production' ? 'none' : 'lax',
+    sameSite: (env.NODE_ENV === 'production' ? 'none' : 'lax') as 'none' | 'lax',
     maxAge: env.JWT_REFRESH_EXPIRES_DAYS * 24 * 60 * 60 * 1000,
     path: '/api/v1/auth',
-  });
+  };
+  if (panel) {
+    res.cookie(`mingle_rt_${panel}`, token, opts);
+  }
+  res.cookie('mingle_rt', token, opts);
+}
+
+function pickRefreshCookie(req: import('express').Request): string | undefined {
+  const panel = String(req.headers['x-mingle-panel'] ?? '').toLowerCase();
+  if (panel === 'male' || panel === 'female' || panel === 'admin') {
+    const specific = req.cookies?.[`mingle_rt_${panel}`];
+    if (specific) return specific;
+  }
+  return req.cookies?.mingle_rt;
 }
 
 const emptyToUndefined = (v: unknown) => (v === '' || v === null ? undefined : v);
@@ -235,7 +252,7 @@ authRouter.post('/register', authLimiter, async (req, res) => {
       expiresAt: new Date(Date.now() + env.JWT_REFRESH_EXPIRES_DAYS * 86400000),
     },
   });
-  setRefreshCookie(res, refreshToken);
+  setRefreshCookie(res, refreshToken, user.role === 'female' ? 'female' : 'male');
 
   const avatarUrl = user.avatarKey
     ? user.avatarKey.startsWith('/assets/') || user.avatarKey.startsWith('http')
@@ -313,7 +330,7 @@ authRouter.post('/login', authLimiter, async (req, res) => {
       expiresAt: new Date(Date.now() + env.JWT_REFRESH_EXPIRES_DAYS * 86400000),
     },
   });
-  setRefreshCookie(res, refreshToken);
+  setRefreshCookie(res, refreshToken, user.role === 'female' ? 'female' : 'male');
 
   const avatarUrl = user.avatarKey
     ? user.avatarKey.startsWith('/assets/') || user.avatarKey.startsWith('http')
@@ -378,7 +395,7 @@ authRouter.post('/admin/login', authLimiter, async (req, res) => {
       expiresAt: new Date(Date.now() + env.JWT_REFRESH_EXPIRES_DAYS * 86400000),
     },
   });
-  setRefreshCookie(res, refreshToken);
+  setRefreshCookie(res, refreshToken, 'admin');
 
   res.json({
     accessToken,
@@ -459,7 +476,7 @@ async function resolveRefreshSession(token: string | undefined): Promise<
 }
 
 authRouter.post('/restore', async (req, res) => {
-  const result = await resolveRefreshSession(req.cookies?.mingle_rt);
+  const result = await resolveRefreshSession(pickRefreshCookie(req));
   if (!result.ok) {
     res.json({ authenticated: false, accessToken: null });
     return;
@@ -473,7 +490,7 @@ authRouter.post('/restore', async (req, res) => {
 });
 
 authRouter.post('/refresh', async (req, res) => {
-  const result = await resolveRefreshSession(req.cookies?.mingle_rt);
+  const result = await resolveRefreshSession(pickRefreshCookie(req));
   if (!result.ok) {
     res.status(result.status).json({ error: result.error });
     return;
@@ -482,14 +499,19 @@ authRouter.post('/refresh', async (req, res) => {
 });
 
 authRouter.post('/logout', async (req, res) => {
-  const token = req.cookies?.mingle_rt;
+  const token = pickRefreshCookie(req);
   if (token) {
     await prisma.refreshToken.updateMany({
       where: { tokenHash: hashToken(token) },
       data: { revoked: true },
     });
   }
-  res.clearCookie('mingle_rt', { path: '/api/v1/auth' });
+  const panel = String(req.headers['x-mingle-panel'] ?? '').toLowerCase();
+  if (panel === 'male' || panel === 'female' || panel === 'admin') {
+    res.clearCookie(`mingle_rt_${panel}`, { path: '/api/v1/auth' });
+  } else {
+    res.clearCookie('mingle_rt', { path: '/api/v1/auth' });
+  }
   res.json({ ok: true });
 });
 
