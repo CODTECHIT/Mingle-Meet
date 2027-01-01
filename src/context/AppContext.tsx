@@ -432,11 +432,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     didInitRef.current = true;
     void hydratePublicConfig();
     if (/^\/admin(\/|$)/i.test(window.location.pathname)) return;
+    const initPath = window.location.pathname.replace(/\/+$/, '').toLowerCase() || '/';
+    if (initPath === '/' || initPath === '/onboarding') {
+      return;
+    }
     const AUTH_SCREENS = new Set<AppScreen>([
       'join',
       'login',
-      'male_register',
-      'female_register',
+      'onboarding_male',
+      'onboarding_female',
       'forgot_password',
       'verification_status',
     ]);
@@ -452,11 +456,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
       setScreen(role === 'male' ? 'male_home' : 'female_home');
     };
+    const matchesPathRole = (role: 'male' | 'female') =>
+      (initPath === '/male' && role === 'male') || (initPath === '/female' && role === 'female');
     (async () => {
       if (getAccessToken()) {
         try {
           const user = await hydrateUserBootstrap();
-          if (user) {
+          if (user && matchesPathRole(user.role)) {
             connectSocket();
             restoreScreen(user.role);
             return;
@@ -473,7 +479,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (restored?.authenticated && restored.accessToken) {
           setAccessToken(restored.accessToken);
           const user = await hydrateUserBootstrap();
-          if (user) {
+          if (user && matchesPathRole(user.role)) {
             connectSocket();
             restoreScreen(user.role);
           }
