@@ -124,9 +124,11 @@ interface AppContextValue {
     bankAccountNumber?: string;
     ifscCode?: string;
     accountHolderName?: string;
+    videoSessionPriceInr?: number;
     termsAccepted?: boolean;
   }) => Promise<{ ok: boolean; error?: string }>;
   isHandleAvailable: (handle: string) => boolean;
+  checkHandleAvailability: (handle: string) => Promise<boolean>;
   logout: () => void;
   hydrateAdminBootstrap: () => Promise<void>;
 
@@ -1321,6 +1323,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return !taken.has(clean);
   };
 
+  const checkHandleAvailability = async (handle: string): Promise<boolean> => {
+    const clean = handle.trim().replace(/^@/, '').toLowerCase();
+    if (clean.length < 3) return false;
+    try {
+      const res = await apiRequest<{ available: boolean }>(
+        `/auth/check-handle?handle=${encodeURIComponent(clean)}`
+      );
+      return Boolean(res.available);
+    } catch {
+      return isHandleAvailable(handle);
+    }
+  };
+
   const registerUser: AppContextValue['registerUser'] = async (payload) => {
     const age = calcAge(payload.dateOfBirth);
     if (Number.isNaN(age) || age < 18) {
@@ -1352,6 +1367,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           bankAccountNumber: payload.bankAccountNumber,
           ifscCode: payload.ifscCode,
           accountHolderName: payload.accountHolderName,
+          videoSessionPriceInr: payload.videoSessionPriceInr,
         }),
       });
       setAccessToken(res.accessToken, res.user.role);
@@ -3005,6 +3021,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         loginWithCredentials,
         registerUser,
         isHandleAvailable,
+        checkHandleAvailability,
         logout,
         hydrateAdminBootstrap,
         toggleLikeCreator,

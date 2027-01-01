@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -29,7 +29,7 @@ const MALE_AI_AVATARS = [
 ];
 
 export const MaleRegistrationScreen: React.FC = () => {
-  const { navigate, isHandleAvailable, registerUser, openLegalDoc } = useApp();
+  const { navigate, checkHandleAvailability, registerUser, openLegalDoc } = useApp();
   const [step, setStep] = useState(1);
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -37,6 +37,7 @@ export const MaleRegistrationScreen: React.FC = () => {
   const [showPw, setShowPw] = useState(false);
   const [dob, setDob] = useState('');
   const [handle, setHandle] = useState('');
+  const [handleStatus, setHandleStatus] = useState<'idle' | 'checking' | 'available' | 'taken'>('idle');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [city, setCity] = useState('');
   const [languages, setLanguages] = useState('');
@@ -57,7 +58,27 @@ export const MaleRegistrationScreen: React.FC = () => {
   const selfieInputRef = useRef<HTMLInputElement | null>(null);
   const avatarInputRef = useRef<HTMLInputElement | null>(null);
 
-  const handleOk = handle.trim().length >= 3 && isHandleAvailable(handle);
+  useEffect(() => {
+    const clean = handle.trim().replace(/^@/, '');
+    if (clean.length < 3) {
+      setHandleStatus('idle');
+      return;
+    }
+    let cancelled = false;
+    setHandleStatus('checking');
+    const timer = window.setTimeout(async () => {
+      const ok = await checkHandleAvailability(clean);
+      if (!cancelled) {
+        setHandleStatus(ok ? 'available' : 'taken');
+      }
+    }, 300);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [handle]);
+
+  const handleOk = handle.trim().length >= 3 && handleStatus === 'available';
 
   const handleUpload = async (file: File, kind: 'avatar' | 'id' | 'selfie') => {
     setError('');

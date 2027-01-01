@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -76,7 +76,7 @@ const GALLERY_PRESETS: string[] = [
 ];
 
 export const FemaleOnboardingScreen: React.FC = () => {
-  const { navigate, isHandleAvailable, registerUser, openLegalDoc } = useApp();
+  const { navigate, checkHandleAvailability, registerUser, openLegalDoc } = useApp();
   const [step, setStep] = useState<number>(0); // 0 = intro slides, 1..5 = onboarding steps
   const [slideIdx, setSlideIdx] = useState(0);
 
@@ -87,6 +87,7 @@ export const FemaleOnboardingScreen: React.FC = () => {
   const [showPw, setShowPw] = useState(false);
   const [dob, setDob] = useState('');
   const [handle, setHandle] = useState('');
+  const [handleStatus, setHandleStatus] = useState<'idle' | 'checking' | 'available' | 'taken'>('idle');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [city, setCity] = useState('');
   const [bio, setBio] = useState('');
@@ -94,6 +95,9 @@ export const FemaleOnboardingScreen: React.FC = () => {
   const [interests, setInterests] = useState('Music, Travel, Dance');
   const [upiId, setUpiId] = useState('');
   const [accountHolderName, setAccountHolderName] = useState('');
+  const [bankAccountNumber, setBankAccountNumber] = useState('');
+  const [ifscCode, setIfscCode] = useState('');
+  const [videoSessionPriceInr, setVideoSessionPriceInr] = useState('');
   const [galleryKeys, setGalleryKeys] = useState<string[]>([]);
   const [introVideoKey, setIntroVideoKey] = useState('');
   const galleryInputRef = useRef<HTMLInputElement | null>(null);
@@ -121,7 +125,27 @@ export const FemaleOnboardingScreen: React.FC = () => {
   const [termsAccepted, setTermsAccepted] = useState(true);
   const [error, setError] = useState('');
 
-  const handleOk = handle.trim().length >= 3 && isHandleAvailable(handle);
+  useEffect(() => {
+    const clean = handle.trim().replace(/^@/, '');
+    if (clean.length < 3) {
+      setHandleStatus('idle');
+      return;
+    }
+    let cancelled = false;
+    setHandleStatus('checking');
+    const timer = window.setTimeout(async () => {
+      const ok = await checkHandleAvailability(clean);
+      if (!cancelled) {
+        setHandleStatus(ok ? 'available' : 'taken');
+      }
+    }, 300);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [handle]);
+
+  const handleOk = handle.trim().length >= 3 && handleStatus === 'available';
 
   const handleUpload = async (file: File, kind: 'selfie' | 'id' | 'avatar' | 'gallery' | 'video') => {
     setError('');
@@ -165,7 +189,7 @@ export const FemaleOnboardingScreen: React.FC = () => {
     }
   };
 
-  const validateStep1 = () => {
+  const validateStep1 = async () => {
     setError('');
     if (!fullName.trim()) return setError('Please enter your full name.');
     if (!email.includes('@')) return setError('Please enter a valid email address.');
@@ -175,7 +199,15 @@ export const FemaleOnboardingScreen: React.FC = () => {
     if (Number.isNaN(exactAge) || exactAge < 18) {
       return setError('You must be at least 18 years old.');
     }
-    if (!handleOk) return setError('Please pick a unique Mingle Profile Name (3+ chars).');
+    const clean = handle.trim().replace(/^@/, '');
+    if (clean.length < 3) return setError('Please pick a unique Mingle Profile Name (3+ chars).');
+    let available = handleStatus === 'available';
+    if (handleStatus === 'idle' || handleStatus === 'checking') {
+      setHandleStatus('checking');
+      available = await checkHandleAvailability(clean);
+      setHandleStatus(available ? 'available' : 'taken');
+    }
+    if (!available) return setError('This Mingle Profile Name is already taken.');
     setStep(2);
   };
 
@@ -205,6 +237,9 @@ export const FemaleOnboardingScreen: React.FC = () => {
         introVideoKey: introVideoKey || undefined,
         upiId: upiId.trim() || undefined,
         accountHolderName: accountHolderName.trim() || undefined,
+        bankAccountNumber: bankAccountNumber.trim() || undefined,
+        ifscCode: ifscCode.trim().toUpperCase() || undefined,
+        videoSessionPriceInr: videoSessionPriceInr ? Number(videoSessionPriceInr) : undefined,
         avatar: selectedPhoto || selfiePreview,
         avatarKey: avatarKey || undefined,
         idUploaded: true,
@@ -398,12 +433,14 @@ export const FemaleOnboardingScreen: React.FC = () => {
                 {handle.trim().length >= 3 && (
                   <span
                     className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                      handleOk
-                        ? 'bg-[#22C55E]/20 text-[#4ADE80]'
-                        : 'bg-[#E5383B]/20 text-[#FF8A8E]'
+                      handleStatus === 'checking'
+                        ? 'bg-white/10 text-[#D9C9D0]'
+                        : handleOk
+                          ? 'bg-[#22C55E]/20 text-[#4ADE80]'
+                          : 'bg-[#E5383B]/20 text-[#FF8A8E]'
                     }`}
                   >
-                    {handleOk ? 'Available' : 'Taken'}
+                    {handleStatus === 'checking' ? 'Checking...' : handleOk ? 'Available' : 'Taken'}
                   </span>
                 )}
               </label>
@@ -669,6 +706,31 @@ export const FemaleOnboardingScreen: React.FC = () => {
                 className="w-full rounded-xl bg-[#1A050E] border border-[#8A1A4C]/70 px-3 py-2 text-xs text-white placeholder-[#D9C9D0]/60 focus:outline-none focus:border-[#FF3D8B]"
               />
             </div>
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                type="text"
+                value={bankAccountNumber}
+                onChange={(e) => setBankAccountNumber(e.target.value)}
+                placeholder="Bank Account No. (optional)"
+                className="w-full rounded-xl bg-[#1A050E] border border-[#8A1A4C]/70 px-3 py-2 text-xs text-white placeholder-[#D9C9D0]/60 focus:outline-none focus:border-[#FF3D8B]"
+              />
+              <input
+                type="text"
+                value={ifscCode}
+                onChange={(e) => setIfscCode(e.target.value.toUpperCase())}
+                placeholder="IFSC Code (optional)"
+                className="w-full rounded-xl bg-[#1A050E] border border-[#8A1A4C]/70 px-3 py-2 text-xs text-white placeholder-[#D9C9D0]/60 focus:outline-none focus:border-[#FF3D8B]"
+              />
+            </div>
+            <input
+              type="number"
+              min={100}
+              max={50000}
+              value={videoSessionPriceInr}
+              onChange={(e) => setVideoSessionPriceInr(e.target.value)}
+              placeholder="Private Video Session Rate ₹ (optional, default 1000)"
+              className="w-full rounded-xl bg-[#1A050E] border border-[#8A1A4C]/70 px-3.5 py-2 text-xs text-white placeholder-[#D9C9D0]/60 focus:outline-none focus:border-[#FF3D8B]"
+            />
             <input
               ref={galleryInputRef}
               type="file"
