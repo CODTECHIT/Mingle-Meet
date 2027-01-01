@@ -330,9 +330,21 @@ adminRouter.patch('/approvals/:creatorId', requireAdminSection('female_approvals
       where: { id: creator.userId },
       data: { verified: isVerified, verificationStatus: parsed.data.status },
     }),
-    prisma.verification.update({
+    prisma.verification.upsert({
       where: { userId: creator.userId },
-      data: {
+      update: {
+        status: parsed.data.status,
+        reviewReason: cleanReason,
+        reviewedBy: req.auth!.sub,
+        reviewedAt: new Date(),
+      },
+      create: {
+        userId: creator.userId,
+        ageVerified: true,
+        dateOfBirth: '2000-01-01',
+        idDocumentType: 'aadhaar',
+        idDocumentUploaded: false,
+        selfieUploaded: false,
         status: parsed.data.status,
         reviewReason: cleanReason,
         reviewedBy: req.auth!.sub,

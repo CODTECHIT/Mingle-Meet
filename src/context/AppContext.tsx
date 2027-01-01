@@ -2176,14 +2176,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     showToast('Media removed.', 'red');
   };
 
-  const adminReviewFemaleProfile = (
+  const adminReviewFemaleProfile = async (
     creatorId: string,
     status: 'verified' | 'rejected' | 'reverification',
     reason?: string
   ) => {
     const isVerified = status === 'verified';
     const cleanReason = reason?.trim() || undefined;
-    syncApi(`/admin/creators/${creatorId}/review`, 'POST', { status, reason: cleanReason });
+    try {
+      await apiRequest(`/admin/approvals/${creatorId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status, reason: cleanReason }),
+      });
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Failed to update approval status.', 'red');
+      return;
+    }
     setState((prev) => {
       const creator = prev.creators.find((c) => c.id === creatorId);
       const userId = creator?.userId;
