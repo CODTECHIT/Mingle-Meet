@@ -321,6 +321,7 @@ export interface Availability {
   allowAudio?: boolean;
   allowVideo?: boolean;
   allowRandom?: boolean;
+  allowGroup?: boolean;
   quietHoursStart?: string;
   quietHoursEnd?: string;
 }

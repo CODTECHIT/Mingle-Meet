@@ -600,6 +600,55 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
   }, [state.currentUser?.id]);
 
+  // Poll incoming calls every 2s for online female creators so calls ring immediately over HTTPS
+  useEffect(() => {
+    const user = state.currentUser;
+    if (!user || user.role !== 'female' || activeCall || /^\/admin(\/|$)/i.test(window.location.pathname)) {
+      return;
+    }
+    let cancelled = false;
+    const checkIncoming = async () => {
+      try {
+        const res = await apiRequest<{
+          incomingCall: {
+            id: string;
+            callerId: string;
+            callerName: string;
+            callerAvatar: string;
+            receiverId: string;
+            type: 'voice' | 'video';
+            ratePerMin: number;
+            createdAt: string;
+          } | null;
+        }>('/calls/incoming');
+        if (!cancelled && res.incomingCall) {
+          const inc = res.incomingCall;
+          setActiveCall({
+            id: inc.id,
+            callerId: inc.callerId,
+            receiverId: inc.receiverId,
+            partnerName: inc.callerName,
+            partnerAvatar: inc.callerAvatar,
+            type: inc.type,
+            status: 'ringing',
+            incoming: true,
+            coinsPerMin: inc.ratePerMin,
+            startedAt: inc.createdAt,
+            durationSec: 0,
+          });
+        }
+      } catch {
+        // ignore transient network errors
+      }
+    };
+    void checkIncoming();
+    const timer = window.setInterval(() => void checkIncoming(), 2000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [state.currentUser?.id, state.currentUser?.role, activeCall]);
+
   useEffect(() => {
     if (/^\/admin(\/|$)/i.test(window.location.pathname)) return;
     window.history.replaceState({ screen: screenRef.current }, '');
@@ -958,12 +1007,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return;
     }
     if (!requireVerified(`start a ${type} call`)) return;
+    let serverCallId = `call_${Date.now()}`;
     if (!incoming && targetCreator) {
       try {
-        await apiRequest('/calls/start', {
+        const started = await apiRequest<{ ok: boolean; callId?: string }>('/calls/start', {
           method: 'POST',
           body: JSON.stringify({ creatorId: targetCreator.id, type }),
         });
+        if (started.callId) serverCallId = started.callId;
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Creator is unavailable.';
         const isOffline = /offline/i.test(msg);
@@ -995,7 +1046,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ),
     }));
     setActiveCall({
-      id: `call_${Date.now()}`,
+      id: serverCallId,
       callerId: incoming ? partnerId : (state.currentUser?.id ?? 'u_rahul'),
       receiverId: incoming ? (state.currentUser?.id ?? 'u_rahul') : partnerId,
       partnerName,
@@ -1074,6 +1125,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
     if (targetCreator) {
       syncApi('/calls/end', 'POST', {
+        callId: activeCall.id,
         creatorId: targetCreator.id,
         type: activeCall.type,
         durationSec,

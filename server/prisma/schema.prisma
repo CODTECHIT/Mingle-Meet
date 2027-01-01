@@ -500,6 +500,7 @@ model Availability {
   allowAudio        Boolean       @default(true)
   allowVideo        Boolean       @default(true)
   allowRandom       Boolean       @default(true)
+  allowGroup        Boolean       @default(true)
   quietHoursStart   String?
   quietHoursEnd     String?
   updatedAt         DateTime      @updatedAt

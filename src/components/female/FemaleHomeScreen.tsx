@@ -132,13 +132,22 @@ export const FemaleHomeScreen: React.FC = () => {
                   {state.creators.find((c) => c.userId === user.id)?.ratingsCount ?? 0})
                 </span>
               </div>
-              <button
-                type="button"
-                onClick={() => navigate('creator_studio')}
-                className="inline-flex items-center gap-1 rounded-full bg-[#2B1906] border border-[#FFC928]/80 px-2 py-0.5 text-[9.5px] font-semibold text-[#FFE36B] cursor-pointer shrink-0"
-              >
-                <Coins size={9} /> Rates &amp; Gallery
-              </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => navigate('creator_studio')}
+                  className="inline-flex items-center gap-1 rounded-full bg-[#380923] border border-[#FF4D97]/70 px-2 py-0.5 text-[9.5px] font-semibold text-white cursor-pointer"
+                >
+                  Availability
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('creator_studio')}
+                  className="inline-flex items-center gap-1 rounded-full bg-[#2B1906] border border-[#FFC928]/80 px-2 py-0.5 text-[9.5px] font-semibold text-[#FFE36B] cursor-pointer"
+                >
+                  <Coins size={9} /> Rates &amp; Gallery
+                </button>
+              </div>
             </div>
           </div>
         </div>

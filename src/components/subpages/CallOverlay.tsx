@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Gift } from '../../models/types';
+import { apiRequest } from '../../services/apiClient';
 import { getSocket } from '../../services/socketClient';
 import { startRingtone, stopRingtone } from '../../services/soundEffects';
 import { createCallPeerConnection, startLocalMedia, stopMediaStream } from '../../services/webrtcClient';
@@ -43,13 +44,30 @@ export const CallOverlay: React.FC = () => {
       setCamOff(false);
       return;
     }
-    if (activeCall.incoming) {
-      setConnected(false);
-      return;
-    }
-    const connectTimer = window.setTimeout(() => setConnected(true), 1400);
-    return () => window.clearTimeout(connectTimer);
-  }, [activeCall?.id, activeCall?.incoming]);
+    if (connected) return;
+    let cancelled = false;
+    const pollStatus = async () => {
+      try {
+        const res = await apiRequest<{ status: 'ringing' | 'connected' | 'declined' | 'ended' }>(
+          `/calls/${activeCall.id}/status`
+        );
+        if (cancelled) return;
+        if (res.status === 'connected' && !activeCall.incoming) {
+          setConnected(true);
+        } else if (res.status === 'declined' || res.status === 'ended') {
+          endCall(0);
+          showToast(res.status === 'declined' ? 'Call was declined.' : 'Call ended.', 'gold');
+        }
+      } catch {
+        // ignore transient errors
+      }
+    };
+    const timer = window.setInterval(() => void pollStatus(), 1200);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [activeCall?.id, activeCall?.incoming, connected]);
 
   useEffect(() => {
     if (activeCall && !connected) {
@@ -278,6 +296,7 @@ export const CallOverlay: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => {
+                    void apiRequest(`/calls/${activeCall.id}/decline`, { method: 'POST' }).catch(() => {});
                     endCall(0);
                     showToast('Call declined', 'red');
                   }}
@@ -292,7 +311,10 @@ export const CallOverlay: React.FC = () => {
               <div className="flex flex-col items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => setConnected(true)}
+                  onClick={() => {
+                    void apiRequest(`/calls/${activeCall.id}/answer`, { method: 'POST' }).catch(() => {});
+                    setConnected(true);
+                  }}
                   className="w-16 h-16 rounded-full bg-[#22C55E] text-white flex items-center justify-center shadow-[0_0_24px_rgba(34,197,94,0.75)] active:scale-95 transition-transform animate-pulse cursor-pointer"
                   aria-label="Accept call"
                 >

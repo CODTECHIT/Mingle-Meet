@@ -6,6 +6,7 @@ import {
   Lock,
   Phone,
   Radio,
+  Sliders,
   Sparkles,
   Trash2,
   Unlock,
@@ -20,6 +21,8 @@ export const CreatorStudioScreen: React.FC = () => {
   const {
     state,
     updateCreatorStudio,
+    updateAvailability,
+    toggleCreatorOnline,
     addCreatorMedia,
     toggleCreatorMediaLock,
     deleteCreatorMedia,
@@ -28,6 +31,13 @@ export const CreatorStudioScreen: React.FC = () => {
   const uid = state.currentUser?.id;
   const profile =
     state.creators.find((c) => c.userId === uid) ?? state.creators[0];
+
+  const [onlineStatus, setOnlineStatus] = useState<boolean>(state.creatorOnline);
+  const [allowChat, setAllowChat] = useState<boolean>(state.availability.allowChat ?? true);
+  const [allowAudio, setAllowAudio] = useState<boolean>(state.availability.allowAudio ?? true);
+  const [allowVideo, setAllowVideo] = useState<boolean>(state.availability.allowVideo ?? true);
+  const [allowRandom, setAllowRandom] = useState<boolean>(state.availability.allowRandom ?? true);
+  const [allowGroup, setAllowGroup] = useState<boolean>(state.availability.allowGroup ?? true);
 
   const [videoRate, setVideoRate] = useState(String(profile?.videoCallCoinsPerMin ?? 60));
   const [voiceRate, setVoiceRate] = useState(String(profile?.voiceCallCoinsPerMin ?? 25));
@@ -84,10 +94,97 @@ export const CreatorStudioScreen: React.FC = () => {
     }
   };
 
+  const saveAvailability = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (onlineStatus !== state.creatorOnline) {
+      toggleCreatorOnline();
+    }
+    updateAvailability({
+      isAvailable: onlineStatus,
+      allowChat,
+      allowAudio,
+      allowVideo,
+      allowRandom,
+      allowGroup,
+    });
+  };
+
   const photos = profile?.photos ?? [];
+
+  const availabilityRows: Array<{
+    key: string;
+    label: string;
+    value: boolean;
+    onToggle: () => void;
+  }> = [
+    { key: 'online', label: 'Online status', value: onlineStatus, onToggle: () => setOnlineStatus((v) => !v) },
+    { key: 'chat', label: 'Accept chat', value: allowChat, onToggle: () => setAllowChat((v) => !v) },
+    { key: 'audio', label: 'Audio calls', value: allowAudio, onToggle: () => setAllowAudio((v) => !v) },
+    { key: 'video', label: 'Video calls', value: allowVideo, onToggle: () => setAllowVideo((v) => !v) },
+    { key: 'random', label: 'Random matching', value: allowRandom, onToggle: () => setAllowRandom((v) => !v) },
+    { key: 'group', label: 'Group requests', value: allowGroup, onToggle: () => setAllowGroup((v) => !v) },
+  ];
 
   return (
     <div className="px-3 pt-3 pb-6 space-y-4">
+      {/* Manage Availability */}
+      <form
+        onSubmit={saveAvailability}
+        className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-4 space-y-2.5"
+      >
+        <div className="flex items-center justify-between mb-1">
+          <h2 className="text-sm font-bold text-white flex items-center gap-1.5">
+            <Sliders size={15} className="text-[#FFC928]" /> Manage Availability
+          </h2>
+          <span
+            className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${
+              onlineStatus
+                ? 'bg-[#16A34A]/20 border-[#4ADE80]/60 text-[#86EFAC]'
+                : 'bg-[#260D14] border-[#8A1A4C] text-[#D9C9D0]'
+            }`}
+          >
+            {onlineStatus ? 'Online' : 'Offline'}
+          </span>
+        </div>
+
+        <div className="space-y-2">
+          {availabilityRows.map((row) => (
+            <div
+              key={row.key}
+              className="flex items-center justify-between rounded-xl bg-[#13030A]/90 border border-[#8A1A4C]/75 px-3.5 py-2.5"
+            >
+              <div>
+                <p className="text-xs font-bold text-white">{row.label}</p>
+                <p className="text-[11px] text-[#D9C9D0]">{row.value ? 'On' : 'Off'}</p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={row.value}
+                aria-label={row.label}
+                onClick={row.onToggle}
+                className={`relative w-12 h-6 rounded-full transition-colors cursor-pointer ${
+                  row.value
+                    ? 'bg-gradient-to-r from-[#FF3D8B] to-[#FF1469] shadow-[0_0_12px_rgba(255,20,105,0.5)]'
+                    : 'bg-[#381024] border border-[#8A1A4C]'
+                }`}
+              >
+                <span
+                  className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white transition-transform ${
+                    row.value ? 'translate-x-6' : 'translate-x-0'
+                  }`}
+                />
+              </button>
+            </div>
+          ))}
+        </div>
+
+        <div className="pt-1">
+          <GlowButton type="submit" variant="pink" size="md" fullWidth>
+            <Check size={15} /> Save Availability
+          </GlowButton>
+        </div>
+      </form>
       <div className="mingle-banner-silk light-streak-top light-streak-bottom rounded-2xl p-3.5">
         <h1 className="text-base font-bold text-white flex items-center gap-1.5">
           <Sparkles size={16} className="text-[#FFC928]" />

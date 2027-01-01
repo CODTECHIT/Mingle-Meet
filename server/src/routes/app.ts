@@ -890,13 +890,109 @@ appRouter.post('/calls/start', requireAuth('user'), async (req: AuthedRequest, r
     return;
   }
 
+  const caller = await prisma.user.findUnique({
+    where: { id: req.auth!.sub },
+    select: { fullName: true, avatarKey: true },
+  });
+  const callerAvatar = await resolveKey(caller?.avatarKey);
+  const callRec = await prisma.callRecord.create({
+    data: {
+      callerId: req.auth!.sub,
+      receiverId: creator.userId,
+      type: parsed.data.type,
+      status: 'ringing',
+      durationSec: 0,
+      coinsOrInr: ratePerMin,
+      isFemaleEarning: false,
+    },
+  });
+  const callId = callRec.id;
+  const incomingPayload = {
+    id: callId,
+    callerId: req.auth!.sub,
+    callerName: caller?.fullName ?? 'Member',
+    callerAvatar,
+    receiverId: creator.userId,
+    creatorId: creator.id,
+    type: parsed.data.type,
+    ratePerMin,
+    status: 'ringing',
+    createdAt: callRec.createdAt.toISOString(),
+  };
+
   await prisma.femaleProfile.update({ where: { id: creator.id }, data: { status: 'busy' } });
+  getIO()?.to(`user:${creator.userId}`).emit('call:incoming', incomingPayload);
   getIO()?.emit('presence:update', { creatorId: creator.id, status: 'busy' });
-  res.json({ ok: true, creatorId: creator.id, ratePerMin });
+  res.json({ ok: true, callId, creatorId: creator.id, ratePerMin });
+});
+
+appRouter.get('/calls/incoming', requireAuth('user'), async (req: AuthedRequest, res) => {
+  const cutoff = new Date(Date.now() - 90000);
+  const rec = await prisma.callRecord.findFirst({
+    where: {
+      receiverId: req.auth!.sub,
+      status: 'ringing',
+      createdAt: { gt: cutoff },
+    },
+    orderBy: { createdAt: 'desc' },
+  });
+  if (!rec) {
+    res.json({ incomingCall: null });
+    return;
+  }
+  const caller = await prisma.user.findUnique({
+    where: { id: rec.callerId },
+    select: { fullName: true, avatarKey: true },
+  });
+  res.json({
+    incomingCall: {
+      id: rec.id,
+      callerId: rec.callerId,
+      callerName: caller?.fullName ?? 'Member',
+      callerAvatar: await resolveKey(caller?.avatarKey),
+      receiverId: rec.receiverId,
+      type: rec.type,
+      ratePerMin: rec.coinsOrInr,
+      status: rec.status,
+      createdAt: rec.createdAt.toISOString(),
+    },
+  });
+});
+
+appRouter.get('/calls/:callId/status', requireAuth('user'), async (req: AuthedRequest, res) => {
+  const rec = await prisma.callRecord.findUnique({
+    where: { id: String(req.params.callId) },
+    select: { status: true },
+  });
+  res.json({ status: rec?.status ?? 'ended' });
+});
+
+appRouter.post('/calls/:callId/answer', requireAuth('user'), async (req: AuthedRequest, res) => {
+  const callId = String(req.params.callId);
+  await prisma.callRecord.updateMany({
+    where: { id: callId, receiverId: req.auth!.sub },
+    data: { status: 'connected' },
+  });
+  res.json({ ok: true });
+});
+
+appRouter.post('/calls/:callId/decline', requireAuth('user'), async (req: AuthedRequest, res) => {
+  const callId = String(req.params.callId);
+  await prisma.callRecord.updateMany({
+    where: { id: callId },
+    data: { status: 'declined' },
+  });
+  const creator = await prisma.femaleProfile.findUnique({ where: { userId: req.auth!.sub } });
+  if (creator) {
+    await prisma.femaleProfile.update({ where: { id: creator.id }, data: { status: 'online' } });
+    getIO()?.emit('presence:update', { creatorId: creator.id, status: 'online' });
+  }
+  res.json({ ok: true });
 });
 
 appRouter.post('/calls/end', requireAuth('user'), async (req: AuthedRequest, res) => {
   const schema = z.object({
+    callId: z.string().optional(),
     creatorId: z.string().min(1),
     type: z.enum(['voice', 'video', 'random']),
     durationSec: z.coerce.number().int().min(0),
@@ -943,17 +1039,39 @@ appRouter.post('/calls/end', requireAuth('user'), async (req: AuthedRequest, res
     const category = parsed.data.type === 'voice' ? 'voice_call' : 'video_call';
     await prisma.$transaction(async (tx) => {
       await tx.femaleProfile.update({ where: { id: creator.id }, data: { status: 'online' } });
-      await tx.callRecord.create({
-        data: {
-          callerId: req.auth!.sub,
-          receiverId: creator.userId,
-          type: parsed.data.type,
-          status: parsed.data.durationSec > 2 ? 'completed' : 'missed',
-          durationSec: parsed.data.durationSec,
-          coinsOrInr: coinsCharged,
-          isFemaleEarning: femaleEarnedInr > 0,
-        },
-      });
+      const finalStatus = parsed.data.durationSec > 2 ? 'completed' : 'missed';
+      if (parsed.data.callId) {
+        await tx.callRecord.upsert({
+          where: { id: parsed.data.callId },
+          update: {
+            status: finalStatus,
+            durationSec: parsed.data.durationSec,
+            coinsOrInr: coinsCharged,
+            isFemaleEarning: femaleEarnedInr > 0,
+          },
+          create: {
+            callerId: req.auth!.sub,
+            receiverId: creator.userId,
+            type: parsed.data.type,
+            status: finalStatus,
+            durationSec: parsed.data.durationSec,
+            coinsOrInr: coinsCharged,
+            isFemaleEarning: femaleEarnedInr > 0,
+          },
+        });
+      } else {
+        await tx.callRecord.create({
+          data: {
+            callerId: req.auth!.sub,
+            receiverId: creator.userId,
+            type: parsed.data.type,
+            status: finalStatus,
+            durationSec: parsed.data.durationSec,
+            coinsOrInr: coinsCharged,
+            isFemaleEarning: femaleEarnedInr > 0,
+          },
+        });
+      }
       if (coinsCharged > 0) {
         await tx.wallet.update({
           where: { userId: req.auth!.sub },
@@ -1172,6 +1290,7 @@ appRouter.put('/availability', requireAuth('user'), async (req: AuthedRequest, r
     allowAudio: z.boolean().optional(),
     allowVideo: z.boolean().optional(),
     allowRandom: z.boolean().optional(),
+    allowGroup: z.boolean().optional(),
     quietHoursStart: z.string().optional(),
     quietHoursEnd: z.string().optional(),
   });
