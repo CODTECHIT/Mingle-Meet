@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Gift, LiveComment } from '../../models/types';
+import { apiRequest } from '../../services/apiClient';
 import { SafeImage, VerifiedTick } from '../shared/CommonUI';
 import { GiftPickerSheet } from '../shared/GiftPickerSheet';
 
@@ -60,13 +61,18 @@ export const LiveViewerScreen: React.FC = () => {
   const handleComment = (e: React.FormEvent) => {
     e.preventDefault();
     if (!commentInput.trim()) return;
+    const text = commentInput.trim();
+    void apiRequest(`/live/${session.id}/comment`, {
+      method: 'POST',
+      body: JSON.stringify({ text }),
+    }).catch(() => {});
     setComments((prev) => [
       ...prev.slice(-18),
       {
         id: `lc_${Date.now()}`,
         userId: state.currentUser?.id ?? 'me',
         userName: state.currentUser?.fullName ?? 'You',
-        text: commentInput.trim(),
+        text,
         createdAt: '',
       },
     ]);

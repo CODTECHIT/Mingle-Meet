@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { apiRequest } from '../../services/apiClient';
 import { getSocket } from '../../services/socketClient';
 import { startLocalMedia, stopMediaStream } from '../../services/webrtcClient';
 import { formatInr } from '../../utils/earningsMath';
@@ -33,6 +34,7 @@ export const LiveBroadcasterScreen: React.FC = () => {
   const [giftsCount] = useState(0);
   const [earningsInr] = useState(0);
   const [pinnedNote, setPinnedNote] = useState<string>('');
+  const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [noteInput, setNoteInput] = useState('');
   const [showNoteComposer, setShowNoteComposer] = useState(false);
   const [safetySheetOpen, setSafetySheetOpen] = useState(false);
@@ -84,7 +86,23 @@ export const LiveBroadcasterScreen: React.FC = () => {
     return () => window.clearInterval(t);
   }, [phase]);
 
+  const handleStartStream = async () => {
+    try {
+      const res = await apiRequest<{ session: { id: string } }>('/live/start', {
+        method: 'POST',
+        body: JSON.stringify({ title: title.trim() || 'Live with My Fans 💕', category: 'Trending' }),
+      });
+      setActiveSessionId(res.session.id);
+    } catch {
+      // still enter live view locally if transient
+    }
+    setPhase('live');
+  };
+
   const handleEndStream = () => {
+    if (activeSessionId) {
+      void apiRequest(`/live/${activeSessionId}/end`, { method: 'POST' }).catch(() => {});
+    }
     completeBroadcastSession(title, Math.max(elapsedSec, 5), viewers, giftsCount, earningsInr);
     setPhase('summary');
   };
@@ -137,10 +155,12 @@ export const LiveBroadcasterScreen: React.FC = () => {
   return (
     <div className="h-full relative bg-[#0A0206] flex flex-col overflow-hidden">
       {!camOff ? (
-        <SafeImage
-          src={user.avatar}
-          alt="Broadcaster camera"
-          className="absolute inset-0 w-full h-full object-cover object-top"
+        <video
+          ref={previewVideoRef}
+          autoPlay
+          muted
+          playsInline
+          className="absolute inset-0 w-full h-full object-cover scale-x-[-1]"
         />
       ) : (
         <div className="absolute inset-0 bg-[#14030B] flex items-center justify-center text-[#D9C9D0]">
@@ -212,7 +232,7 @@ export const LiveBroadcasterScreen: React.FC = () => {
             <p className="text-[10.5px] text-[#D9C9D0]">
               All broadcasts follow Mingle&apos;s 18+ online-only moderation guidelines. Real viewer counts and gifts update live when fans join.
             </p>
-            <GlowButton variant="pink" size="lg" fullWidth onClick={() => setPhase('live')}>
+            <GlowButton variant="pink" size="lg" fullWidth onClick={handleStartStream}>
               <Video size={20} /> Go Live Now
             </GlowButton>
           </div>

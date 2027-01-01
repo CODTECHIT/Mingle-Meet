@@ -141,7 +141,10 @@ export const MaleHomeScreen: React.FC = () => {
             <button
               type="button"
               onClick={() =>
-                navigate(slideIdx === 1 ? 'male_live_streams' : 'male_private_space')
+                navigate(
+                  (activeBanner.actionScreen as import('../../models/types').AppScreen | undefined) ??
+                    (slideIdx === 1 ? 'male_live_streams' : 'male_private_space')
+                )
               }
               className="mt-2.5 inline-flex items-center gap-1.5 rounded-full mingle-btn-gold px-4 py-1.5 text-xs font-extrabold text-[#1A050E] active:scale-95 transition-transform cursor-pointer"
             >

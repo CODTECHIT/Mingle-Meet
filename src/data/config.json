@@ -79,10 +79,10 @@
     "Only Consensual & Adult (18+)"
   ],
   "maleDrawerItems": [
-    { "id": "random_connect", "label": "Random Connect", "icon": "shuffle", "screen": "random_connect" },
-    { "id": "group_rooms", "label": "Group Rooms", "icon": "users", "screen": "group_rooms" },
-    { "id": "rewards", "label": "Free Coins & Rewards", "icon": "gift", "screen": "rewards" },
-    { "id": "call_history", "label": "Call History", "icon": "phone", "screen": "call_history" },
+    { "id": "random_connect", "label": "Random Connect", "icon": "shuffle", "route": "random_connect" },
+    { "id": "group_rooms", "label": "Group Rooms", "icon": "users", "route": "group_rooms" },
+    { "id": "rewards", "label": "Free Coins & Rewards", "icon": "gift", "route": "rewards" },
+    { "id": "call_history", "label": "Call History", "icon": "phone", "route": "call_history" },
     { "id": "upgrade", "label": "Upgrade to Premium", "icon": "crown", "badgeText": "Unlock All Features", "badgeType": "pill-pink", "route": "male_private_space" },
     { "id": "profile", "label": "My Profile", "icon": "user", "route": "edit_profile" },
     { "id": "followers", "label": "My Followers", "icon": "users", "badgeType": "count", "route": "followers" },
@@ -99,11 +99,12 @@
     { "id": "about", "label": "About Mingle", "icon": "info", "route": "legal_doc" }
   ],
   "femaleDrawerItems": [
-    { "id": "group_rooms", "label": "Group Rooms", "icon": "users", "screen": "group_rooms" },
-    { "id": "rewards", "label": "Free Coins & Rewards", "icon": "gift", "screen": "rewards" },
-    { "id": "call_history", "label": "Call History", "icon": "phone", "screen": "call_history" },
+    { "id": "group_rooms", "label": "Group Rooms", "icon": "users", "route": "group_rooms" },
+    { "id": "rewards", "label": "Free Coins & Rewards", "icon": "gift", "route": "rewards" },
+    { "id": "call_history", "label": "Call History", "icon": "phone", "route": "call_history" },
     { "id": "profile", "label": "My Profile", "icon": "user", "route": "edit_profile" },
     { "id": "creator_studio", "label": "Rates & Gallery", "icon": "sparkles", "route": "creator_studio" },
+    { "id": "bank_details", "label": "Bank & UPI Details", "icon": "wallet", "route": "bank_details" },
     { "id": "wallet", "label": "Wallet & Withdrawals", "icon": "wallet", "route": "withdraw" },
     { "id": "verification", "label": "Verification Status", "icon": "shield-check", "route": "verification_status" },
     { "id": "my_fans", "label": "Meet Ups", "icon": "heart-handshake", "route": "female_my_fans" },

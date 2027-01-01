@@ -217,7 +217,7 @@ export const SubscriptionCheckoutScreen: React.FC = () => {
           size="lg"
           fullWidth
           onClick={() => {
-            activateSubscription(plan.id, plan.priceInr, plan.durationDays);
+            activateSubscription(plan.id, plan.priceInr, plan.durationDays, paymentMethod);
             setStatus('success');
           }}
         >

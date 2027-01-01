@@ -136,7 +136,7 @@ interface AppContextValue {
   ) => void;
   sendGiftInLive: (sessionId: string, gift: Gift) => boolean;
   rechargeCoins: (coins: number, bonusCoins: number, priceInr: number, packId?: string) => Promise<void>;
-  activateSubscription: (planId: PlanTier, priceInr: number, days: number) => void;
+  activateSubscription: (planId: PlanTier, priceInr: number, days: number, paymentMethod?: 'upi' | 'card' | 'store') => void;
   bookSession: (creator: FemaleProfile, sessionType: Booking['sessionType'], dateLabel: string, timeLabel: string) => boolean;
 
   // Female Creator Actions
@@ -359,6 +359,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const data = await apiRequest<{
       currentUser: User;
       wallet: Wallet | null;
+      availability?: Availability | null;
+      fanRoomActivated?: boolean;
       verification: Verification | null;
       activeSubscription: PersistedAppState['subscriptions'][string] | null;
       plans: Plan[];
@@ -406,6 +408,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         ...prev,
         currentUser: data.currentUser,
         creatorOnline: selfCreator ? selfCreator.status !== 'offline' : prev.creatorOnline,
+        availability: data.availability ?? prev.availability,
+        fanRoomActivated: data.fanRoomActivated ?? prev.fanRoomActivated,
       registeredUsers: [data.currentUser],
       wallets: data.wallet ? { ...prev.wallets, [uid]: data.wallet } : prev.wallets,
       verifications: data.verification ? { ...prev.verifications, [uid]: data.verification } : prev.verifications,
@@ -419,7 +423,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       maleConversations: isFemale ? [] : (data.conversations ?? []),
       femaleConversations: isFemale ? (data.conversations ?? []) : [],
       liveSessions: (data.liveSessions ?? []).filter((s) => s.isLive),
-      creatorPastStreams: (data.liveSessions ?? []).filter((s) => !s.isLive && s.hostId === uid),
+      creatorPastStreams: (data.liveSessions ?? []).filter(
+        (s) => !s.isLive && (s.hostId === uid || (selfCreator && s.hostId === selfCreator.id))
+      ),
       groupRooms: data.groupRooms ?? [],
       creatorTransactions: isFemale ? (data.transactions ?? []) : [],
       memberTransactions: isFemale ? [] : (data.transactions ?? []),
@@ -797,16 +803,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const userPayouts = useMemo(() => {
     if (!state.currentUser) return [];
     const uid = state.currentUser.id;
-    return state.payouts.filter((p) => p.creatorId === uid);
-  }, [state.currentUser, state.payouts]);
+    const myCreatorId = state.creators.find((c) => c.userId === uid)?.id;
+    return state.payouts.filter((p) => p.creatorId === uid || (myCreatorId && p.creatorId === myCreatorId));
+  }, [state.currentUser, state.payouts, state.creators]);
 
   const userPastStreams = useMemo(() => {
     if (!state.currentUser) return [];
     const uid = state.currentUser.id;
+    const myCreatorId = state.creators.find((c) => c.userId === uid)?.id;
     return state.creatorPastStreams.filter(
-      (s) => s.hostId === uid || (uid === 'u_priya' && s.hostId === 'c_priya')
+      (s) => s.hostId === uid || (myCreatorId && s.hostId === myCreatorId) || (uid === 'u_priya' && s.hostId === 'c_priya')
     );
-  }, [state.currentUser, state.creatorPastStreams]);
+  }, [state.currentUser, state.creatorPastStreams, state.creators]);
 
   const unreadNotificationsCount = useMemo(() => {
     if (!state.currentUser) return 0;
@@ -920,6 +928,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const cancelSubscription = () => {
     if (!state.currentUser) return;
+    syncApi('/subscriptions/cancel', 'POST');
     const uid = state.currentUser.id;
     setState((prev) => {
       const updatedUser: User = { ...prev.currentUser!, planTier: 'free' };
@@ -1068,6 +1077,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       showToast('Not enough coins. Recharge your wallet to send this gift.', 'gold');
       return false;
     }
+    if (isMale) {
+      const targetCreator = state.creators.find(
+        (c) => c.id === activeCall.receiverId || c.userId === activeCall.receiverId
+      );
+      if (targetCreator) {
+        syncApi('/gifts/send', 'POST', { creatorId: targetCreator.id, giftId: gift.id, context: 'call' });
+      }
+    }
     setState((prev) => {
       const uid = prev.currentUser!.id;
       const w = prev.wallets[uid] ?? currentWallet;
@@ -1211,6 +1228,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const submitReport = (reason: string, details: string) => {
     if (!reportTarget || !state.currentUser) return;
+    syncApi('/reports', 'POST', {
+      targetUserId: reportTarget.userId,
+      targetName: reportTarget.name,
+      context: reportTarget.context,
+      reason,
+      details,
+    });
     const report: Report = {
       id: `rep_${Date.now()}`,
       reporterId: state.currentUser.id,
@@ -1228,6 +1252,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const blockUser = (target: ReportTarget) => {
     if (!state.currentUser) return;
+    syncApi('/blocks', 'POST', { targetUserId: target.userId, targetName: target.name });
     const block: Block = {
       id: `blk_${Date.now()}`,
       blockerId: state.currentUser.id,
@@ -1249,6 +1274,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const unblockUser = (blockedUserId: string) => {
+    syncApi(`/blocks/${blockedUserId}`, 'DELETE');
     setState((prev) => ({
       ...prev,
       blocks: prev.blocks.filter((b) => b.blockedUserId !== blockedUserId),
@@ -1527,7 +1553,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       showToast('Not enough coins. Recharge wallet to send gifts.', 'gold');
       return false;
     }
-    syncApi(`/live/${sessionId}/gift`, 'POST', { giftId: gift.id });
+    const session = state.liveSessions.find((ls) => ls.id === sessionId);
+    const targetCreatorId = session?.hostId ?? state.creators[0]?.id;
+    if (targetCreatorId) {
+      syncApi('/gifts/send', 'POST', { creatorId: targetCreatorId, giftId: gift.id, context: 'live' });
+    }
     setState((prev) => {
       const uid = prev.currentUser!.id;
       const w = prev.wallets[uid] ?? currentWallet;
@@ -1597,9 +1627,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
-  const activateSubscription = (planId: PlanTier, priceInr: number, days: number) => {
+  const activateSubscription = (
+    planId: PlanTier,
+    priceInr: number,
+    days: number,
+    paymentMethod: 'upi' | 'card' | 'store' = 'upi'
+  ) => {
     if (!state.currentUser) return;
-    syncApi('/subscriptions/activate', 'POST', { planId, priceInr, days });
+    syncApi('/subscriptions/activate', 'POST', { planId, priceInr, days, paymentMethod });
     const uid = state.currentUser.id;
     const now = new Date();
     const exp = new Date(now.getTime() + days * 24 * 60 * 60 * 1000);
@@ -1646,7 +1681,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     timeLabel: string
   ): boolean => {
     if (!requireVerified('book private online sessions')) return false;
-    syncApi('/bookings', 'POST', { creatorId: creator.id, sessionType, dateLabel, timeLabel });
+    syncApi('/bookings', 'POST', {
+      creatorId: creator.id,
+      sessionType,
+      dateLabel,
+      timeLabel,
+      durationMins: 30,
+      priceInr: creator.videoSessionPriceInr,
+    });
     const user = state.currentUser!;
     const booking: Booking = {
       id: `bk_${Date.now()}`,
@@ -1733,7 +1775,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const respondToBooking = (bookingId: string, status: 'confirmed' | 'cancelled' | 'completed') => {
-    syncApi(`/bookings/${bookingId}`, 'PATCH', { status });
+    syncApi(`/bookings/${bookingId}/status`, 'PATCH', { status });
     setState((prev) => {
       const target = prev.bookings.find((b) => b.id === bookingId);
       let nextCreatorTxs = prev.creatorTransactions;
@@ -1789,7 +1831,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return { ok: false, error: `Please enter your ${method} details.` };
     }
     const uid = state.currentUser!.id;
-    syncApi('/withdrawals', 'POST', { amountInr, method, destination: destination.trim() });
+    syncApi('/payouts/request', 'POST', { amountInr, method, destination: destination.trim() });
     setState((prev) => ({
       ...prev,
       wallets: {
@@ -2230,6 +2272,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const adminDeleteBooking = (bookingId: string) => {
+    syncApi(`/admin/bookings/${bookingId}`, 'DELETE');
     setState((prev) => ({
       ...prev,
       bookings: prev.bookings.filter((b) => b.id !== bookingId),
@@ -2265,6 +2308,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const adminUpsertPayout = (payout: Payout, isNew = false) => {
+    if (!isNew && payout.status === 'paid') {
+      syncApi(`/admin/payouts/${payout.id}`, 'PATCH', { action: 'approve' });
+    } else if (!isNew && payout.status === 'failed') {
+      syncApi(`/admin/payouts/${payout.id}`, 'PATCH', { action: 'refund' });
+    }
     setState((prev) => {
       const exists = prev.payouts.some((p) => p.id === payout.id);
       return {
@@ -2278,7 +2326,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const adminDeletePayout = (payoutId: string) => {
-    syncApi(`/admin/payouts/${payoutId}`, 'PATCH', { status: 'failed' });
+    syncApi(`/admin/payouts/${payoutId}`, 'PATCH', { action: 'refund' });
     setState((prev) => ({
       ...prev,
       payouts: prev.payouts.filter((p) => p.id !== payoutId),
@@ -2287,7 +2335,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const adminUpdateCommissionRates = (rates: CommissionRates) => {
-    syncApi('/admin/settings', 'PUT', { key: 'commissionRates', value: rates });
+    syncApi('/admin/settings/commissionRates', 'PUT', { value: rates });
     setState((prev) => ({
       ...prev,
       commissionRates: rates,
@@ -2296,7 +2344,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const adminRefundPayout = (payoutId: string) => {
-    syncApi(`/admin/payouts/${payoutId}`, 'PATCH', { status: 'failed' });
+    syncApi(`/admin/payouts/${payoutId}`, 'PATCH', { action: 'refund' });
     setState((prev) => {
       const target = prev.payouts.find((p) => p.id === payoutId);
       if (!target || target.status === 'failed') return prev;
@@ -2330,7 +2378,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const adminAdjustUserCoins = (userId: string, deltaCoins: number) => {
-    syncApi(`/admin/users/${userId}/coins`, 'POST', { deltaCoins });
+    syncApi(`/admin/users/${userId}/coins`, 'POST', { delta: deltaCoins });
     setState((prev) => {
       const w = prev.wallets[userId] ?? {
         userId,
@@ -2355,7 +2403,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const adminToggleMediaLock = (creatorId: string, mediaId: string) => {
-    syncApi(`/admin/media/${mediaId}`, 'PATCH');
+    const targetCreator = state.creators.find((c) => c.id === creatorId);
+    const targetMedia = targetCreator?.photos.find((m) => m.id === mediaId);
+    syncApi(`/admin/media/${mediaId}`, 'PATCH', { locked: !targetMedia?.locked });
     setState((prev) => ({
       ...prev,
       creators: prev.creators.map((c) =>
@@ -2457,6 +2507,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     targetRole,
     type,
   }) => {
+    syncApi('/admin/announcements', 'POST', {
+      title: title.trim(),
+      body: body.trim(),
+      targetRole,
+      type,
+    });
     const roles: UserRole[] = targetRole === 'all' ? ['male', 'female'] : [targetRole];
     const now = nowTimeLabel();
     setState((prev) => {
@@ -2479,6 +2535,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const adminDeleteNotification = (id: string) => {
+    syncApi(`/admin/announcements/${id}`, 'DELETE');
     setState((prev) => ({
       ...prev,
       notifications: prev.notifications.filter((n) => n.id !== id),
@@ -2493,6 +2550,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       showToast('You already claimed today’s reward. Come back tomorrow!', 'gold');
       return false;
     }
+    syncApi('/rewards/daily-checkin', 'POST');
     const bonus = state.freeCoinsConfig.dailyCheckInCoins;
     const uid = state.currentUser.id;
     setState((prev) => {
@@ -2558,6 +2616,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const joinGroupRoom = (roomId: string) => {
     if (!requireVerified('join group rooms')) return;
+    syncApi(`/group-rooms/${roomId}/join`, 'POST');
     setState((prev) => ({
       ...prev,
       groupRooms: prev.groupRooms.map((r) =>
@@ -2625,13 +2684,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const adminUpdateServicePricing = (pricing: ServicePricing) => {
-    syncApi('/admin/settings', 'PUT', { key: 'servicePricing', value: pricing });
+    syncApi('/admin/settings/servicePricing', 'PUT', { value: pricing });
     setState((prev) => ({ ...prev, servicePricing: pricing }));
     showToast('Service pricing & earning rates updated!', 'green');
   };
 
   const adminUpdateFreeCoinsConfig = (cfg: FreeCoinsConfig) => {
-    syncApi('/admin/settings', 'PUT', { key: 'freeCoinsConfig', value: cfg });
+    syncApi('/admin/settings/freeCoinsConfig', 'PUT', { value: cfg });
     setState((prev) => ({ ...prev, freeCoinsConfig: cfg }));
     showToast('Free coins & talk time settings updated!', 'green');
   };
@@ -2830,6 +2889,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const adminDeleteBlock = (blockId: string) => {
+    syncApi(`/admin/blocks/${blockId}`, 'DELETE');
     setState((prev) => ({
       ...prev,
       blocks: prev.blocks.filter((b) => b.id !== blockId),
@@ -2969,12 +3029,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         adminUpsertSubAdmin,
         adminDeleteSubAdmin,
         adminUpdateLegalDocs: (docs) => {
-          syncApi('/admin/settings', 'PUT', { key: 'legalDocs', value: docs });
+          syncApi('/admin/settings/legalDocs', 'PUT', { value: docs });
           setState((prev) => ({ ...prev, legalDocs: docs }));
           showToast('Legal & policy document updated!', 'green');
         },
         adminUpdateRandomConnectConfig: (cfg) => {
-          syncApi('/admin/settings', 'PUT', { key: 'randomConnectConfig', value: cfg });
+          syncApi('/admin/settings/randomConnectConfig', 'PUT', { value: cfg });
           setState((prev) => ({ ...prev, randomConnectConfig: cfg }));
           showToast('Random Connect settings saved!', 'green');
         },

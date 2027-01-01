@@ -172,6 +172,7 @@ appRouter.get('/bootstrap', requireAuth('user'), async (req: AuthedRequest, res)
         voiceCallCoinsPerMin: c.voiceCallCoinsPerMin,
         videoSessionPriceInr: c.videoSessionPriceInr,
         fanRoomActivated: c.fanRoomActivated,
+        availability: c.availability ?? undefined,
         topicTags: c.topicTags,
         currentViewers: c.currentViewers,
         ...(c.userId === uid
@@ -295,6 +296,7 @@ appRouter.get('/bootstrap', requireAuth('user'), async (req: AuthedRequest, res)
     })
   );
 
+  const selfCreator = user.role === 'female' ? creators.find((c) => c.userId === uid) : undefined;
   res.json({
     currentUser: {
       ...user,
@@ -302,6 +304,8 @@ appRouter.get('/bootstrap', requireAuth('user'), async (req: AuthedRequest, res)
       createdAt: user.createdAt.toISOString(),
     },
     wallet,
+    availability: selfCreator?.availability ?? null,
+    fanRoomActivated: selfCreator?.fanRoomActivated ?? false,
     verification: verification
       ? {
           ...verification,
@@ -607,11 +611,12 @@ appRouter.post('/gifts/send', requireAuth('user'), async (req: AuthedRequest, re
   }
 
   const result = await prisma.$transaction(async (tx) => {
-    const [gift, creator, senderWallet, commissionSetting] = await Promise.all([
+    const [gift, creator, senderWallet, commissionSetting, senderUser] = await Promise.all([
       tx.gift.findUnique({ where: { id: parsed.data.giftId } }),
       tx.femaleProfile.findUnique({ where: { id: parsed.data.creatorId } }),
       tx.wallet.findUnique({ where: { userId: req.auth!.sub } }),
       tx.platformSetting.findUnique({ where: { key: 'commissionRates' } }),
+      tx.user.findUnique({ where: { id: req.auth!.sub }, select: { fullName: true } }),
     ]);
 
     if (!gift || !creator || !senderWallet) {
@@ -656,6 +661,7 @@ appRouter.post('/gifts/send', requireAuth('user'), async (req: AuthedRequest, re
           amountInr: creatorNetInr,
           coins: gift.coins,
           giftsCount: 1,
+          counterpartyName: senderUser?.fullName ?? 'Member',
         },
       ],
     });
@@ -1078,10 +1084,11 @@ appRouter.post('/calls/end', requireAuth('user'), async (req: AuthedRequest, res
     return;
   }
 
-  const [creator, pricingSetting, callerWallet] = await Promise.all([
+  const [creator, pricingSetting, callerWallet, callerUser] = await Promise.all([
     prisma.femaleProfile.findUnique({ where: { id: parsed.data.creatorId } }),
     prisma.platformSetting.findUnique({ where: { key: 'servicePricing' } }),
     prisma.wallet.findUnique({ where: { userId: req.auth!.sub } }),
+    prisma.user.findUnique({ where: { id: req.auth!.sub }, select: { fullName: true } }),
   ]);
 
   if (creator) {
@@ -1180,6 +1187,7 @@ appRouter.post('/calls/end', requireAuth('user'), async (req: AuthedRequest, res
             details: `${Math.floor(parsed.data.durationSec / 60)}m ${parsed.data.durationSec % 60}s`,
             amountInr: femaleEarnedInr,
             durationMins: minsBilled,
+            counterpartyName: callerUser?.fullName ?? 'Member',
           },
         });
       }
