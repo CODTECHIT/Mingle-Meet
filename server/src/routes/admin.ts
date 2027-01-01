@@ -918,16 +918,30 @@ adminRouter.delete('/bookings/:id', requireAdminSection('bookings'), async (req:
 });
 
 adminRouter.patch('/live/:id', requireAdminSection('live'), async (req: AuthedRequest, res) => {
-  const schema = z.object({ isLive: z.boolean() });
+  const schema = z.object({
+    title: z.string().trim().min(1).optional(),
+    category: z.string().trim().min(1).optional(),
+    topicTags: z.array(z.string()).optional(),
+    viewersCount: z.coerce.number().int().min(0).optional(),
+    giftsCount: z.coerce.number().int().min(0).optional(),
+    earningsInr: z.coerce.number().int().min(0).optional(),
+    durationLabel: z.string().optional(),
+    pinnedNote: z.string().nullable().optional(),
+    isLive: z.boolean().optional(),
+  });
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: 'Invalid live session update.' });
+    res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid live session update.' });
     return;
   }
   const session = await prisma.liveSession.update({
     where: { id: String(req.params.id) },
-    data: { isLive: parsed.data.isLive, ...(parsed.data.isLive ? {} : { endedAt: new Date() }) },
+    data: {
+      ...parsed.data,
+      ...(parsed.data.isLive === false ? { endedAt: new Date() } : parsed.data.isLive === true ? { endedAt: null } : {}),
+    },
   });
+  await logAudit(req, 'update_live_session', 'LiveSession', session.id, parsed.data);
   res.json({ session });
 });
 
