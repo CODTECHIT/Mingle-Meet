@@ -35,6 +35,8 @@ export interface Media {
   locked: boolean;
   requiredTier?: PlanTier;
   caption?: string;
+  likedByMe?: boolean;
+  likesCount?: number;
   createdAt: string;
 }
 

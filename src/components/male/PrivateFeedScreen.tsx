@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Crown, Heart, Lock, MessageCircle, Sparkles, Unlock, Video, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { FemaleProfile, Media, PlanTier } from '../../models/types';
+import { apiRequest } from '../../services/apiClient';
 import { FilterChip, GlowButton, SafeImage, VerifiedTick } from '../shared/CommonUI';
 
 interface FeedPost {
@@ -28,8 +29,18 @@ export const PrivateFeedScreen: React.FC = () => {
   } = useApp();
 
   const [filter, setFilter] = useState<'all' | 'unlocked' | 'locked' | 'following'>('all');
-  const [likedIds, setLikedIds] = useState<string[]>([]);
+  const [likedOverrides, setLikedOverrides] = useState<Record<string, boolean>>({});
   const [previewPost, setPreviewPost] = useState<FeedPost | null>(null);
+
+  const likedIds = useMemo(
+    () =>
+      posts
+        .filter(({ media }) =>
+          likedOverrides[media.id] !== undefined ? likedOverrides[media.id] : Boolean(media.likedByMe)
+        )
+        .map(({ media }) => media.id),
+    [posts, likedOverrides]
+  );
 
   const userRank = TIER_RANK[activeSubscriptionPlan] ?? 0;
 
@@ -60,7 +71,9 @@ export const PrivateFeedScreen: React.FC = () => {
   }, [posts, filter, userRank, state.followedCreatorIds]);
 
   const togglePostLike = (id: string) => {
-    setLikedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+    const currentlyLiked = likedIds.includes(id);
+    setLikedOverrides((prev) => ({ ...prev, [id]: !currentlyLiked }));
+    void apiRequest(`/media/${id}/like`, { method: 'POST' }).catch(() => {});
   };
 
   return (

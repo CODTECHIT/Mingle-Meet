@@ -139,6 +139,8 @@ appRouter.get('/bootstrap', requireAuth('user'), async (req: AuthedRequest, res)
           locked: m.locked,
           requiredTier: m.requiredTier ?? undefined,
           caption: m.caption ?? undefined,
+          likedByMe: m.likedByIds.includes(uid),
+          likesCount: m.likedByIds.length,
           createdAt: m.createdAt.toISOString(),
         }))
       );
@@ -496,6 +498,25 @@ const updateCreatorStatusHandler = async (req: AuthedRequest, res: import('expre
 
 appRouter.post('/creators/me/status', requireAuth('user'), updateCreatorStatusHandler);
 appRouter.patch('/creators/me/status', requireAuth('user'), updateCreatorStatusHandler);
+
+appRouter.post('/media/:id/like', requireAuth('user'), async (req: AuthedRequest, res) => {
+  const mediaId = String(req.params.id);
+  const uid = req.auth!.sub;
+  const asset = await prisma.mediaAsset.findUnique({ where: { id: mediaId } });
+  if (!asset) {
+    res.status(404).json({ error: 'Post not found.' });
+    return;
+  }
+  const already = asset.likedByIds.includes(uid);
+  const nextLiked = already
+    ? asset.likedByIds.filter((id) => id !== uid)
+    : [...asset.likedByIds, uid];
+  await prisma.mediaAsset.update({
+    where: { id: mediaId },
+    data: { likedByIds: nextLiked },
+  });
+  res.json({ ok: true, liked: !already, likesCount: nextLiked.length });
+});
 
 appRouter.post('/creators/:id/follow', requireAuth('user'), async (req: AuthedRequest, res) => {
   const creatorId = String(req.params.id);
