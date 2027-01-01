@@ -27,6 +27,7 @@ import { calcAge, useApp } from '../../context/AppContext';
 import { uploadMediaFile } from '../../services/mediaUpload';
 import { MINGLE_ASSETS } from '../../theme/theme';
 import {
+  DobSelector,
   GlowButton,
   NeonHeartBackdrop,
   SafeImage,
@@ -383,18 +384,7 @@ export const FemaleOnboardingScreen: React.FC = () => {
               </button>
             </label>
 
-            <label className="flex items-center rounded-2xl bg-[#1A050E] border-[1.5px] border-[#8A1A4C] focus-within:border-[#FF3D8B] px-3.5 h-12">
-              <Calendar size={17} className="text-[#FF8DC0] mr-3 shrink-0" />
-              <input
-                type="date"
-                aria-label="Date of Birth"
-                value={dob}
-                max={new Date(Date.now() - 18 * 365.25 * 86400000).toISOString().slice(0, 10)}
-                onChange={(e) => setDob(e.target.value)}
-                style={{ colorScheme: 'dark' }}
-                className="w-full bg-transparent text-sm text-white focus:outline-none [color-scheme:dark]"
-              />
-            </label>
+            <DobSelector value={dob} onChange={setDob} accent="pink" />
 
             <div>
               <label className="flex items-center rounded-2xl bg-[#1A050E] border-[1.5px] border-[#8A1A4C] focus-within:border-[#FF3D8B] px-3.5 h-12">

@@ -334,3 +334,89 @@ export const DonutChart: React.FC<{
     </div>
   );
 };
+
+const MONTHS = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+];
+
+export const DobSelector: React.FC<{
+  value: string;
+  onChange: (dob: string) => void;
+  accent?: 'gold' | 'pink';
+}> = ({ value, onChange, accent = 'gold' }) => {
+  const parts = value ? value.split('-') : [];
+  const [y, setY] = useState(parts[0] ?? '');
+  const [m, setM] = useState(parts[1] ? String(Number(parts[1])) : '');
+  const [d, setD] = useState(parts[2] ? String(Number(parts[2])) : '');
+
+  const maxYear = new Date().getFullYear() - 18;
+  const years = Array.from({ length: maxYear - 1945 + 1 }, (_, i) => String(maxYear - i));
+  const days = Array.from({ length: 31 }, (_, i) => String(i + 1));
+
+  const emit = (nextD: string, nextM: string, nextY: string) => {
+    setD(nextD);
+    setM(nextM);
+    setY(nextY);
+    if (nextD && nextM && nextY) {
+      onChange(`${nextY}-${nextM.padStart(2, '0')}-${nextD.padStart(2, '0')}`);
+    } else {
+      onChange('');
+    }
+  };
+
+  const borderCls =
+    accent === 'gold'
+      ? 'border-[#FFC928]/60 focus:border-[#FFC928]'
+      : 'border-[#8A1A4C] focus:border-[#FF3D8B]';
+  const selectCls = `w-full h-11 rounded-2xl bg-[#1A050E] border-[1.5px] ${borderCls} px-2.5 text-xs text-white focus:outline-none cursor-pointer`;
+
+  return (
+    <div className="space-y-1">
+      <span className="block text-[11px] font-medium text-[#D9C9D0] pl-1">
+        Date of Birth (18+ required)
+      </span>
+      <div className="grid grid-cols-3 gap-2">
+        <select
+          aria-label="Birth Day"
+          value={d}
+          onChange={(e) => emit(e.target.value, m, y)}
+          className={selectCls}
+        >
+          <option value="" className="bg-[#1A050E]">Day</option>
+          {days.map((day) => (
+            <option key={day} value={day} className="bg-[#1A050E]">
+              {day}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label="Birth Month"
+          value={m}
+          onChange={(e) => emit(d, e.target.value, y)}
+          className={selectCls}
+        >
+          <option value="" className="bg-[#1A050E]">Month</option>
+          {MONTHS.map((label, idx) => (
+            <option key={label} value={String(idx + 1)} className="bg-[#1A050E]">
+              {label}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label="Birth Year"
+          value={y}
+          onChange={(e) => emit(d, m, e.target.value)}
+          className={selectCls}
+        >
+          <option value="" className="bg-[#1A050E]">Year</option>
+          {years.map((yr) => (
+            <option key={yr} value={yr} className="bg-[#1A050E]">
+              {yr}
+            </option>
+          ))}
+        </select>
+      </div>
+    </div>
+  );
+};
