@@ -52,10 +52,8 @@ export async function apiRequest<T>(
     headers.set('Content-Type', 'application/json');
   }
   headers.set('x-mingle-panel', detectPanel());
-  const activeToken = accessToken || readStoredToken();
-  if (activeToken) {
-    accessToken = activeToken;
-    headers.set('Authorization', `Bearer ${activeToken}`);
+  if (accessToken) {
+    headers.set('Authorization', `Bearer ${accessToken}`);
   }
 
   const res = await fetch(`${API_BASE}${path}`, {
