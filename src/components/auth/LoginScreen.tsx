@@ -7,7 +7,9 @@ import { GlowButton, NeonHeartBackdrop, PinkWaveFooter, SafeImage } from '../sha
 
 export const LoginScreen: React.FC = () => {
   const { navigate, loginWithCredentials } = useApp();
-  const [role, setRole] = useState<UserRole>('female');
+  const [role, setRole] = useState<UserRole>(() =>
+    typeof window !== 'undefined' && /^\/male(\/|$)/i.test(window.location.pathname) ? 'male' : 'female'
+  );
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPw, setShowPw] = useState(false);

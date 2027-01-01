@@ -267,9 +267,34 @@ export function calcAge(dob: string): number {
   return Math.max(0, age);
 }
 
+function initialScreenFromPath(): AppScreen {
+  if (typeof window === 'undefined') return 'join';
+  const p = window.location.pathname.replace(/\/+$/, '').toLowerCase() || '/';
+  if (p === '/onboarding/male') return 'onboarding_male';
+  if (p === '/onboarding/female') return 'onboarding_female';
+  if (p === '/male' || p === '/female') return 'login';
+  return 'join';
+}
+
+function pathForScreen(next: AppScreen, userRole?: UserRole | null): string {
+  if (next === 'onboarding_male') return '/onboarding/male';
+  if (next === 'onboarding_female') return '/onboarding/female';
+  if (next === 'join') return '/';
+  if (next === 'login' || next === 'forgot_password') {
+    if (typeof window !== 'undefined') {
+      const cur = window.location.pathname.replace(/\/+$/, '').toLowerCase();
+      if (cur === '/male' || cur === '/female') return cur;
+    }
+    return '/';
+  }
+  if (next.startsWith('female_') || userRole === 'female') return '/female';
+  if (next.startsWith('male_') || userRole === 'male') return '/male';
+  return '/';
+}
+
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [state, setState] = useState<PersistedAppState>(() => buildEmptyState());
-  const [screen, setScreen] = useState<AppScreen>('join');
+  const [screen, setScreen] = useState<AppScreen>(initialScreenFromPath);
   const [history, setHistory] = useState<AppScreen[]>([]);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
@@ -477,7 +502,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } catch {
       // ignore
     }
-  }, [screen]);
+    const targetPath = pathForScreen(screen, state.currentUser?.role);
+    if (window.location.pathname !== targetPath) {
+      window.history.replaceState({ screen }, '', targetPath);
+    }
+  }, [screen, state.currentUser?.role]);
 
   useEffect(() => {
     const uid = state.currentUser?.id;
@@ -566,14 +595,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const navigate = (next: AppScreen, opts?: { replace?: boolean; backTo?: AppScreen }) => {
     setDrawerOpen(false);
+    const targetPath = pathForScreen(next, currentUserRef.current?.role);
     if (opts?.replace) {
       const nextHistory = opts.backTo ? [opts.backTo] : [];
       setHistory(nextHistory);
       setScreen(next);
       if (!/^\/admin(\/|$)/i.test(window.location.pathname)) {
-        window.history.replaceState({ screen: next }, '');
+        window.history.replaceState({ screen: next }, '', targetPath);
         if (opts.backTo) {
-          window.history.pushState({ screen: next }, '');
+          window.history.pushState({ screen: next }, '', targetPath);
         }
       }
       return;
@@ -582,7 +612,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setHistory((prev) => [...prev.slice(-15), screenRef.current]);
     setScreen(next);
     if (!/^\/admin(\/|$)/i.test(window.location.pathname)) {
-      window.history.pushState({ screen: next }, '');
+      window.history.pushState({ screen: next }, '', targetPath);
     }
   };
 
