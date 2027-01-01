@@ -1591,7 +1591,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const session = state.liveSessions.find((ls) => ls.id === sessionId);
     const targetCreatorId = session?.hostId ?? state.creators[0]?.id;
     if (targetCreatorId) {
-      syncApi('/gifts/send', 'POST', { creatorId: targetCreatorId, giftId: gift.id, context: 'live' });
+      syncApi('/gifts/send', 'POST', {
+        creatorId: targetCreatorId,
+        giftId: gift.id,
+        liveSessionId: sessionId,
+        context: 'live',
+      });
     }
     setState((prev) => {
       const uid = prev.currentUser!.id;

@@ -3,6 +3,7 @@ import { createAdapter } from '@socket.io/redis-adapter';
 import jwt from 'jsonwebtoken';
 import { Server } from 'socket.io';
 import { env } from '../config/env.js';
+import { prisma } from '../lib/prisma.js';
 import { redis } from '../lib/redis.js';
 import type { AccessPayload } from '../middleware/auth.js';
 
@@ -49,12 +50,56 @@ export async function initRealtime(httpServer: HttpServer): Promise<Server> {
     const auth = socket.data.auth as AccessPayload;
     socket.join(`user:${auth.sub}`);
 
-    socket.on('live:join', (sessionId: string) => {
-      if (sessionId) socket.join(`live:${sessionId}`);
+    const emitLiveViewerCount = async (sessionId: string) => {
+      try {
+        const roomSockets = await io.in(`live:${sessionId}`).fetchSockets();
+        const viewerIds = new Set(
+          roomSockets
+            .filter((s) => s.data.isLiveHostFor !== sessionId)
+            .map((s) => (s.data.auth as AccessPayload | undefined)?.sub)
+            .filter((id): id is string => Boolean(id))
+        );
+        const viewersCount = viewerIds.size;
+        await prisma.liveSession.updateMany({
+          where: { id: sessionId },
+          data: { viewersCount },
+        });
+        io.to(`live:${sessionId}`).emit('live:stats', { sessionId, viewersCount });
+      } catch {
+        // ignore transient room count error
+      }
+    };
+
+    socket.on('live:join', async (sessionId: string, opts?: { isHost?: boolean }) => {
+      if (!sessionId) return;
+      await socket.join(`live:${sessionId}`);
+      if (opts?.isHost) {
+        socket.data.isLiveHostFor = sessionId;
+      }
+      const joined: Set<string> = socket.data.liveSessions ?? new Set<string>();
+      joined.add(sessionId);
+      socket.data.liveSessions = joined;
+      await emitLiveViewerCount(sessionId);
     });
 
-    socket.on('live:leave', (sessionId: string) => {
-      if (sessionId) socket.leave(`live:${sessionId}`);
+    socket.on('live:leave', async (sessionId: string) => {
+      if (!sessionId) return;
+      await socket.leave(`live:${sessionId}`);
+      const joined: Set<string> | undefined = socket.data.liveSessions;
+      joined?.delete(sessionId);
+      if (socket.data.isLiveHostFor === sessionId) {
+        socket.data.isLiveHostFor = undefined;
+      }
+      await emitLiveViewerCount(sessionId);
+    });
+
+    socket.on('disconnect', () => {
+      const joined: Set<string> | undefined = socket.data.liveSessions;
+      if (joined && joined.size > 0) {
+        for (const sid of joined) {
+          void emitLiveViewerCount(sid);
+        }
+      }
     });
 
     socket.on('chat:join', (conversationId: string) => {

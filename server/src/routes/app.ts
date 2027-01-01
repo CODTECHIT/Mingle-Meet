@@ -664,6 +664,7 @@ appRouter.post('/gifts/send', requireAuth('user'), async (req: AuthedRequest, re
     creatorId: z.string().min(1),
     giftId: z.string().min(1),
     conversationId: z.string().optional(),
+    liveSessionId: z.string().optional(),
   });
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) {
@@ -727,10 +728,33 @@ appRouter.post('/gifts/send', requireAuth('user'), async (req: AuthedRequest, re
       ],
     });
 
-    return { coinsBalance: senderWallet.coinsBalance - gift.coins, creatorNetInr };
+    let liveStats: { giftsCount: number; earningsInr: number } | undefined;
+    if (parsed.data.liveSessionId) {
+      const updatedSession = await tx.liveSession.update({
+        where: { id: parsed.data.liveSessionId },
+        data: {
+          giftsCount: { increment: 1 },
+          earningsInr: { increment: creatorNetInr },
+        },
+        select: { giftsCount: true, earningsInr: true },
+      }).catch(() => null);
+      if (updatedSession) {
+        liveStats = updatedSession;
+      }
+    }
+
+    return { coinsBalance: senderWallet.coinsBalance - gift.coins, creatorNetInr, liveStats };
   });
 
-  res.json({ ok: true, ...result });
+  if (parsed.data.liveSessionId && result.liveStats) {
+    getIO()?.to(`live:${parsed.data.liveSessionId}`).emit('live:stats', {
+      sessionId: parsed.data.liveSessionId,
+      giftsCount: result.liveStats.giftsCount,
+      earningsInr: result.liveStats.earningsInr,
+    });
+  }
+
+  res.json({ ok: true, coinsBalance: result.coinsBalance, creatorNetInr: result.creatorNetInr });
 });
 
 appRouter.post('/payouts/request', requireAuth('user'), async (req: AuthedRequest, res) => {
@@ -1659,6 +1683,33 @@ appRouter.post('/live/:id/end', requireAuth('user'), async (req: AuthedRequest, 
   await prisma.femaleProfile.update({ where: { id: creator.id }, data: { status: 'online' } });
   getIO()?.emit('presence:update', { creatorId: creator.id, status: 'online' });
   res.json({ ok: true });
+});
+
+appRouter.patch('/live/:id/pinned-note', requireAuth('user'), async (req: AuthedRequest, res) => {
+  const schema = z.object({
+    pinnedNote: z.string().max(240).nullable().optional(),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid pinned note payload.' });
+    return;
+  }
+  const sessionId = String(req.params.id);
+  const creator = await prisma.femaleProfile.findUnique({ where: { userId: req.auth!.sub } });
+  if (!creator) {
+    res.status(403).json({ error: 'Creator profile required.' });
+    return;
+  }
+  const nextNote = parsed.data.pinnedNote?.trim() || null;
+  await prisma.liveSession.updateMany({
+    where: { id: sessionId, hostId: creator.id },
+    data: { pinnedNote: nextNote },
+  });
+  getIO()?.to(`live:${sessionId}`).emit('live:pinned_note', {
+    sessionId,
+    pinnedNote: nextNote,
+  });
+  res.json({ ok: true, pinnedNote: nextNote });
 });
 
 appRouter.post('/live/:id/comment', requireAuth('user'), async (req: AuthedRequest, res) => {

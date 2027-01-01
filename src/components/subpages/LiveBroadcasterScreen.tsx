@@ -30,9 +30,9 @@ export const LiveBroadcasterScreen: React.FC = () => {
   const [micMuted, setMicMuted] = useState(false);
   const [camOff, setCamOff] = useState(false);
   const [elapsedSec, setElapsedSec] = useState(0);
-  const [viewers] = useState(0);
-  const [giftsCount] = useState(0);
-  const [earningsInr] = useState(0);
+  const [viewers, setViewers] = useState(0);
+  const [giftsCount, setGiftsCount] = useState(0);
+  const [earningsInr, setEarningsInr] = useState(0);
   const [pinnedNote, setPinnedNote] = useState<string>('');
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [noteInput, setNoteInput] = useState('');
@@ -86,11 +86,41 @@ export const LiveBroadcasterScreen: React.FC = () => {
     return () => window.clearInterval(t);
   }, [phase]);
 
+  useEffect(() => {
+    if (phase !== 'live' || !activeSessionId) return;
+    const socket = getSocket();
+    if (!socket) return;
+    socket.emit('live:join', activeSessionId, { isHost: true });
+    const onStats = (payload: {
+      sessionId?: string;
+      viewersCount?: number;
+      giftsCount?: number;
+      earningsInr?: number;
+    }) => {
+      if (payload?.sessionId !== activeSessionId) return;
+      if (typeof payload.viewersCount === 'number') setViewers(payload.viewersCount);
+      if (typeof payload.giftsCount === 'number') setGiftsCount(payload.giftsCount);
+      if (typeof payload.earningsInr === 'number') setEarningsInr(payload.earningsInr);
+    };
+    socket.on('live:stats', onStats);
+    return () => {
+      socket.off('live:stats', onStats);
+      socket.emit('live:leave', activeSessionId);
+    };
+  }, [phase, activeSessionId]);
+
   const handleStartStream = async () => {
+    setViewers(0);
+    setGiftsCount(0);
+    setEarningsInr(0);
     try {
       const res = await apiRequest<{ session: { id: string } }>('/live/start', {
         method: 'POST',
-        body: JSON.stringify({ title: title.trim() || 'Live with My Fans 💕', category: 'Trending' }),
+        body: JSON.stringify({
+          title: title.trim() || 'Live with My Fans 💕',
+          category: 'Trending',
+          pinnedNote: pinnedNote.trim() || undefined,
+        }),
       });
       setActiveSessionId(res.session.id);
     } catch {
@@ -101,6 +131,7 @@ export const LiveBroadcasterScreen: React.FC = () => {
 
   const handleEndStream = () => {
     if (activeSessionId) {
+      getSocket()?.emit('live:leave', activeSessionId);
       void apiRequest(`/live/${activeSessionId}/end`, { method: 'POST' }).catch(() => {});
     }
     completeBroadcastSession(title, Math.max(elapsedSec, 5), viewers, giftsCount, earningsInr);
@@ -109,11 +140,28 @@ export const LiveBroadcasterScreen: React.FC = () => {
 
   const handlePinAnnouncement = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!noteInput.trim()) return;
-    setPinnedNote(noteInput.trim());
+    const trimmed = noteInput.trim();
+    if (!trimmed) return;
+    setPinnedNote(trimmed);
     setNoteInput('');
     setShowNoteComposer(false);
+    if (activeSessionId) {
+      void apiRequest(`/live/${activeSessionId}/pinned-note`, {
+        method: 'PATCH',
+        body: JSON.stringify({ pinnedNote: trimmed }),
+      }).catch(() => {});
+    }
     showToast('Pinned host announcement to room', 'pink');
+  };
+
+  const handleClearPinnedNote = () => {
+    setPinnedNote('');
+    if (activeSessionId) {
+      void apiRequest(`/live/${activeSessionId}/pinned-note`, {
+        method: 'PATCH',
+        body: JSON.stringify({ pinnedNote: null }),
+      }).catch(() => {});
+    }
   };
 
   const mm = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
@@ -208,7 +256,7 @@ export const LiveBroadcasterScreen: React.FC = () => {
           </div>
           <button
             type="button"
-            onClick={() => setPinnedNote('')}
+            onClick={handleClearPinnedNote}
             aria-label="Clear announcement"
             className="text-[#D9C9D0] hover:text-white cursor-pointer shrink-0"
           >

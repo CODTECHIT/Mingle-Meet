@@ -11,6 +11,7 @@ import {
 import { useApp } from '../../context/AppContext';
 import { Gift, LiveComment } from '../../models/types';
 import { apiRequest } from '../../services/apiClient';
+import { getSocket } from '../../services/socketClient';
 import { SafeImage, VerifiedTick } from '../shared/CommonUI';
 import { GiftPickerSheet } from '../shared/GiftPickerSheet';
 
@@ -32,6 +33,8 @@ export const LiveViewerScreen: React.FC = () => {
   const [commentInput, setCommentInput] = useState('');
   const [giftOpen, setGiftOpen] = useState(false);
   const [floatingGift, setFloatingGift] = useState<string | null>(null);
+  const [liveViewers, setLiveViewers] = useState(session.viewersCount);
+  const [livePinnedNote, setLivePinnedNote] = useState(session.pinnedNote ?? '');
   const commentsListRef = useRef<HTMLDivElement | null>(null);
   const [comments, setComments] = useState<LiveComment[]>([
     {
@@ -50,6 +53,41 @@ export const LiveViewerScreen: React.FC = () => {
       createdAt: '',
     },
   ]);
+
+  useEffect(() => {
+    setLiveViewers(session.viewersCount);
+    setLivePinnedNote(session.pinnedNote ?? '');
+  }, [session.id, session.viewersCount, session.pinnedNote]);
+
+  useEffect(() => {
+    const socket = getSocket();
+    if (!socket || !session?.id) return;
+    socket.emit('live:join', session.id);
+    const onStats = (payload: { sessionId?: string; viewersCount?: number }) => {
+      if (payload?.sessionId === session.id && typeof payload.viewersCount === 'number') {
+        setLiveViewers(payload.viewersCount);
+      }
+    };
+    const onPinnedNote = (payload: { sessionId?: string; pinnedNote?: string | null }) => {
+      if (payload?.sessionId === session.id) {
+        setLivePinnedNote(payload.pinnedNote ?? '');
+      }
+    };
+    const onComment = (c: LiveComment & { sessionId?: string }) => {
+      if (c?.sessionId === session.id && c.userId !== state.currentUser?.id) {
+        setComments((prev) => [...prev.slice(-18), c]);
+      }
+    };
+    socket.on('live:stats', onStats);
+    socket.on('live:pinned_note', onPinnedNote);
+    socket.on('live:comment', onComment);
+    return () => {
+      socket.off('live:stats', onStats);
+      socket.off('live:pinned_note', onPinnedNote);
+      socket.off('live:comment', onComment);
+      socket.emit('live:leave', session.id);
+    };
+  }, [session?.id, state.currentUser?.id]);
 
   useEffect(() => {
     const el = commentsListRef.current;
@@ -120,7 +158,7 @@ export const LiveViewerScreen: React.FC = () => {
               {session.verified && <VerifiedTick size="xs" />}
             </div>
             <span className="text-[9.5px] text-[#FFE36B] flex items-center gap-1">
-              <Eye size={10} /> {session.viewersCount} watching
+              <Eye size={10} /> {liveViewers} watching
             </span>
           </div>
           <button
@@ -170,6 +208,12 @@ export const LiveViewerScreen: React.FC = () => {
           {session.title}
         </span>
       </div>
+
+      {livePinnedNote && (
+        <div className="relative z-10 mx-3 mt-2 rounded-xl bg-black/65 border border-[#FFC928]/70 px-3 py-1.5 text-[11px] text-[#FFE36B] font-medium">
+          📌 {livePinnedNote}
+        </div>
+      )}
 
       {/* Floating Gift Celebration */}
       {floatingGift && (
