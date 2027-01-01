@@ -1999,35 +1999,11 @@ const Console: React.FC<{ session: AdminSession; onLogout: () => void }> = ({ se
   );
 };
 
-const ADMIN_SESSION_STORAGE_KEY = 'mingle_admin_session';
-
-function readStoredAdminSession(): AdminSession | null {
-  try {
-    const raw = window.sessionStorage.getItem(ADMIN_SESSION_STORAGE_KEY);
-    if (!raw) return null;
-    return JSON.parse(raw) as AdminSession;
-  } catch {
-    return null;
-  }
-}
-
-function saveStoredAdminSession(session: AdminSession | null): void {
-  try {
-    if (session) {
-      window.sessionStorage.setItem(ADMIN_SESSION_STORAGE_KEY, JSON.stringify(session));
-    } else {
-      window.sessionStorage.removeItem(ADMIN_SESSION_STORAGE_KEY);
-    }
-  } catch {
-    // ignore storage errors
-  }
-}
-
 const AdminGate: React.FC = () => {
   const { hydrateAdminBootstrap } = useApp();
-  const [session, setSession] = useState<AdminSession | null>(() => readStoredAdminSession());
-  const [restoring, setRestoring] = useState<boolean>(() => !readStoredAdminSession());
-  const [showSplash, setShowSplash] = useState<boolean>(() => !readStoredAdminSession());
+  const [session, setSession] = useState<AdminSession | null>(null);
+  const [restoring, setRestoring] = useState<boolean>(true);
+  const [showSplash, setShowSplash] = useState<boolean>(true);
 
   useEffect(() => {
     document.title = 'Mingle Admin';
@@ -2043,16 +2019,6 @@ const AdminGate: React.FC = () => {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const stored = readStoredAdminSession();
-      if (stored) {
-        try {
-          await hydrateAdminBootstrap();
-          if (!cancelled) setRestoring(false);
-          return;
-        } catch {
-          // Stored token expired; try refresh cookie below
-        }
-      }
       try {
         const res = await apiRequest<{
           authenticated: boolean;
@@ -2069,19 +2035,10 @@ const AdminGate: React.FC = () => {
             department: res.staff.department,
             allowedSections: res.staff.isSuperAdmin ? 'all' : res.staff.allowedSections,
           };
-          saveStoredAdminSession(restoredSession);
           setSession(restoredSession);
-        } else if (!cancelled && stored) {
-          saveStoredAdminSession(null);
-          setAccessToken(null);
-          setSession(null);
         }
       } catch {
-        if (!cancelled && stored) {
-          saveStoredAdminSession(null);
-          setAccessToken(null);
-          setSession(null);
-        }
+        // Not signed in
       } finally {
         if (!cancelled) setRestoring(false);
       }
@@ -2136,7 +2093,6 @@ const AdminGate: React.FC = () => {
     return (
       <LoginScreen
         onLogin={(s) => {
-          saveStoredAdminSession(s);
           setSession(s);
         }}
       />
@@ -2147,7 +2103,6 @@ const AdminGate: React.FC = () => {
       session={session}
       onLogout={() => {
         void apiRequest('/auth/logout', { method: 'POST' }).catch(() => {});
-        saveStoredAdminSession(null);
         setAccessToken(null);
         setSession(null);
       }}

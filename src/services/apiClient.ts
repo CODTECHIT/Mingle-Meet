@@ -10,45 +10,13 @@ function detectPanel(): 'admin' | 'female' | 'male' | 'user' {
   return 'user';
 }
 
-function tokenStorageKey(roleOverride?: 'admin' | 'female' | 'male' | 'user'): string {
-  const panel = roleOverride ?? detectPanel();
-  if (panel === 'admin') return 'mingle_admin_token';
-  if (panel === 'female') return 'mingle_female_token';
-  if (panel === 'male') return 'mingle_male_token';
-  return 'mingle_user_token';
-}
-
-function readStoredToken(): string | null {
-  try {
-    if (typeof window === 'undefined') return null;
-    const key = tokenStorageKey();
-    return window.localStorage.getItem(key) ?? window.sessionStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-let accessToken: string | null = readStoredToken();
+let accessToken: string | null = null;
 
 export function setAccessToken(
   token: string | null,
-  roleOverride?: 'admin' | 'female' | 'male' | 'user'
+  _roleOverride?: 'admin' | 'female' | 'male' | 'user'
 ): void {
   accessToken = token;
-  try {
-    if (typeof window !== 'undefined') {
-      const key = tokenStorageKey(roleOverride);
-      if (token) {
-        window.localStorage.setItem(key, token);
-        window.sessionStorage.setItem(key, token);
-      } else {
-        window.localStorage.removeItem(key);
-        window.sessionStorage.removeItem(key);
-      }
-    }
-  } catch {
-    // ignore storage errors
-  }
 }
 
 export function getAccessToken(): string | null {

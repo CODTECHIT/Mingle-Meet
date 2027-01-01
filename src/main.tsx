@@ -10,14 +10,12 @@ function lazyWithRetry<T extends { default: React.ComponentType<unknown> }>(
   return lazy(async () => {
     try {
       const mod = await importer();
-      sessionStorage.removeItem('mingle_chunk_reload_once');
       return mod;
     } catch (err) {
-      const key = 'mingle_chunk_reload_once';
-      if (!sessionStorage.getItem(key)) {
-        sessionStorage.setItem(key, '1');
-        window.location.reload();
-        // Keep Suspense pending while browser reloads
+      const url = new URL(window.location.href);
+      if (!url.searchParams.has('_chunk_retry')) {
+        url.searchParams.set('_chunk_retry', '1');
+        window.location.replace(url.toString());
         return new Promise<T>(() => {});
       }
       throw err;
@@ -32,10 +30,10 @@ const TargetApp = isAdminRoute
 
 // Recover automatically once if a stale cached HTML tries to load an outdated Vercel chunk hash.
 window.addEventListener('vite:preloadError', () => {
-  const key = 'mingle_chunk_reload_once';
-  if (!sessionStorage.getItem(key)) {
-    sessionStorage.setItem(key, '1');
-    window.location.reload();
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has('_chunk_retry')) {
+    url.searchParams.set('_chunk_retry', '1');
+    window.location.replace(url.toString());
   }
 });
 
@@ -89,12 +87,11 @@ class RootErrorBoundary extends Component<
             <button
               type="button"
               onClick={() => {
-                localStorage.clear();
                 window.location.reload();
               }}
               className="flex-1 py-2.5 rounded-full bg-white/10 text-xs font-semibold text-white cursor-pointer"
             >
-              Reset Cache
+              Retry
             </button>
           </div>
         </div>

@@ -488,14 +488,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       'verification_status',
     ]);
     const restoreScreen = (role: 'male' | 'female') => {
-      try {
-        const saved = window.sessionStorage.getItem('mingle_active_screen') as AppScreen | null;
-        if (saved && !AUTH_SCREENS.has(saved)) {
-          setScreen(saved);
-          return;
-        }
-      } catch {
-        // ignore
+      const historyScreen = (window.history.state as { screen?: AppScreen } | null)?.screen;
+      if (historyScreen && !AUTH_SCREENS.has(historyScreen)) {
+        setScreen(historyScreen);
+        return;
       }
       setScreen(role === 'male' ? 'male_home' : 'female_home');
     };
@@ -535,22 +531,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   useEffect(() => {
     if (/^\/admin(\/|$)/i.test(window.location.pathname)) return;
-    const AUTH_SCREENS = new Set<AppScreen>([
-      'join',
-      'login',
-      'male_register',
-      'female_register',
-      'forgot_password',
-    ]);
-    try {
-      if (!AUTH_SCREENS.has(screen)) {
-        window.sessionStorage.setItem('mingle_active_screen', screen);
-      }
-    } catch {
-      // ignore
-    }
     const targetPath = pathForScreen(screen, state.currentUser?.role);
-    if (window.location.pathname !== targetPath) {
+    if (window.location.pathname !== targetPath || (window.history.state as { screen?: AppScreen } | null)?.screen !== screen) {
       window.history.replaceState({ screen }, '', targetPath);
     }
   }, [screen, state.currentUser?.role]);
@@ -1424,11 +1406,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
     setDrawerOpen(false);
     setActiveCall(null);
-    try {
-      window.sessionStorage.removeItem('mingle_active_screen');
-    } catch {
-      // ignore
-    }
     void apiRequest('/auth/logout', { method: 'POST' }).catch(() => {});
     setAccessToken(null);
     disconnectSocket();
