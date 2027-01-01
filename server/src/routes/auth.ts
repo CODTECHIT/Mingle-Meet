@@ -90,11 +90,6 @@ authRouter.post('/register', authLimiter, async (req, res) => {
   }
 
   const cleanHandle = `@${data.handle.replace(/^@/, '').toLowerCase()}`;
-  const existingEmail = await prisma.user.findUnique({ where: { email: data.email } });
-  if (existingEmail) {
-    res.status(409).json({ error: 'An account with this email already exists.' });
-    return;
-  }
   const existingHandle = await prisma.user.findUnique({ where: { handle: cleanHandle } });
   if (existingHandle) {
     res.status(409).json({ error: 'This handle is already taken.' });
@@ -231,6 +226,7 @@ authRouter.post('/register', authLimiter, async (req, res) => {
 const loginSchema = z.object({
   email: z.string().trim().email().transform((v) => v.toLowerCase()),
   password: z.string().min(1),
+  role: z.enum(['male', 'female']).optional(),
 });
 
 authRouter.post('/login', authLimiter, async (req, res) => {
@@ -240,8 +236,21 @@ authRouter.post('/login', authLimiter, async (req, res) => {
     return;
   }
 
-  const user = await prisma.user.findUnique({ where: { email: parsed.data.email } });
-  if (!user || !(await bcrypt.compare(parsed.data.password, user.passwordHash))) {
+  const candidates = await prisma.user.findMany({
+    where: {
+      email: parsed.data.email,
+      ...(parsed.data.role ? { role: parsed.data.role } : {}),
+    },
+    orderBy: { createdAt: 'desc' },
+  });
+  let user: (typeof candidates)[number] | undefined;
+  for (const candidate of candidates) {
+    if (await bcrypt.compare(parsed.data.password, candidate.passwordHash)) {
+      user = candidate;
+      break;
+    }
+  }
+  if (!user) {
     res.status(401).json({ error: 'Incorrect email or password.' });
     return;
   }
@@ -428,7 +437,7 @@ authRouter.post('/forgot-password', otpLimiter, async (req, res) => {
   const exists =
     scope === 'admin'
       ? await prisma.staffAdmin.findUnique({ where: { email }, select: { id: true } })
-      : await prisma.user.findUnique({ where: { email }, select: { id: true } });
+      : await prisma.user.findFirst({ where: { email }, select: { id: true } });
 
   if (!exists) {
     res.status(404).json({ error: 'No account found with this email address.' });
@@ -506,11 +515,17 @@ authRouter.post('/reset-password', authLimiter, async (req, res) => {
     });
     await prisma.refreshToken.updateMany({ where: { subjectId: admin.id }, data: { revoked: true } });
   } else {
-    const user = await prisma.user.update({
+    const users = await prisma.user.findMany({ where: { email }, select: { id: true } });
+    await prisma.user.updateMany({
       where: { email },
       data: { passwordHash },
     });
-    await prisma.refreshToken.updateMany({ where: { subjectId: user.id }, data: { revoked: true } });
+    if (users.length > 0) {
+      await prisma.refreshToken.updateMany({
+        where: { subjectId: { in: users.map((u) => u.id) } },
+        data: { revoked: true },
+      });
+    }
   }
   await kvDel(`reset:${scope}:${email}`);
   res.json({ ok: true, message: 'Password updated successfully.' });

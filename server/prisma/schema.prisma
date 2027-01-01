@@ -98,10 +98,10 @@ enum SupportStatus {
 model User {
   id                  String             @id @default(cuid())
   role                UserRole
-  fullName            String
-  handle              String             @unique
-  email               String             @unique
-  passwordHash        String
+  fullName                 String
+  handle                   String             @unique
+  email                    String
+  passwordHash             String
   age                 Int
   dateOfBirth              String
   phoneNumber              String?
@@ -136,6 +136,7 @@ model User {
   blocksInitiated     Block[]            @relation("BlockerBlocks")
   blocksReceived      Block[]            @relation("BlockedBlocks")
 
+  @@index([email])
   @@index([role])
   @@index([verificationStatus])
 }
