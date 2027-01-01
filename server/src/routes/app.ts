@@ -1475,6 +1475,61 @@ appRouter.post('/banners/:id/track', async (req, res) => {
   res.json({ ok: true });
 });
 
+appRouter.patch('/profile', requireAuth('user'), async (req: AuthedRequest, res) => {
+  const schema = z.object({
+    fullName: z.string().trim().min(2).max(80).optional(),
+    handle: z.string().trim().min(3).max(32).optional(),
+    city: z.string().trim().max(80).optional(),
+    bio: z.string().trim().max(500).optional(),
+    shareLocationOptIn: z.boolean().optional(),
+    avatarKey: z.string().min(1).optional(),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid profile update.' });
+    return;
+  }
+  const uid = req.auth!.sub;
+  let nextHandle: string | undefined;
+  if (parsed.data.handle) {
+    nextHandle = `@${parsed.data.handle.replace(/^@/, '').toLowerCase()}`;
+    const conflict = await prisma.user.findFirst({
+      where: { handle: nextHandle, NOT: { id: uid } },
+      select: { id: true },
+    });
+    if (conflict) {
+      res.status(409).json({ error: 'This handle is already taken.' });
+      return;
+    }
+  }
+  const updated = await prisma.user.update({
+    where: { id: uid },
+    data: {
+      ...(parsed.data.fullName !== undefined ? { fullName: parsed.data.fullName } : {}),
+      ...(nextHandle !== undefined ? { handle: nextHandle } : {}),
+      ...(parsed.data.city !== undefined ? { city: parsed.data.city } : {}),
+      ...(parsed.data.bio !== undefined ? { bio: parsed.data.bio } : {}),
+      ...(parsed.data.shareLocationOptIn !== undefined ? { shareLocationOptIn: parsed.data.shareLocationOptIn } : {}),
+      ...(parsed.data.avatarKey !== undefined ? { avatarKey: parsed.data.avatarKey } : {}),
+    },
+  });
+  await prisma.femaleProfile.updateMany({
+    where: { userId: uid },
+    data: {
+      ...(parsed.data.fullName !== undefined ? { name: parsed.data.fullName.split(' ')[0] || parsed.data.fullName } : {}),
+      ...(nextHandle !== undefined ? { handle: nextHandle } : {}),
+      ...(parsed.data.city !== undefined ? { city: parsed.data.city } : {}),
+      ...(parsed.data.bio !== undefined ? { aboutMe: parsed.data.bio } : {}),
+      ...(parsed.data.shareLocationOptIn !== undefined ? { locationOptIn: parsed.data.shareLocationOptIn } : {}),
+      ...(parsed.data.avatarKey !== undefined ? { avatarKey: parsed.data.avatarKey } : {}),
+    },
+  });
+  res.json({
+    ok: true,
+    avatar: await resolveKey(updated.avatarKey),
+  });
+});
+
 appRouter.post('/profile/ai-avatar', requireAuth('user'), async (req: AuthedRequest, res) => {
   const schema = z.object({ avatarKey: z.string().min(1) });
   const parsed = schema.safeParse(req.body);

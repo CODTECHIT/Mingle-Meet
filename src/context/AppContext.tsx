@@ -1820,19 +1820,42 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     showToast('Photo removed from gallery.', 'red');
   };
 
-  const updateUserProfile = (patch: Partial<User>) => {
+  const updateUserProfile = async (patch: Partial<User> & { avatarKey?: string }) => {
     if (!state.currentUser) return;
-    syncApi('/profile', 'PATCH', patch);
     const uid = state.currentUser.id;
-    setState((prev) => {
-      const updated = { ...prev.currentUser!, ...patch };
-      return {
-        ...prev,
-        currentUser: updated,
-        registeredUsers: prev.registeredUsers.map((u) => (u.id === uid ? updated : u)),
+    try {
+      const res = await apiRequest<{ ok: boolean; avatar?: string }>('/profile', {
+        method: 'PATCH',
+        body: JSON.stringify(patch),
+      });
+      const finalPatch: Partial<User> = {
+        ...patch,
+        ...(res.avatar ? { avatar: res.avatar } : {}),
       };
-    });
-    showToast('Profile updated!', 'green');
+      setState((prev) => {
+        const updated = { ...prev.currentUser!, ...finalPatch };
+        return {
+          ...prev,
+          currentUser: updated,
+          registeredUsers: prev.registeredUsers.map((u) => (u.id === uid ? updated : u)),
+          creators: prev.creators.map((c) =>
+            c.userId === uid
+              ? {
+                  ...c,
+                  ...(finalPatch.fullName ? { name: finalPatch.fullName.split(' ')[0] || finalPatch.fullName } : {}),
+                  ...(finalPatch.handle ? { handle: finalPatch.handle } : {}),
+                  ...(finalPatch.city ? { city: finalPatch.city } : {}),
+                  ...(finalPatch.bio !== undefined ? { aboutMe: finalPatch.bio } : {}),
+                  ...(finalPatch.avatar ? { avatar: finalPatch.avatar } : {}),
+                }
+              : c
+          ),
+        };
+      });
+      showToast('Profile updated!', 'green');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Unable to update profile.', 'red');
+    }
   };
 
   const markAllNotificationsRead = () => {

@@ -97,6 +97,16 @@ mediaRouter.post('/confirm', requireAuth('user'), async (req: AuthedRequest, res
       caption: parsed.data.caption,
     },
   });
+  if (parsed.data.purpose === 'avatar') {
+    await prisma.user.update({
+      where: { id: req.auth!.sub },
+      data: { avatarKey: parsed.data.objectKey },
+    });
+    await prisma.femaleProfile.updateMany({
+      where: { userId: req.auth!.sub },
+      data: { avatarKey: parsed.data.objectKey },
+    });
+  }
   const url = await createPresignedViewUrl({ key: asset.s3Key });
   res.status(201).json({ asset: { ...asset, url } });
 });

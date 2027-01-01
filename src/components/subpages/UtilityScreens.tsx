@@ -73,25 +73,41 @@ export const EditProfileScreen: React.FC = () => {
   const [city, setCity] = useState(user.city);
   const [bio, setBio] = useState(user.bio);
   const [avatar, setAvatar] = useState(user.avatar);
+  const [avatarKey, setAvatarKey] = useState('');
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [uploadError, setUploadError] = useState('');
   const [shareLocationOptIn, setShareLocationOptIn] = useState(user.shareLocationOptIn);
 
   const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
+    setUploadError('');
     setUploadingAvatar(true);
     try {
       const res = await uploadMediaFile({ file, purpose: 'avatar', type: 'photo' });
-      setAvatar(res.url || res.objectKey);
+      const nextUrl = res.url || avatar;
+      setAvatar(nextUrl);
+      setAvatarKey(res.objectKey);
+      await updateUserProfile({ avatar: nextUrl, avatarKey: res.objectKey } as never);
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : 'Unable to upload photo. Please try again.');
     } finally {
       setUploadingAvatar(false);
     }
   };
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    updateUserProfile({ fullName, handle, city, bio, avatar, shareLocationOptIn });
+    await updateUserProfile({
+      fullName,
+      handle,
+      city,
+      bio,
+      avatar,
+      ...(avatarKey ? { avatarKey } : {}),
+      shareLocationOptIn,
+    } as never);
     goBack();
   };
 
@@ -112,6 +128,9 @@ export const EditProfileScreen: React.FC = () => {
             className="hidden"
           />
         </label>
+        {uploadError && (
+          <p className="mt-1.5 text-[11px] text-[#FF8A8E] text-center">{uploadError}</p>
+        )}
         <p className="text-xs text-[#D9C9D0] mt-1.5">{user.email}</p>
       </div>
 
