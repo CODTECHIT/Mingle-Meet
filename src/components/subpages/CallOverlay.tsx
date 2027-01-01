@@ -16,6 +16,7 @@ import {
 import { useApp } from '../../context/AppContext';
 import { Gift } from '../../models/types';
 import { getSocket } from '../../services/socketClient';
+import { startRingtone, stopRingtone } from '../../services/soundEffects';
 import { createCallPeerConnection, startLocalMedia, stopMediaStream } from '../../services/webrtcClient';
 import { SafeImage } from '../shared/CommonUI';
 import { GiftPickerSheet } from '../shared/GiftPickerSheet';
@@ -51,12 +52,34 @@ export const CallOverlay: React.FC = () => {
   }, [activeCall?.id, activeCall?.incoming]);
 
   useEffect(() => {
+    if (activeCall && !connected) {
+      startRingtone();
+    } else {
+      stopRingtone();
+    }
+    return () => {
+      stopRingtone();
+    };
+  }, [activeCall?.id, connected]);
+
+  useEffect(() => {
     if (!activeCall || !connected) return;
     const interval = window.setInterval(() => {
       setElapsedSec((s) => s + 1);
     }, 1000);
     return () => window.clearInterval(interval);
   }, [activeCall, connected]);
+
+  useEffect(() => {
+    if (activeCall && !connected) {
+      startRingtone();
+    } else {
+      stopRingtone();
+    }
+    return () => {
+      stopRingtone();
+    };
+  }, [activeCall?.id, connected]);
 
   useEffect(() => {
     if (!activeCall || !connected) return;

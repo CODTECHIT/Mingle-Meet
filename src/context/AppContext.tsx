@@ -35,6 +35,7 @@ import {
   PersistedAppState,
 } from '../repository/mingleRepository';
 import { apiRequest, getAccessToken, setAccessToken } from '../services/apiClient';
+import { playMessageSound, playNotificationSound } from '../services/soundEffects';
 import { connectSocket, disconnectSocket } from '../services/socketClient';
 
 interface ToastMessage {
@@ -388,10 +389,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const uid = data.currentUser.id;
     const isFemale = data.currentUser.role === 'female';
     const selfCreator = isFemale ? (data.creators ?? []).find((c) => c.userId === uid) : undefined;
-    setState((prev) => ({
-      ...prev,
-      currentUser: data.currentUser,
-      creatorOnline: selfCreator ? selfCreator.status !== 'offline' : prev.creatorOnline,
+    setState((prev) => {
+      if (prev.currentUser?.id === uid) {
+        const prevNotifIds = new Set(prev.notifications.map((n) => n.id));
+        const hasNewNotif = (data.notifications ?? []).some((n) => !n.read && !prevNotifIds.has(n.id));
+        if (hasNewNotif) playNotificationSound();
+
+        const prevConvs = isFemale ? prev.femaleConversations : prev.maleConversations;
+        const prevMsgIds = new Set(prevConvs.flatMap((c) => c.messages.map((m) => m.id)));
+        const hasNewIncomingMsg = (data.conversations ?? []).some((c) =>
+          c.messages.some((m) => m.senderId !== uid && !prevMsgIds.has(m.id))
+        );
+        if (hasNewIncomingMsg) playMessageSound();
+      }
+      return {
+        ...prev,
+        currentUser: data.currentUser,
+        creatorOnline: selfCreator ? selfCreator.status !== 'offline' : prev.creatorOnline,
       registeredUsers: [data.currentUser],
       wallets: data.wallet ? { ...prev.wallets, [uid]: data.wallet } : prev.wallets,
       verifications: data.verification ? { ...prev.verifications, [uid]: data.verification } : prev.verifications,
@@ -422,7 +436,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       freeCoinsConfig: data.freeCoinsConfig ?? prev.freeCoinsConfig,
       randomConnectConfig: data.randomConnectConfig ?? prev.randomConnectConfig,
       legalDocs: data.legalDocs ?? prev.legalDocs,
-    }));
+      };
+    });
     return data.currentUser;
   };
 
@@ -529,6 +544,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!sock) return;
 
     const onChatMessage = (payload: { conversationId: string; message: Conversation['messages'][number] }) => {
+      if (payload.message.senderId !== uid) {
+        playMessageSound();
+      }
       setState((prev) => {
         const key = prev.currentUser?.role === 'female' ? 'femaleConversations' : 'maleConversations';
         return {
