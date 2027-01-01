@@ -690,23 +690,69 @@ adminRouter.delete('/users/:id', requireAdminSection('males'), async (req: Authe
 
 adminRouter.patch('/creators/:id', requireAdminSection('creators'), async (req: AuthedRequest, res) => {
   const schema = z.object({
-    name: z.string().min(1).optional(),
+    name: z.string().trim().min(1).optional(),
+    handle: z.string().trim().min(3).max(32).optional(),
+    age: z.coerce.number().int().min(18).max(120).optional(),
     city: z.string().optional(),
     status: z.enum(['online', 'live', 'busy', 'offline', 'new']).optional(),
+    isNew: z.boolean().optional(),
+    isLiveHost: z.boolean().optional(),
+    approxDistanceKm: z.coerce.number().int().min(0).nullable().optional(),
+    locationOptIn: z.boolean().optional(),
+    videoCallCoinsPerMin: z.coerce.number().int().min(1).optional(),
+    voiceCallCoinsPerMin: z.coerce.number().int().min(1).optional(),
+    privateRoomCoinsPerMin: z.coerce.number().int().min(1).optional(),
     videoSessionPriceInr: z.coerce.number().int().min(100).optional(),
     fanRoomActivated: z.boolean().optional(),
+    privateSpaceApproved: z.boolean().optional(),
     rating: z.coerce.number().min(1).max(5).optional(),
+    ratingsCount: z.coerce.number().int().min(0).optional(),
+    followersCount: z.coerce.number().int().min(0).optional(),
+    followingCount: z.coerce.number().int().min(0).optional(),
+    likesCount: z.coerce.number().int().min(0).optional(),
     aboutMe: z.string().optional(),
+    height: z.string().nullable().optional(),
+    bodyType: z.string().nullable().optional(),
+    topicTags: z.array(z.string()).optional(),
+    languages: z.array(z.string()).optional(),
+    interests: z.array(z.string()).optional(),
+    upiId: z.string().trim().max(120).nullable().optional(),
+    bankAccountNumber: z.string().trim().max(40).nullable().optional(),
+    ifscCode: z.string().trim().max(20).nullable().optional(),
+    accountHolderName: z.string().trim().max(120).nullable().optional(),
   });
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: 'Invalid creator update payload.' });
+    res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid creator update payload.' });
     return;
   }
+  const cid = String(req.params.id);
+  let normalizedHandle: string | undefined;
+  if (parsed.data.handle !== undefined) {
+    normalizedHandle = `@${parsed.data.handle.replace(/^@/, '').toLowerCase()}`;
+    const conflict = await prisma.femaleProfile.findFirst({
+      where: { handle: normalizedHandle, NOT: { id: cid } },
+      select: { id: true },
+    });
+    if (conflict) {
+      res.status(409).json({ error: 'This creator handle is already taken.' });
+      return;
+    }
+  }
+  const { handle: _rawHandle, ...rest } = parsed.data;
   const creator = await prisma.femaleProfile.update({
-    where: { id: String(req.params.id) },
-    data: parsed.data,
+    where: { id: cid },
+    data: {
+      ...rest,
+      ...(normalizedHandle !== undefined ? { handle: normalizedHandle } : {}),
+    },
   });
+  if (normalizedHandle !== undefined) {
+    await prisma.user.updateMany({
+      where: { id: creator.userId },
+      data: { handle: normalizedHandle },
+    });
+  }
   await logAudit(req, 'update_creator', 'FemaleProfile', creator.id, parsed.data);
   res.json({ creator });
 });
