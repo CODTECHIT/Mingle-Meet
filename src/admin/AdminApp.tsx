@@ -1286,17 +1286,17 @@ const useSections = (): Partial<Record<SectionId, SectionConfig>> => {
 
     creators: {
       title: 'Female Creators',
-      subtitle: 'Creator profiles, call rates, gross earnings, and platform commission.',
-      rows: state.creators,
+      subtitle: 'Approved creator profiles, call rates, gross earnings, and platform commission.',
+      rows: state.creators.filter((c) => c.verified),
       getId: (r) => r.id,
       search: (r) => `${r.name} ${r.handle} ${r.city}`,
       filterBy: (r) => r.status,
       summary: [
-        { label: 'Total Creators', value: state.creators.length, tone: 'pink' },
+        { label: 'Total Creators', value: state.creators.filter((c) => c.verified).length, tone: 'pink' },
         { label: 'Verified', value: state.creators.filter((c) => c.verified).length, tone: 'green' },
         {
           label: 'Live / Online',
-          value: state.creators.filter((c) => c.status === 'live' || c.status === 'online').length,
+          value: state.creators.filter((c) => c.verified && (c.status === 'live' || c.status === 'online')).length,
           tone: 'gold',
         },
       ],
@@ -1712,8 +1712,18 @@ const Console: React.FC<{ session: AdminSession; onLogout: () => void }> = ({ se
   const sections = useSections();
 
   useEffect(() => {
-    void hydrateAdminBootstrap().catch(() => {});
-  }, []);
+    const sync = () => {
+      void hydrateAdminBootstrap().catch(() => {});
+    };
+    sync();
+    const onFocus = () => sync();
+    window.addEventListener('focus', onFocus);
+    const timer = window.setInterval(sync, 15000);
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      window.clearInterval(timer);
+    };
+  }, [hydrateAdminBootstrap]);
 
   const canAccess = (id: SectionId) =>
     session.allowedSections === 'all' || session.allowedSections.includes(id);

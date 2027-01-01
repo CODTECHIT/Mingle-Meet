@@ -216,7 +216,7 @@ export const SideDrawer: React.FC = () => {
                   item.id === 'followers'
                     ? formatInr(user.followersCount)
                     : item.id === 'following'
-                      ? formatInr(state.followedCreatorIds.length + 353)
+                      ? formatInr(state.followedCreatorIds.length)
                       : undefined;
 
                 return (

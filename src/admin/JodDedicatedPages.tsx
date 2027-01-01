@@ -35,7 +35,7 @@ export const AllUsersPage: React.FC = () => {
     joined: string;
   } | null>(null);
 
-  const users = state.registeredUsers ?? [];
+  const users = (state.registeredUsers ?? []).filter((u) => u.role === 'male' || u.verified);
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return users.filter((u) => {

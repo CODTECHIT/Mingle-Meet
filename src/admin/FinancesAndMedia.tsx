@@ -448,7 +448,7 @@ export const MediaModerationPage: React.FC = () => {
 export const FemaleApprovalsPage: React.FC = () => {
   const { state, adminReviewFemaleProfile } = useApp();
   const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<'all' | 'pending' | 'verified' | 'reverification' | 'rejected'>('all');
+  const [filter, setFilter] = useState<'all' | 'pending' | 'reverification' | 'rejected'>('all');
   const [viewingId, setViewingId] = useState<string | null>(null);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [reasonPrompt, setReasonPrompt] = useState<{
@@ -469,6 +469,7 @@ export const FemaleApprovalsPage: React.FC = () => {
         return { creator, user, ver, status };
       })
       .filter(({ creator, status }) => {
+        if (status === 'verified') return false;
         if (filter !== 'all' && status !== filter) return false;
         if (!q) return true;
         return (
@@ -481,17 +482,16 @@ export const FemaleApprovalsPage: React.FC = () => {
 
   const counts = useMemo(() => {
     let pending = 0;
-    let verified = 0;
     let reverification = 0;
     let rejected = 0;
     state.creators.forEach((c) => {
       const s = state.verifications[c.userId]?.status ?? (c.verified ? 'verified' : 'pending');
-      if (s === 'verified') verified++;
-      else if (s === 'rejected') rejected++;
+      if (s === 'verified') return;
+      if (s === 'rejected') rejected++;
       else if (s === 'reverification') reverification++;
       else pending++;
     });
-    return { all: state.creators.length, pending, verified, reverification, rejected };
+    return { all: pending + reverification + rejected, pending, reverification, rejected };
   }, [state.creators, state.verifications]);
 
   const openReasonPrompt = (creatorId: string, creatorName: string, action: 'rejected' | 'reverification') => {
@@ -536,7 +536,7 @@ export const FemaleApprovalsPage: React.FC = () => {
           />
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {(['all', 'pending', 'verified', 'reverification', 'rejected'] as const).map((f) => (
+          {(['all', 'pending', 'reverification', 'rejected'] as const).map((f) => (
             <button
               key={f}
               type="button"
@@ -547,7 +547,7 @@ export const FemaleApprovalsPage: React.FC = () => {
                   : 'bg-white/5 text-slate-300 border-white/10 hover:bg-white/10'
               }`}
             >
-              {f === 'verified' ? 'Approved' : f === 'reverification' ? 'Re-verification' : f} ({counts[f]})
+              {f === 'reverification' ? 'Re-verification' : f} ({counts[f]})
             </button>
           ))}
         </div>

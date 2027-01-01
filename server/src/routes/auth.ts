@@ -47,8 +47,8 @@ const registerSchema = z.object({
   avatarKey: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
   phoneNumber: z.preprocess(emptyToUndefined, z.string().trim().max(20).optional()),
   idDocumentType: z.enum(['aadhaar', 'pan', 'passport', 'driving_license']).default('aadhaar'),
-  idDocumentKey: z.string().min(1, 'ID document is required.'),
-  selfieKey: z.string().min(1, 'Live selfie is required.'),
+  idDocumentKey: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+  selfieKey: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
   introVideoKey: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
   languages: z.array(z.string()).optional(),
   interests: z.array(z.string()).optional(),
@@ -83,6 +83,10 @@ authRouter.post('/register', authLimiter, async (req, res) => {
   }
 
   const data = parsed.data;
+  if (data.role === 'female' && (!data.idDocumentKey || !data.selfieKey)) {
+    res.status(400).json({ error: '18+ Government ID and live selfie are required for creator registration.' });
+    return;
+  }
   const age = calcAge(data.dateOfBirth);
   if (age < 18) {
     res.status(400).json({ error: 'You must be 18 years or older to join Mingle.' });
@@ -113,8 +117,8 @@ authRouter.post('/register', authLimiter, async (req, res) => {
         city: data.city,
         languages: data.languages?.length ? data.languages : ['English'],
         interests: data.interests?.length ? data.interests : [],
-        verified: false,
-        verificationStatus: 'pending',
+        verified: data.role === 'male',
+        verificationStatus: data.role === 'male' ? 'verified' : 'pending',
         planTier: 'free',
         bio: data.bio,
       },
@@ -130,19 +134,21 @@ authRouter.post('/register', authLimiter, async (req, res) => {
       },
     });
 
-    await tx.verification.create({
-      data: {
-        userId: created.id,
-        ageVerified: true,
-        dateOfBirth: data.dateOfBirth,
-        idDocumentType: data.idDocumentType,
-        idDocumentUploaded: true,
-        idDocumentKey: data.idDocumentKey,
-        selfieUploaded: true,
-        selfieKey: data.selfieKey,
-        status: 'pending',
-      },
-    });
+    if (data.role === 'female') {
+      await tx.verification.create({
+        data: {
+          userId: created.id,
+          ageVerified: true,
+          dateOfBirth: data.dateOfBirth,
+          idDocumentType: data.idDocumentType,
+          idDocumentUploaded: Boolean(data.idDocumentKey),
+          idDocumentKey: data.idDocumentKey ?? null,
+          selfieUploaded: Boolean(data.selfieKey),
+          selfieKey: data.selfieKey ?? null,
+          status: 'pending',
+        },
+      });
+    }
 
     if (data.role === 'female') {
       await tx.femaleProfile.create({

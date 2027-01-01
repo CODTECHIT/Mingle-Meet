@@ -95,8 +95,6 @@ export const MaleRegistrationScreen: React.FC = () => {
 
   const submit = async () => {
     setError('');
-    if (!idDocumentKey) return setError('Please upload your 18+ ID verification document.');
-    if (!selfieKey) return setError('Please upload a live selfie for verification.');
     if (!termsAccepted) return setError('Please accept the Terms & Privacy Policy.');
     setSubmitting(true);
     try {
@@ -113,10 +111,8 @@ export const MaleRegistrationScreen: React.FC = () => {
         interests: interests.split(',').map((s) => s.trim()).filter(Boolean),
         avatar: avatarPreview || selectedAiAvatar,
         avatarKey: avatarKey || selectedAiAvatar,
-        idUploaded: true,
-        idDocumentKey,
-        selfieUploaded: true,
-        selfieKey,
+        idUploaded: false,
+        selfieUploaded: false,
       });
       if (!res.ok) return setError(res.error ?? 'Registration failed.');
       setStep(3);
@@ -339,14 +335,14 @@ export const MaleRegistrationScreen: React.FC = () => {
             </div>
           </div>
 
-          {/* 18+ Verification Card */}
+          {/* Profile Photo Upload Card */}
           <div className="mingle-panel-gold rounded-2xl p-3.5 space-y-2.5">
             <div>
               <p className="text-[11px] font-bold uppercase tracking-wider text-[#FFE36B]">
-                18+ Identity Verification
+                Profile Photo (Optional)
               </p>
               <p className="text-[11px] text-[#D9C9D0] mt-0.5">
-                Verification documents remain private and are never shown on your profile.
+                Upload a custom profile photo or keep your selected AI avatar above.
               </p>
             </div>
             <input
@@ -376,65 +372,6 @@ export const MaleRegistrationScreen: React.FC = () => {
                   : avatarKey
                     ? 'Profile Photo Uploaded ✓'
                     : 'Upload Profile Photo (Optional)'}
-              </span>
-            </button>
-            <input
-              ref={idInputRef}
-              type="file"
-              accept="image/*"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) void handleUpload(file, 'id');
-              }}
-              className="hidden"
-            />
-            <button
-              type="button"
-              onClick={() => idInputRef.current?.click()}
-              disabled={uploading === 'id'}
-              className={`w-full py-2.5 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer transition ${
-                idDocumentKey
-                  ? 'bg-[#0F331C] border-[#22C55E] text-[#86EFAC]'
-                  : 'bg-[#13030A] border-dashed border-[#FFC928]/80 text-[#FFE36B] hover:border-[#FFC928]'
-              }`}
-            >
-              <FileCheck size={15} className="shrink-0" />
-              <span className="truncate">
-                {uploading === 'id'
-                  ? 'Uploading ID document...'
-                  : idDocumentKey
-                    ? `ID Uploaded: ${idFileName} ✓`
-                    : 'Upload 18+ Government ID'}
-              </span>
-            </button>
-            <input
-              ref={selfieInputRef}
-              type="file"
-              accept="image/*"
-              capture="user"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) void handleUpload(file, 'selfie');
-              }}
-              className="hidden"
-            />
-            <button
-              type="button"
-              onClick={() => selfieInputRef.current?.click()}
-              disabled={uploading === 'selfie'}
-              className={`w-full py-2.5 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer transition ${
-                selfieKey
-                  ? 'bg-[#0F331C] border-[#22C55E] text-[#86EFAC]'
-                  : 'bg-[#13030A] border-dashed border-[#FFC928]/80 text-[#FFE36B] hover:border-[#FFC928]'
-              }`}
-            >
-              <FileCheck size={15} className="shrink-0" />
-              <span className="truncate">
-                {uploading === 'selfie'
-                  ? 'Uploading selfie...'
-                  : selfieKey
-                    ? `Selfie Uploaded: ${selfieName} ✓`
-                    : 'Upload Live Selfie'}
               </span>
             </button>
           </div>
@@ -484,8 +421,7 @@ export const MaleRegistrationScreen: React.FC = () => {
           </div>
           <h2 className="text-3xl font-bold italic gold-text-gradient">Account Created!</h2>
           <p className="text-xs text-[#D9C9D0] mt-2 max-w-[270px]">
-            Welcome to Mingle! Your 18+ ID verification is currently{' '}
-            <span className="text-[#FFE36B] font-semibold">Pending</span>. You can browse profiles now and unlock calls once verified.
+            Welcome to Mingle! Your account is active and ready. Explore profiles, chats, calls, and live rooms now.
           </p>
           <div className="w-full mt-7 space-y-2.5">
             <GlowButton
@@ -496,13 +432,6 @@ export const MaleRegistrationScreen: React.FC = () => {
             >
               Go to Home <ArrowRight size={18} />
             </GlowButton>
-            <button
-              type="button"
-              onClick={() => navigate('verification_status', { replace: true, backTo: 'male_home' })}
-              className="text-xs text-[#FFE36B] underline cursor-pointer"
-            >
-              Check Verification Status
-            </button>
           </div>
         </div>
       )}
