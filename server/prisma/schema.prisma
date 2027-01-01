@@ -360,6 +360,7 @@ model GroupRoom {
   maxParticipants   Int      @default(25)
   coinsPerMin       Int      @default(0)
   isLive            Boolean  @default(true)
+  speakerRequestIds String[] @default([])
   createdAt         DateTime @default(now())
 }
 

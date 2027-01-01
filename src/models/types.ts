@@ -445,6 +445,7 @@ export interface GroupRoom {
   maxParticipants: number;
   coinsPerMin: number;
   isLive: boolean;
+  speakerRequestIds?: string[];
   createdAt: string;
 }
 

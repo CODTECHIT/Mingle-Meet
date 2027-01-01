@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { GroupRoom } from '../../models/types';
+import { apiRequest } from '../../services/apiClient';
 import { FilterChip, GlowButton, SafeImage } from '../shared/CommonUI';
 import { GiftPickerSheet } from '../shared/GiftPickerSheet';
 
@@ -124,7 +125,9 @@ export const GroupRoomsScreen: React.FC = () => {
                 type="button"
                 onClick={() => {
                   joinGroupRoom(room.id);
-                  setSpeakerRequested(false);
+                  setSpeakerRequested(
+                    Boolean(room.speakerRequestIds?.includes(state.currentUser?.id ?? ''))
+                  );
                   setActiveRoom(room);
                 }}
                 className="w-full py-1.5 rounded-full mingle-btn-pink text-[10.5px] font-bold text-white flex items-center justify-center gap-1 cursor-pointer"
@@ -174,8 +177,10 @@ export const GroupRoomsScreen: React.FC = () => {
                 variant="outline-gold"
                 size="sm"
                 onClick={() => {
-                  setSpeakerRequested((v) => !v);
-                  showToast(speakerRequested ? 'Speaker request cancelled.' : 'Requested speaker access!', 'gold');
+                  const next = !speakerRequested;
+                  setSpeakerRequested(next);
+                  void apiRequest(`/group-rooms/${activeRoom.id}/mic-request`, { method: 'POST' }).catch(() => {});
+                  showToast(next ? 'Requested speaker access!' : 'Speaker request cancelled.', 'gold');
                 }}
               >
                 {speakerRequested ? <MicOff size={14} /> : <Mic size={14} />}

@@ -1688,6 +1688,25 @@ appRouter.post('/group-rooms/:id/join', requireAuth('user'), async (req: AuthedR
   res.json({ room });
 });
 
+appRouter.post('/group-rooms/:id/mic-request', requireAuth('user'), async (req: AuthedRequest, res) => {
+  const roomId = String(req.params.id);
+  const uid = req.auth!.sub;
+  const room = await prisma.groupRoom.findUnique({ where: { id: roomId } });
+  if (!room) {
+    res.status(404).json({ error: 'Group room not found.' });
+    return;
+  }
+  const already = room.speakerRequestIds.includes(uid);
+  const nextIds = already
+    ? room.speakerRequestIds.filter((id) => id !== uid)
+    : [...room.speakerRequestIds, uid];
+  await prisma.groupRoom.update({
+    where: { id: roomId },
+    data: { speakerRequestIds: nextIds },
+  });
+  res.json({ ok: true, requested: !already, speakerRequestIds: nextIds });
+});
+
 appRouter.post('/notifications/read-all', requireAuth('user'), async (req: AuthedRequest, res) => {
   await prisma.notification.updateMany({
     where: { userId: req.auth!.sub, read: false },
