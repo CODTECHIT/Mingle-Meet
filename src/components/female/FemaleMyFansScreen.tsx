@@ -44,6 +44,7 @@ export const FemaleMyFansScreen: React.FC = () => {
     activateFanRoom,
     updateAvailability,
     respondToBooking,
+    rescheduleBooking,
     openReportBlock,
     startCall,
   } = useApp();
@@ -53,6 +54,15 @@ export const FemaleMyFansScreen: React.FC = () => {
   const [bookingTab, setBookingTab] = useState<BookingStatus>('requested');
   const [customPriceOpen, setCustomPriceOpen] = useState(false);
   const [locationModalOpen, setLocationModalOpen] = useState(false);
+  const [rescheduleTarget, setRescheduleTarget] = useState<{
+    id: string;
+    memberName: string;
+    dateLabel: string;
+    timeLabel: string;
+  } | null>(null);
+  const [proposedDate, setProposedDate] = useState('');
+  const [proposedTime, setProposedTime] = useState('');
+  const [rescheduleNote, setRescheduleNote] = useState('');
   const [customPriceVal, setCustomPriceVal] = useState(
     String(state.availability.pricePerSessionInr)
   );
@@ -61,12 +71,13 @@ export const FemaleMyFansScreen: React.FC = () => {
   const stats = useMemo(() => {
     const requested = state.bookings.filter((b) => b.status === 'requested').length;
     const confirmed = state.bookings.filter((b) => b.status === 'confirmed').length;
+    const rescheduled = state.bookings.filter((b) => b.status === 'rescheduled').length;
     const completed = state.bookings.filter((b) => b.status === 'completed').length;
     const cancelled = state.bookings.filter((b) => b.status === 'cancelled').length;
     const earnings = state.bookings
       .filter((b) => b.status === 'confirmed' || b.status === 'completed')
       .reduce((acc, b) => acc + b.priceInr, 0);
-    return { requested, confirmed, completed, cancelled, earnings };
+    return { requested, confirmed, rescheduled, completed, cancelled, earnings };
   }, [state.bookings]);
 
   const tabBookings = state.bookings.filter((b) => b.status === bookingTab);
@@ -507,6 +518,11 @@ export const FemaleMyFansScreen: React.FC = () => {
           onClick={() => setBookingTab('confirmed')}
         />
         <FilterChip
+          active={bookingTab === 'rescheduled'}
+          label={`Rescheduled (${stats.rescheduled})`}
+          onClick={() => setBookingTab('rescheduled')}
+        />
+        <FilterChip
           active={bookingTab === 'completed'}
           label={`Completed (${stats.completed})`}
           onClick={() => setBookingTab('completed')}
@@ -569,6 +585,12 @@ export const FemaleMyFansScreen: React.FC = () => {
                       <MapPin size={10} className="text-[#FF4D97]" /> {bk.locationLabel ?? `${currentLocation} (10 km)`}
                     </span>
                   </p>
+                  {bk.status === 'rescheduled' && bk.proposedDateLabel && (
+                    <p className="text-[10px] text-[#FFE36B] mt-0.5 truncate">
+                      Proposed: {bk.proposedDateLabel} • {bk.proposedTimeLabel}
+                      {bk.note ? ` (${bk.note})` : ''}
+                    </p>
+                  )}
                 </div>
 
                 <div className="flex flex-col items-end gap-1.5 shrink-0">
@@ -576,13 +598,30 @@ export const FemaleMyFansScreen: React.FC = () => {
                     ₹ {formatInr(bk.priceInr)}
                   </span>
                   {bk.status === 'requested' ? (
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-1 flex-wrap justify-end">
                       <button
                         type="button"
                         onClick={() => respondToBooking(bk.id, 'confirmed')}
                         className="px-2.5 py-1 rounded-full bg-[#15803D] border border-[#4ADE80] text-[10px] font-bold text-white flex items-center gap-0.5 cursor-pointer active:scale-95"
                       >
                         <Check size={11} /> Accept
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRescheduleTarget({
+                            id: bk.id,
+                            memberName: bk.memberName,
+                            dateLabel: bk.dateLabel,
+                            timeLabel: bk.timeLabel,
+                          });
+                          setProposedDate(bk.dateLabel);
+                          setProposedTime(bk.timeLabel);
+                          setRescheduleNote('');
+                        }}
+                        className="px-2 py-1 rounded-full bg-[#2B1906] border border-[#FFC928] text-[10px] font-bold text-[#FFE36B] flex items-center gap-0.5 cursor-pointer active:scale-95"
+                      >
+                        <Clock size={10} /> Reschedule
                       </button>
                       <button
                         type="button"
@@ -593,7 +632,7 @@ export const FemaleMyFansScreen: React.FC = () => {
                       </button>
                     </div>
                   ) : bk.status === 'confirmed' ? (
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-1 flex-wrap justify-end">
                       <button
                         type="button"
                         onClick={() =>
@@ -611,6 +650,23 @@ export const FemaleMyFansScreen: React.FC = () => {
                       </button>
                       <button
                         type="button"
+                        onClick={() => {
+                          setRescheduleTarget({
+                            id: bk.id,
+                            memberName: bk.memberName,
+                            dateLabel: bk.dateLabel,
+                            timeLabel: bk.timeLabel,
+                          });
+                          setProposedDate(bk.dateLabel);
+                          setProposedTime(bk.timeLabel);
+                          setRescheduleNote('');
+                        }}
+                        className="px-2 py-1 rounded-full bg-[#2B1906] border border-[#FFC928] text-[10px] font-bold text-[#FFE36B] flex items-center gap-0.5 cursor-pointer active:scale-95"
+                      >
+                        <Clock size={10} /> Reschedule
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => respondToBooking(bk.id, 'completed')}
                         className="px-2 py-1 rounded-full bg-[#2B1906] border border-[#FFC928] text-[10px] font-bold text-[#FFE36B] flex items-center gap-0.5 cursor-pointer active:scale-95"
                       >
@@ -622,7 +678,9 @@ export const FemaleMyFansScreen: React.FC = () => {
                       className={`px-2 py-0.5 rounded-full text-[9.5px] font-bold capitalize ${
                         bk.status === 'completed'
                           ? 'bg-[#2B1906] text-[#FFE36B]'
-                          : 'bg-[#3A0C12] text-[#FF8A8E]'
+                          : bk.status === 'rescheduled'
+                            ? 'bg-[#2B1906] border border-[#FFC928]/60 text-[#FFE36B]'
+                            : 'bg-[#3A0C12] text-[#FF8A8E]'
                       }`}
                     >
                       {bk.status}
@@ -635,6 +693,67 @@ export const FemaleMyFansScreen: React.FC = () => {
           ))
         )}
       </div>
+
+      {/* Reschedule Booking Modal */}
+      {rescheduleTarget && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#1B0410]/65 backdrop-blur-md p-3">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!proposedDate.trim() || !proposedTime.trim()) return;
+              rescheduleBooking(
+                rescheduleTarget.id,
+                proposedDate.trim(),
+                proposedTime.trim(),
+                rescheduleNote.trim() || undefined
+              );
+              setRescheduleTarget(null);
+            }}
+            className="w-full max-w-[400px] mingle-panel-pink light-streak-top rounded-3xl p-5 space-y-3"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-white flex items-center gap-1.5">
+                <Clock size={16} className="text-[#FFC928]" /> Reschedule with {rescheduleTarget.memberName}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setRescheduleTarget(null)}
+                className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white cursor-pointer"
+              >
+                <X size={15} />
+              </button>
+            </div>
+            <div className="space-y-2">
+              <input
+                type="text"
+                required
+                value={proposedDate}
+                onChange={(e) => setProposedDate(e.target.value)}
+                placeholder="Proposed Date (e.g. 24 Dec, 2026)"
+                className="w-full rounded-xl bg-[#13030A] border border-[#8A1A4C] px-3 py-2 text-xs text-white focus:outline-none focus:border-[#FF3D8B]"
+              />
+              <input
+                type="text"
+                required
+                value={proposedTime}
+                onChange={(e) => setProposedTime(e.target.value)}
+                placeholder="Proposed Time (e.g. 8:30 PM)"
+                className="w-full rounded-xl bg-[#13030A] border border-[#8A1A4C] px-3 py-2 text-xs text-white focus:outline-none focus:border-[#FF3D8B]"
+              />
+              <input
+                type="text"
+                value={rescheduleNote}
+                onChange={(e) => setRescheduleNote(e.target.value)}
+                placeholder="Optional note for member..."
+                className="w-full rounded-xl bg-[#13030A] border border-[#8A1A4C] px-3 py-2 text-xs text-white focus:outline-none focus:border-[#FF3D8B]"
+              />
+            </div>
+            <GlowButton type="submit" variant="gold" size="md" fullWidth>
+              Send Reschedule Proposal
+            </GlowButton>
+          </form>
+        </div>
+      )}
 
       {/* Meet Up Location Picker Modal */}
       {locationModalOpen && (
