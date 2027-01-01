@@ -214,7 +214,7 @@ export const SideDrawer: React.FC = () => {
               {menuItems.map((item, idx) => {
                 const countVal =
                   item.id === 'followers'
-                    ? formatInr(user.followersCount)
+                    ? formatInr(state.followers.length)
                     : item.id === 'following'
                       ? formatInr(state.followedCreatorIds.length)
                       : undefined;

@@ -11,6 +11,7 @@ import {
   CommissionRates,
   Conversation,
   FemaleProfile,
+  FollowerUser,
   FreeCoinsConfig,
   Gift,
   GroupRoom,
@@ -383,6 +384,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       supportTickets: SupportTicket[];
       followedIds: string[];
       likedIds: string[];
+      followers?: FollowerUser[];
       commissionRates?: CommissionRates;
       servicePricing?: ServicePricing;
       freeCoinsConfig?: FreeCoinsConfig;
@@ -439,6 +441,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       supportTickets: data.supportTickets ?? [],
       followedCreatorIds: data.followedIds ?? [],
       likedCreatorIds: data.likedIds ?? [],
+      followers: data.followers ?? [],
       commissionRates: data.commissionRates ?? prev.commissionRates,
       servicePricing: data.servicePricing ?? prev.servicePricing,
       freeCoinsConfig: data.freeCoinsConfig ?? prev.freeCoinsConfig,

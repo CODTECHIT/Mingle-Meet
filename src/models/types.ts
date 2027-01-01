@@ -475,6 +475,17 @@ export interface SupportTicket {
   createdAt: string;
 }
 
+export interface FollowerUser {
+  id: string;
+  name: string;
+  handle: string;
+  avatar: string;
+  city: string;
+  verified: boolean;
+  role: UserRole;
+  creatorId?: string;
+}
+
 export interface SubAdmin {
   id: string;
   name: string;

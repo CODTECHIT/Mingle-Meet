@@ -16,6 +16,7 @@ import {
   CommissionRates,
   Conversation,
   FemaleProfile,
+  FollowerUser,
   FreeCoinsConfig,
   Gift,
   GroupRoom,
@@ -62,6 +63,7 @@ export interface PersistedAppState {
   subscriptions: Record<string, Subscription | null>;
   likedCreatorIds: string[];
   followedCreatorIds: string[];
+  followers: FollowerUser[];
   maleConversations: Conversation[];
   femaleConversations: Conversation[];
   creatorTransactions: Transaction[];
@@ -160,6 +162,7 @@ export function buildEmptyState(): PersistedAppState {
     subscriptions: {},
     likedCreatorIds: [],
     followedCreatorIds: [],
+    followers: [],
     maleConversations: [],
     femaleConversations: [],
     creatorTransactions: [],

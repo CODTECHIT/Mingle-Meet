@@ -285,19 +285,70 @@ export const SocialListsScreen: React.FC<{
     );
   }
 
+  if (mode === 'followers') {
+    return (
+      <div className="px-3.5 pt-3 pb-6 space-y-3">
+        <h1 className="text-lg font-bold text-white">My Followers</h1>
+        {state.followers.length === 0 ? (
+          <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-8 text-center text-xs text-[#D9C9D0]">
+            No followers yet.
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {state.followers.map((f) => {
+              const isCreator = Boolean(f.creatorId);
+              const isFollowed = f.creatorId ? state.followedCreatorIds.includes(f.creatorId) : false;
+              return (
+                <div
+                  key={f.id}
+                  onClick={() => f.creatorId && openCreatorProfile(f.creatorId)}
+                  className={`mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-3 flex items-center justify-between gap-2.5 ${
+                    isCreator ? 'cursor-pointer' : ''
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <SafeImage
+                      src={f.avatar}
+                      alt={f.name}
+                      className="w-12 h-12 rounded-full object-cover object-top border border-[#FFC928]"
+                    />
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1">
+                        <span className="text-sm font-bold text-white truncate">{f.name}</span>
+                        {f.verified && <VerifiedTick size="xs" />}
+                      </div>
+                      <p className="text-[11px] text-[#D9C9D0] truncate">
+                        {f.handle} {f.city ? `• ${f.city}` : ''}
+                      </p>
+                    </div>
+                  </div>
+                  {f.creatorId && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleFollowCreator(f.creatorId!);
+                      }}
+                      className="px-3 py-1.5 rounded-full bg-[#240614] border border-[#FF4D97] text-xs font-semibold text-white cursor-pointer"
+                    >
+                      {isFollowed ? 'Following' : 'Follow Back'}
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    );
+  }
+
   const list =
     mode === 'liked_profiles'
       ? state.creators.filter((c) => state.likedCreatorIds.includes(c.id))
-      : mode === 'following'
-        ? state.creators.filter((c) => state.followedCreatorIds.includes(c.id))
-        : state.creators;
+      : state.creators.filter((c) => state.followedCreatorIds.includes(c.id));
 
-  const title =
-    mode === 'liked_profiles'
-      ? 'Liked Profiles'
-      : mode === 'following'
-        ? 'Following'
-        : 'My Followers';
+  const title = mode === 'liked_profiles' ? 'Liked Profiles' : 'Following';
 
   return (
     <div className="px-3.5 pt-3 pb-6 space-y-3">
@@ -434,10 +485,9 @@ export const SettingsScreen: React.FC = () => {
     navigate,
     openLegalDoc,
     deleteAccount,
-    showToast,
   } = useApp();
   const user = state.currentUser!;
-  const [notifEnabled, setNotifEnabled] = useState(true);
+  const notifEnabled = user.pushNotificationsEnabled ?? true;
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   return (
@@ -476,10 +526,7 @@ export const SettingsScreen: React.FC = () => {
           </div>
           <button
             type="button"
-            onClick={() => {
-              setNotifEnabled((v) => !v);
-              showToast('Notification preferences saved.', 'pink');
-            }}
+            onClick={() => updateUserProfile({ pushNotificationsEnabled: !notifEnabled })}
             className={`w-11 h-6 rounded-full p-0.5 flex items-center cursor-pointer ${
               notifEnabled ? 'bg-[#22C55E] justify-end' : 'bg-[#4A142B] justify-start'
             }`}

@@ -310,6 +310,33 @@ appRouter.get('/bootstrap', requireAuth('user'), async (req: AuthedRequest, res)
   );
 
   const selfCreator = user.role === 'female' ? creators.find((c) => c.userId === uid) : undefined;
+  const followerTargets = selfCreator ? [selfCreator.id, uid] : [uid];
+  const followerRecords = await prisma.follow.findMany({
+    where: { followingId: { in: followerTargets } },
+    orderBy: { createdAt: 'desc' },
+  });
+  const followerUserIds = Array.from(new Set(followerRecords.map((f) => f.followerId)));
+  const followerUsers =
+    followerUserIds.length > 0
+      ? await prisma.user.findMany({ where: { id: { in: followerUserIds } } })
+      : [];
+  const followerUserMap = new Map(followerUsers.map((u) => [u.id, u]));
+  const followers = await Promise.all(
+    followerUserIds
+      .map((id) => followerUserMap.get(id))
+      .filter((u): u is NonNullable<typeof u> => Boolean(u))
+      .map(async (u) => ({
+        id: u.id,
+        name: u.fullName,
+        handle: u.handle,
+        avatar: await resolveKey(u.avatarKey),
+        city: u.city,
+        verified: u.verified,
+        role: u.role,
+        creatorId: creatorByUserMap.get(u.id)?.id,
+      }))
+  );
+
   res.json({
     currentUser: {
       ...user,
@@ -406,6 +433,7 @@ appRouter.get('/bootstrap', requireAuth('user'), async (req: AuthedRequest, res)
     supportTickets: supportTicketsRaw.map((t) => ({ ...t, createdAt: t.createdAt.toISOString() })),
     followedIds: followsRaw.map((f) => f.followingId),
     likedIds: likesRaw.map((l) => l.targetId),
+    followers,
     commissionRates: settingsMap.commissionRates,
     servicePricing: settingsMap.servicePricing,
     freeCoinsConfig: settingsMap.freeCoinsConfig,
@@ -421,6 +449,7 @@ appRouter.patch('/users/me', requireAuth('user'), async (req: AuthedRequest, res
     bio: z.string().trim().max(500).optional(),
     avatarKey: z.string().min(1).optional(),
     shareLocationOptIn: z.boolean().optional(),
+    pushNotificationsEnabled: z.boolean().optional(),
   });
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) {
@@ -1754,6 +1783,7 @@ appRouter.patch('/profile', requireAuth('user'), async (req: AuthedRequest, res)
     city: z.string().trim().max(80).optional(),
     bio: z.string().trim().max(500).optional(),
     shareLocationOptIn: z.boolean().optional(),
+    pushNotificationsEnabled: z.boolean().optional(),
     avatarKey: z.string().min(1).optional(),
   });
   const parsed = schema.safeParse(req.body);
@@ -1782,6 +1812,9 @@ appRouter.patch('/profile', requireAuth('user'), async (req: AuthedRequest, res)
       ...(parsed.data.city !== undefined ? { city: parsed.data.city } : {}),
       ...(parsed.data.bio !== undefined ? { bio: parsed.data.bio } : {}),
       ...(parsed.data.shareLocationOptIn !== undefined ? { shareLocationOptIn: parsed.data.shareLocationOptIn } : {}),
+      ...(parsed.data.pushNotificationsEnabled !== undefined
+        ? { pushNotificationsEnabled: parsed.data.pushNotificationsEnabled }
+        : {}),
       ...(parsed.data.avatarKey !== undefined ? { avatarKey: parsed.data.avatarKey } : {}),
     },
   });
