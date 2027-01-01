@@ -94,6 +94,7 @@ const registerSchema = z.object({
   bankAccountNumber: z.preprocess(emptyToUndefined, z.string().trim().max(40).optional()),
   ifscCode: z.preprocess(emptyToUndefined, z.string().trim().max(20).optional()),
   accountHolderName: z.preprocess(emptyToUndefined, z.string().trim().max(120).optional()),
+  termsAccepted: z.boolean().default(true),
 });
 
 authRouter.post('/check-age', (req, res) => {
@@ -171,6 +172,8 @@ authRouter.post('/register', authLimiter, async (req, res) => {
         verificationStatus: data.role === 'male' ? 'verified' : 'pending',
         planTier: 'free',
         bio: data.bio,
+        termsAccepted: data.termsAccepted,
+        termsAcceptedAt: data.termsAccepted ? new Date() : null,
       },
     });
 

@@ -126,6 +126,7 @@ export const MaleRegistrationScreen: React.FC = () => {
         avatarKey: avatarKey || selectedAiAvatar,
         idUploaded: false,
         selfieUploaded: false,
+        termsAccepted,
       });
       if (!res.ok) return setError(res.error ?? 'Registration failed.');
       setStep(3);

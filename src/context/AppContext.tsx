@@ -122,6 +122,7 @@ interface AppContextValue {
     bankAccountNumber?: string;
     ifscCode?: string;
     accountHolderName?: string;
+    termsAccepted?: boolean;
   }) => Promise<{ ok: boolean; error?: string }>;
   isHandleAvailable: (handle: string) => boolean;
   logout: () => void;
@@ -1333,6 +1334,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           phoneNumber: payload.phoneNumber || undefined,
           dateOfBirth: payload.dateOfBirth,
           city: payload.city || 'Hyderabad',
+          termsAccepted: payload.termsAccepted ?? true,
           bio: payload.bio,
           languages: payload.languages,
           interests: payload.interests,

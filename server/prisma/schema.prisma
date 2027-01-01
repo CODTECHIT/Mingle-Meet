@@ -117,9 +117,11 @@ model User {
   followersCount      Int                @default(0)
   followingCount      Int                @default(0)
   likesCount              Int                @default(0)
-  isSuspended             Boolean            @default(false)
-  pushNotificationsEnabled Boolean           @default(true)
-  createdAt               DateTime           @default(now())
+  isSuspended              Boolean            @default(false)
+  pushNotificationsEnabled Boolean            @default(true)
+  termsAccepted            Boolean            @default(false)
+  termsAcceptedAt          DateTime?
+  createdAt                DateTime           @default(now())
   updatedAt           DateTime           @updatedAt
 
   femaleProfile       FemaleProfile?
