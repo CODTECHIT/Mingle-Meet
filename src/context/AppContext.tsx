@@ -67,6 +67,7 @@ interface AppContextValue {
   openConversation: (conversationId: string) => void;
   openChatWithCreator: (creator: FemaleProfile) => void;
   openChatWithFan: (fanId: string, fanName: string, fanAvatar: string, badge?: Conversation['badge']) => void;
+  markAllConversationsRead: () => void;
   selectedPlanTier: PlanTier;
   openSubscriptionCheckout: (tier: PlanTier) => void;
   cancelSubscription: () => void;
@@ -2080,6 +2081,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }));
   };
 
+  const markAllConversationsRead = () => {
+    if (!state.currentUser) return;
+    syncApi('/conversations/read-all', 'POST');
+    const key = state.currentUser.role === 'female' ? 'femaleConversations' : 'maleConversations';
+    setState((prev) => ({
+      ...prev,
+      [key]: prev[key].map((c) => ({
+        ...c,
+        unreadCount: 0,
+        lastMessageRead: true,
+        messages: c.messages.map((m) => ({ ...m, read: true })),
+      })),
+    }));
+    showToast('All chats marked as read.', 'green');
+  };
+
   const deleteAccount = () => {
     syncApi('/account', 'DELETE');
     setAccessToken(null);
@@ -2960,6 +2977,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         openConversation,
         openChatWithCreator,
         openChatWithFan,
+        markAllConversationsRead,
         selectedPlanTier,
         openSubscriptionCheckout,
         cancelSubscription,

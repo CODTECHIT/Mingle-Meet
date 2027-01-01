@@ -255,11 +255,21 @@ appRouter.get('/bootstrap', requireAuth('user'), async (req: AuthedRequest, res)
   const partnerUsers = await prisma.user.findMany({ where: { id: { in: partnerIds } } });
   const partnerMap = new Map(partnerUsers.map((p) => [p.id, p]));
 
+  const creatorByUserMap = new Map(creators.map((c) => [c.userId, c]));
   const conversations = await Promise.all(
     conversationsRaw.map(async (conv) => {
       const partnerId = user.role === 'male' ? conv.femaleUserId : conv.maleUserId;
       const partner = partnerMap.get(partnerId);
+      const partnerCreator = creatorByUserMap.get(partnerId);
       const last = conv.messages[conv.messages.length - 1];
+      const badge =
+        partner?.role === 'male'
+          ? partner.planTier && partner.planTier !== 'free'
+            ? partner.planTier.charAt(0).toUpperCase() + partner.planTier.slice(1)
+            : undefined
+          : partnerCreator?.verified
+            ? 'Verified'
+            : undefined;
       return {
         id: conv.id,
         participantId: partnerId,
@@ -267,7 +277,8 @@ appRouter.get('/bootstrap', requireAuth('user'), async (req: AuthedRequest, res)
         participantAvatar: await resolveKey(partner?.avatarKey),
         participantRole: partner?.role ?? (user.role === 'male' ? 'female' : 'male'),
         verified: partner?.verified ?? false,
-        online: true,
+        online: partnerCreator ? partnerCreator.status !== 'offline' : true,
+        badge,
         isRequest: conv.isRequest,
         unreadCount: conv.messages.filter((m) => m.senderId !== uid && !m.read).length,
         lastMessageKind: last?.kind ?? 'text',
@@ -1526,6 +1537,22 @@ appRouter.post('/conversations', requireAuth('user'), async (req: AuthedRequest,
     create: { maleUserId, femaleUserId },
   });
   res.json({ conversationId: conv.id });
+});
+
+appRouter.post('/conversations/read-all', requireAuth('user'), async (req: AuthedRequest, res) => {
+  const uid = req.auth!.sub;
+  const convs = await prisma.conversation.findMany({
+    where: { OR: [{ maleUserId: uid }, { femaleUserId: uid }] },
+    select: { id: true },
+  });
+  const convIds = convs.map((c) => c.id);
+  if (convIds.length > 0) {
+    await prisma.message.updateMany({
+      where: { conversationId: { in: convIds }, senderId: { not: uid }, read: false },
+      data: { read: true },
+    });
+  }
+  res.json({ ok: true });
 });
 
 appRouter.post('/conversations/:id/read', requireAuth('user'), async (req: AuthedRequest, res) => {

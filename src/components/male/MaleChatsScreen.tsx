@@ -29,7 +29,7 @@ export const MaleChatsScreen: React.FC = () => {
     startCall,
     navigate,
     openLegalDoc,
-    showToast,
+    markAllConversationsRead,
   } = useApp();
   const [tab, setTab] = useState<'all' | 'online' | 'calls' | 'requests'>('all');
   const [searchOpen, setSearchOpen] = useState(false);
@@ -100,7 +100,7 @@ export const MaleChatsScreen: React.FC = () => {
                 type="button"
                 onClick={() => {
                   setHeaderMenuOpen(false);
-                  showToast('All chats marked as read.', 'green');
+                  markAllConversationsRead();
                 }}
                 className="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-white hover:bg-white/10 flex items-center gap-2 cursor-pointer"
               >
