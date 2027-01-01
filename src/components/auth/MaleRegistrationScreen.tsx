@@ -31,8 +31,8 @@ export const MaleRegistrationScreen: React.FC = () => {
   const [handle, setHandle] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [city, setCity] = useState('');
-  const [languages, setLanguages] = useState('English, Hindi');
-  const [interests, setInterests] = useState('Music, Travel, Movies');
+  const [languages, setLanguages] = useState('');
+  const [interests, setInterests] = useState('');
   const [avatarKey, setAvatarKey] = useState('');
   const [avatarPreview, setAvatarPreview] = useState('');
   const [idDocumentKey, setIdDocumentKey] = useState('');
@@ -235,38 +235,62 @@ export const MaleRegistrationScreen: React.FC = () => {
       )}
 
       {step === 2 && (
-        <div className="flex-1 flex flex-col mt-3">
-          <h2 className="text-xl font-bold text-center text-white">18+ Age &amp; ID Check</h2>
-          <p className="text-xs text-center text-[#D9C9D0] mt-1 mb-5">
-            Required before making calls or joining live rooms.
-          </p>
-
-          <div className="mingle-panel-gold rounded-2xl p-4 space-y-3">
-            <p className="text-xs text-[#F3E5EC]">
-              Upload your profile photo, government ID (18+), and live selfie. Your verification documents are never shown publicly.
+        <div className="flex-1 flex flex-col mt-2 space-y-3">
+          <div className="text-center">
+            <h2 className="text-xl font-bold text-white">Profile &amp; 18+ Verification</h2>
+            <p className="text-xs text-[#D9C9D0] mt-0.5">
+              Complete your profile and 18+ ID check to unlock calls &amp; live rooms.
             </p>
-            <input
-              type="text"
-              value={city}
-              onChange={(e) => setCity(e.target.value)}
-              placeholder="City (e.g. Hyderabad)"
-              className="w-full rounded-xl bg-[#13030A] border border-[#8A1A4C]/70 px-3 py-2.5 text-xs text-white placeholder-[#D9C9D0]/60 focus:outline-none focus:border-[#FFC928]"
-            />
-            <div className="grid grid-cols-2 gap-2">
+          </div>
+
+          {/* Profile Details Card */}
+          <div className="mingle-panel-pink rounded-2xl p-3.5 space-y-2.5">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#FF8DC0]">
+              Profile Details
+            </p>
+            <label className="block space-y-1">
+              <span className="text-[10.5px] font-medium text-[#D9C9D0]">City</span>
               <input
                 type="text"
-                value={languages}
-                onChange={(e) => setLanguages(e.target.value)}
-                placeholder="Languages (e.g. English, Hindi)"
-                className="w-full rounded-xl bg-[#13030A] border border-[#8A1A4C]/70 px-3 py-2 text-xs text-white placeholder-[#D9C9D0]/60 focus:outline-none focus:border-[#FFC928]"
+                value={city}
+                onChange={(e) => setCity(e.target.value)}
+                placeholder="e.g. Hyderabad"
+                className="w-full h-10 rounded-xl bg-[#13030A] border border-[#8A1A4C]/80 px-3 text-xs text-white placeholder-[#D9C9D0]/50 focus:outline-none focus:border-[#FFC928]"
               />
-              <input
-                type="text"
-                value={interests}
-                onChange={(e) => setInterests(e.target.value)}
-                placeholder="Interests (e.g. Music, Travel)"
-                className="w-full rounded-xl bg-[#13030A] border border-[#8A1A4C]/70 px-3 py-2 text-xs text-white placeholder-[#D9C9D0]/60 focus:outline-none focus:border-[#FFC928]"
-              />
+            </label>
+            <div className="grid grid-cols-2 gap-2.5">
+              <label className="block space-y-1">
+                <span className="text-[10.5px] font-medium text-[#D9C9D0]">Languages</span>
+                <input
+                  type="text"
+                  value={languages}
+                  onChange={(e) => setLanguages(e.target.value)}
+                  placeholder="English, Hindi"
+                  className="w-full h-10 rounded-xl bg-[#13030A] border border-[#8A1A4C]/80 px-3 text-xs text-white placeholder-[#D9C9D0]/50 focus:outline-none focus:border-[#FFC928]"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-[10.5px] font-medium text-[#D9C9D0]">Interests</span>
+                <input
+                  type="text"
+                  value={interests}
+                  onChange={(e) => setInterests(e.target.value)}
+                  placeholder="Music, Travel"
+                  className="w-full h-10 rounded-xl bg-[#13030A] border border-[#8A1A4C]/80 px-3 text-xs text-white placeholder-[#D9C9D0]/50 focus:outline-none focus:border-[#FFC928]"
+                />
+              </label>
+            </div>
+          </div>
+
+          {/* 18+ Verification Card */}
+          <div className="mingle-panel-gold rounded-2xl p-3.5 space-y-2.5">
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#FFE36B]">
+                18+ Identity Verification
+              </p>
+              <p className="text-[11px] text-[#D9C9D0] mt-0.5">
+                Verification documents remain private and are never shown on your profile.
+              </p>
             </div>
             <input
               ref={avatarInputRef}
@@ -282,13 +306,13 @@ export const MaleRegistrationScreen: React.FC = () => {
               type="button"
               onClick={() => avatarInputRef.current?.click()}
               disabled={uploading === 'avatar'}
-              className={`w-full py-2.5 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer ${
+              className={`w-full py-2.5 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer transition ${
                 avatarKey
                   ? 'bg-[#0F331C] border-[#22C55E] text-[#86EFAC]'
-                  : 'bg-[#13030A] border-dashed border-[#FF4D97] text-[#FF8DC0]'
+                  : 'bg-[#13030A] border-dashed border-[#FF4D97]/80 text-[#FF8DC0] hover:border-[#FF4D97]'
               }`}
             >
-              <FileCheck size={16} className="shrink-0" />
+              <FileCheck size={15} className="shrink-0" />
               <span className="truncate">
                 {uploading === 'avatar'
                   ? 'Uploading photo...'
@@ -311,19 +335,19 @@ export const MaleRegistrationScreen: React.FC = () => {
               type="button"
               onClick={() => idInputRef.current?.click()}
               disabled={uploading === 'id'}
-              className={`w-full py-3 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer ${
+              className={`w-full py-2.5 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer transition ${
                 idDocumentKey
                   ? 'bg-[#0F331C] border-[#22C55E] text-[#86EFAC]'
-                  : 'bg-[#13030A] border-dashed border-[#FFC928] text-[#FFE36B]'
+                  : 'bg-[#13030A] border-dashed border-[#FFC928]/80 text-[#FFE36B] hover:border-[#FFC928]'
               }`}
             >
-              <FileCheck size={16} className="shrink-0" />
+              <FileCheck size={15} className="shrink-0" />
               <span className="truncate">
                 {uploading === 'id'
                   ? 'Uploading ID document...'
                   : idDocumentKey
-                    ? `Uploaded: ${idFileName} ✓`
-                    : 'Upload 18+ ID Document'}
+                    ? `ID Uploaded: ${idFileName} ✓`
+                    : 'Upload 18+ Government ID'}
               </span>
             </button>
             <input
@@ -341,13 +365,13 @@ export const MaleRegistrationScreen: React.FC = () => {
               type="button"
               onClick={() => selfieInputRef.current?.click()}
               disabled={uploading === 'selfie'}
-              className={`w-full py-3 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer ${
+              className={`w-full py-2.5 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer transition ${
                 selfieKey
                   ? 'bg-[#0F331C] border-[#22C55E] text-[#86EFAC]'
-                  : 'bg-[#13030A] border-dashed border-[#FFC928] text-[#FFE36B]'
+                  : 'bg-[#13030A] border-dashed border-[#FFC928]/80 text-[#FFE36B] hover:border-[#FFC928]'
               }`}
             >
-              <FileCheck size={16} className="shrink-0" />
+              <FileCheck size={15} className="shrink-0" />
               <span className="truncate">
                 {uploading === 'selfie'
                   ? 'Uploading selfie...'
