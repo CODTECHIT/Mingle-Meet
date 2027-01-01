@@ -28,6 +28,7 @@ export function createCallPeerConnection(
   partnerUserId: string,
   localStream: MediaStream | null,
   onRemoteStream: (stream: MediaStream) => void,
+  onIceCandidate?: (candidate: RTCIceCandidate) => void,
 ): RTCPeerConnection {
   const pc = new RTCPeerConnection(ICE_SERVERS);
   const sock = getSocket();
@@ -43,7 +44,9 @@ export function createCallPeerConnection(
   };
 
   pc.onicecandidate = (event) => {
-    if (event.candidate && sock) {
+    if (!event.candidate) return;
+    onIceCandidate?.(event.candidate);
+    if (sock && sock.connected) {
       sock.emit('call:signal', {
         toUserId: partnerUserId,
         signal: { type: 'ice', candidate: event.candidate },

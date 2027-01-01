@@ -990,6 +990,81 @@ appRouter.post('/calls/:callId/decline', requireAuth('user'), async (req: Authed
   res.json({ ok: true });
 });
 
+appRouter.post('/calls/:callId/signal', requireAuth('user'), async (req: AuthedRequest, res) => {
+  const callId = String(req.params.callId);
+  const schema = z.object({
+    type: z.enum(['offer', 'answer', 'ice']),
+    sdp: z.unknown().optional(),
+    candidate: z.unknown().optional(),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid WebRTC signal payload.' });
+    return;
+  }
+  const rec = await prisma.callRecord.findUnique({ where: { id: callId } });
+  if (!rec) {
+    res.status(404).json({ error: 'Call not found.' });
+    return;
+  }
+  const isCaller = rec.callerId === req.auth!.sub;
+  const sig = ((rec.signalData as Record<string, unknown> | null) ?? {}) as {
+    offer?: unknown;
+    answer?: unknown;
+    callerIce?: unknown[];
+    receiverIce?: unknown[];
+  };
+  const next = {
+    offer: sig.offer ?? null,
+    answer: sig.answer ?? null,
+    callerIce: Array.isArray(sig.callerIce) ? [...sig.callerIce] : [],
+    receiverIce: Array.isArray(sig.receiverIce) ? [...sig.receiverIce] : [],
+  };
+  if (parsed.data.type === 'offer') {
+    next.offer = parsed.data.sdp ?? null;
+  } else if (parsed.data.type === 'answer') {
+    next.answer = parsed.data.sdp ?? null;
+  } else if (parsed.data.type === 'ice' && parsed.data.candidate) {
+    if (isCaller) next.callerIce.push(parsed.data.candidate);
+    else next.receiverIce.push(parsed.data.candidate);
+  }
+  await prisma.callRecord.update({
+    where: { id: callId },
+    data: { signalData: next as object },
+  });
+  res.json({ ok: true });
+});
+
+appRouter.get('/calls/:callId/signals', requireAuth('user'), async (req: AuthedRequest, res) => {
+  const callId = String(req.params.callId);
+  const rec = await prisma.callRecord.findUnique({
+    where: { id: callId },
+    select: { callerId: true, receiverId: true, signalData: true },
+  });
+  if (!rec) {
+    res.json({ offer: null, answer: null, remoteIce: [] });
+    return;
+  }
+  const isCaller = rec.callerId === req.auth!.sub;
+  const sig = ((rec.signalData as Record<string, unknown> | null) ?? {}) as {
+    offer?: unknown;
+    answer?: unknown;
+    callerIce?: unknown[];
+    receiverIce?: unknown[];
+  };
+  res.json({
+    offer: sig.offer ?? null,
+    answer: sig.answer ?? null,
+    remoteIce: isCaller
+      ? Array.isArray(sig.receiverIce)
+        ? sig.receiverIce
+        : []
+      : Array.isArray(sig.callerIce)
+        ? sig.callerIce
+        : [],
+  });
+});
+
 appRouter.post('/calls/end', requireAuth('user'), async (req: AuthedRequest, res) => {
   const schema = z.object({
     callId: z.string().optional(),

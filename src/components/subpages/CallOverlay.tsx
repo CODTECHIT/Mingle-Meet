@@ -29,6 +29,7 @@ export const CallOverlay: React.FC = () => {
   const [muted, setMuted] = useState(false);
   const [speaker, setSpeaker] = useState(true);
   const [camOff, setCamOff] = useState(false);
+  const [hasRemoteVideo, setHasRemoteVideo] = useState(false);
   const [giftOpen, setGiftOpen] = useState(false);
   const [floatingGift, setFloatingGift] = useState<string | null>(null);
   const localVideoRef = useRef<HTMLVideoElement | null>(null);
@@ -70,17 +71,6 @@ export const CallOverlay: React.FC = () => {
   }, [activeCall?.id, activeCall?.incoming, connected]);
 
   useEffect(() => {
-    if (activeCall && !connected) {
-      startRingtone();
-    } else {
-      stopRingtone();
-    }
-    return () => {
-      stopRingtone();
-    };
-  }, [activeCall?.id, connected]);
-
-  useEffect(() => {
     if (!activeCall || !connected) return;
     const interval = window.setInterval(() => {
       setElapsedSec((s) => s + 1);
@@ -100,10 +90,16 @@ export const CallOverlay: React.FC = () => {
   }, [activeCall?.id, connected]);
 
   useEffect(() => {
-    if (!activeCall || !connected) return;
+    if (!activeCall || !connected) {
+      setHasRemoteVideo(false);
+      return;
+    }
     let cancelled = false;
     const partnerId = activeCall.incoming ? activeCall.callerId : activeCall.receiverId;
     const sock = getSocket();
+    let appliedOffer = false;
+    let appliedAnswer = false;
+    let appliedIceCount = 0;
 
     (async () => {
       const stream = await startLocalMedia({
@@ -118,29 +114,89 @@ export const CallOverlay: React.FC = () => {
       if (localVideoRef.current && stream) {
         localVideoRef.current.srcObject = stream;
       }
-      const pc = createCallPeerConnection(partnerId, stream, (remoteStream) => {
-        if (remoteVideoRef.current) {
-          remoteVideoRef.current.srcObject = remoteStream;
+      const pc = createCallPeerConnection(
+        partnerId,
+        stream,
+        (remoteStream) => {
+          if (remoteVideoRef.current) {
+            remoteVideoRef.current.srcObject = remoteStream;
+            setHasRemoteVideo(remoteStream.getVideoTracks().length > 0);
+          }
+        },
+        (candidate) => {
+          void apiRequest(`/calls/${activeCall.id}/signal`, {
+            method: 'POST',
+            body: JSON.stringify({ type: 'ice', candidate }),
+          }).catch(() => {});
         }
-      });
+      );
       pcRef.current = pc;
 
-      if (!activeCall.incoming && sock) {
+      if (!activeCall.incoming) {
         const offer = await pc.createOffer();
         await pc.setLocalDescription(offer);
-        sock.emit('call:signal', { toUserId: partnerId, signal: { type: 'offer', sdp: offer } });
+        void apiRequest(`/calls/${activeCall.id}/signal`, {
+          method: 'POST',
+          body: JSON.stringify({ type: 'offer', sdp: offer }),
+        }).catch(() => {});
+        if (sock && sock.connected) {
+          sock.emit('call:signal', { toUserId: partnerId, signal: { type: 'offer', sdp: offer } });
+        }
       }
     })();
+
+    const pollSignals = async () => {
+      const pc = pcRef.current;
+      if (!pc || cancelled) return;
+      try {
+        const sig = await apiRequest<{
+          offer: RTCSessionDescriptionInit | null;
+          answer: RTCSessionDescriptionInit | null;
+          remoteIce: RTCIceCandidateInit[];
+        }>(`/calls/${activeCall.id}/signals`);
+        if (cancelled) return;
+
+        if (activeCall.incoming && sig.offer && !appliedOffer) {
+          appliedOffer = true;
+          await pc.setRemoteDescription(new RTCSessionDescription(sig.offer));
+          const ans = await pc.createAnswer();
+          await pc.setLocalDescription(ans);
+          await apiRequest(`/calls/${activeCall.id}/signal`, {
+            method: 'POST',
+            body: JSON.stringify({ type: 'answer', sdp: ans }),
+          }).catch(() => {});
+        }
+
+        if (!activeCall.incoming && sig.answer && !appliedAnswer) {
+          appliedAnswer = true;
+          await pc.setRemoteDescription(new RTCSessionDescription(sig.answer));
+        }
+
+        if (Array.isArray(sig.remoteIce) && sig.remoteIce.length > appliedIceCount) {
+          const slice = sig.remoteIce.slice(appliedIceCount);
+          appliedIceCount = sig.remoteIce.length;
+          for (const cand of slice) {
+            await pc.addIceCandidate(new RTCIceCandidate(cand)).catch(() => {});
+          }
+        }
+      } catch {
+        // ignore transient polling errors
+      }
+    };
+
+    const sigTimer = window.setInterval(() => void pollSignals(), 800);
 
     const onSignal = async (payload: { fromUserId: string; signal: { type: string; sdp?: RTCSessionDescriptionInit; candidate?: RTCIceCandidateInit } }) => {
       const pc = pcRef.current;
       if (!pc || payload.fromUserId !== partnerId) return;
-      if (payload.signal.type === 'offer' && payload.signal.sdp) {
+      if (payload.signal.type === 'offer' && payload.signal.sdp && !appliedOffer) {
+        appliedOffer = true;
         await pc.setRemoteDescription(new RTCSessionDescription(payload.signal.sdp));
         const ans = await pc.createAnswer();
         await pc.setLocalDescription(ans);
         sock?.emit('call:signal', { toUserId: partnerId, signal: { type: 'answer', sdp: ans } });
-      } else if (payload.signal.type === 'answer' && payload.signal.sdp) {
+      } else if (payload.signal.type === 'answer' && payload.signal.sdp && !appliedAnswer) {
+        appliedAnswer = true;
         await pc.setRemoteDescription(new RTCSessionDescription(payload.signal.sdp));
       } else if (payload.signal.type === 'ice' && payload.signal.candidate) {
         await pc.addIceCandidate(new RTCIceCandidate(payload.signal.candidate)).catch(() => {});
@@ -150,11 +206,13 @@ export const CallOverlay: React.FC = () => {
     sock?.on('call:signal', onSignal);
     return () => {
       cancelled = true;
+      window.clearInterval(sigTimer);
       sock?.off('call:signal', onSignal);
       pcRef.current?.close();
       pcRef.current = null;
       stopMediaStream(localStreamRef.current);
       localStreamRef.current = null;
+      setHasRemoteVideo(false);
     };
   }, [activeCall?.id, connected]);
 
@@ -184,36 +242,90 @@ export const CallOverlay: React.FC = () => {
     window.setTimeout(() => setFloatingGift(null), 2200);
   };
 
+  // WhatsApp-style floating heads-up notification for incoming calls (does not cover the whole screen)
+  if (isIncomingRinging) {
+    return (
+      <div className="fixed top-3 inset-x-0 z-[75] flex justify-center px-3 pointer-events-none">
+        <div className="pointer-events-auto w-full max-w-[400px] rounded-2xl bg-[#240615]/95 backdrop-blur-xl border border-[#FF4D97]/75 shadow-[0_12px_36px_rgba(255,20,105,0.45)] p-3 flex items-center gap-3">
+          <div className="w-12 h-12 rounded-full p-0.5 bg-gradient-to-tr from-[#FFC928] to-[#FF1469] shrink-0">
+            <SafeImage
+              src={activeCall.partnerAvatar}
+              alt={activeCall.partnerName}
+              className="w-full h-full rounded-full object-cover object-top"
+            />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-[#FFC928]">
+              Incoming {activeCall.type === 'video' ? 'Video' : 'Voice'} Call
+            </p>
+            <p className="text-sm font-extrabold text-white truncate">{activeCall.partnerName}</p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                void apiRequest(`/calls/${activeCall.id}/decline`, { method: 'POST' }).catch(() => {});
+                endCall(0);
+                showToast('Call declined', 'red');
+              }}
+              className="w-10 h-10 rounded-full bg-[#E5383B] text-white flex items-center justify-center shadow-[0_0_16px_rgba(229,56,59,0.65)] active:scale-95 transition-transform cursor-pointer"
+              aria-label="Decline call"
+            >
+              <PhoneOff size={18} />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                void apiRequest(`/calls/${activeCall.id}/answer`, { method: 'POST' }).catch(() => {});
+                setConnected(true);
+              }}
+              className="w-10 h-10 rounded-full bg-[#22C55E] text-white flex items-center justify-center shadow-[0_0_16px_rgba(34,197,94,0.65)] active:scale-95 transition-transform animate-pulse cursor-pointer"
+              aria-label="Accept call"
+            >
+              <PhoneIncoming size={18} />
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="fixed inset-0 z-[60] flex justify-center bg-black/90">
       <div className="w-full max-w-[430px] h-full relative bg-[#0A0206] flex flex-col overflow-hidden">
         {/* Background Video / Voice Portrait */}
-        <SafeImage
-          src={activeCall.partnerAvatar}
-          alt={activeCall.partnerName}
-          className={`absolute inset-0 w-full h-full object-cover object-top ${
-            activeCall.type === 'voice' || isIncomingRinging
-              ? 'blur-xl opacity-35 scale-110'
-              : 'opacity-90'
-          }`}
-        />
+        {(!hasRemoteVideo || activeCall.type === 'voice') && (
+          <SafeImage
+            src={activeCall.partnerAvatar}
+            alt={activeCall.partnerName}
+            className={`absolute inset-0 w-full h-full object-cover object-top ${
+              activeCall.type === 'voice' ? 'blur-xl opacity-35 scale-110' : 'opacity-85'
+            }`}
+          />
+        )}
         {activeCall.type === 'video' && connected && (
           <>
             <video
               ref={remoteVideoRef}
               autoPlay
               playsInline
-              className="absolute inset-0 w-full h-full object-cover"
+              className={`absolute inset-0 w-full h-full object-cover ${hasRemoteVideo ? 'opacity-100' : 'opacity-0'}`}
             />
-            {!camOff && (
-              <video
-                ref={localVideoRef}
-                autoPlay
-                muted
-                playsInline
-                className="absolute top-16 right-4 z-20 w-24 h-32 rounded-2xl object-cover border-2 border-[#FFC928] shadow-xl bg-black"
-              />
-            )}
+            <div className="absolute top-16 right-4 z-20 w-24 h-32 rounded-2xl overflow-hidden border-2 border-[#FFC928] shadow-xl bg-[#1A050E]">
+              {camOff && state.currentUser ? (
+                <div className="w-full h-full flex items-center justify-center text-[#D9C9D0]">
+                  <CameraOff size={22} />
+                </div>
+              ) : (
+                <video
+                  ref={localVideoRef}
+                  autoPlay
+                  muted
+                  playsInline
+                  className="w-full h-full object-cover scale-x-[-1]"
+                />
+              )}
+            </div>
           </>
         )}
         <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/25 to-[#0A0206]/95" />
@@ -270,23 +382,6 @@ export const CallOverlay: React.FC = () => {
             </div>
           )}
         </div>
-
-        {/* Self Preview PiP for Video Call */}
-        {activeCall.type === 'video' && connected && state.currentUser && (
-          <div className="absolute right-4 bottom-32 z-20 w-24 h-32 rounded-2xl overflow-hidden border-2 border-[#FF4D97] shadow-lg bg-[#1A050E]">
-            {camOff ? (
-              <div className="w-full h-full flex items-center justify-center text-[#D9C9D0]">
-                <CameraOff size={22} />
-              </div>
-            ) : (
-              <SafeImage
-                src={state.currentUser.avatar}
-                alt="You"
-                className="w-full h-full object-cover object-top"
-              />
-            )}
-          </div>
-        )}
 
         {/* Bottom Controls */}
         <div className="relative z-10 px-6 pb-8 pt-4">

@@ -369,6 +369,7 @@ model CallRecord {
   durationSec     Int      @default(0)
   coinsOrInr      Int      @default(0)
   isFemaleEarning Boolean  @default(false)
+  signalData      Json?
   createdAt       DateTime @default(now())
 
   @@index([callerId])
