@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Check, Play, Sparkles } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { Calendar, Check, Play, Sparkles } from 'lucide-react';
 import { PresenceStatus } from '../../models/types';
 
 export const VerifiedTick: React.FC<{ size?: 'xs' | 'sm' | 'md' }> = ({ size = 'sm' }) => {
@@ -335,87 +335,88 @@ export const DonutChart: React.FC<{
   );
 };
 
-const MONTHS = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-];
+function isoToDisplay(iso: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : '';
+}
 
 export const DobSelector: React.FC<{
   value: string;
   onChange: (dob: string) => void;
   accent?: 'gold' | 'pink';
 }> = ({ value, onChange, accent = 'gold' }) => {
-  const parts = value ? value.split('-') : [];
-  const [y, setY] = useState(parts[0] ?? '');
-  const [m, setM] = useState(parts[1] ? String(Number(parts[1])) : '');
-  const [d, setD] = useState(parts[2] ? String(Number(parts[2])) : '');
+  const [text, setText] = useState(() => isoToDisplay(value));
+  const dateInputRef = useRef<HTMLInputElement | null>(null);
+  const maxDate = new Date(Date.now() - 18 * 365.25 * 86400000).toISOString().slice(0, 10);
 
-  const maxYear = new Date().getFullYear() - 18;
-  const years = Array.from({ length: maxYear - 1945 + 1 }, (_, i) => String(maxYear - i));
-  const days = Array.from({ length: 31 }, (_, i) => String(i + 1));
-
-  const emit = (nextD: string, nextM: string, nextY: string) => {
-    setD(nextD);
-    setM(nextM);
-    setY(nextY);
-    if (nextD && nextM && nextY) {
-      onChange(`${nextY}-${nextM.padStart(2, '0')}-${nextD.padStart(2, '0')}`);
-    } else {
-      onChange('');
+  const handleTextChange = (raw: string) => {
+    const digits = raw.replace(/\D/g, '').slice(0, 8);
+    let formatted = digits;
+    if (digits.length > 4) {
+      formatted = `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+    } else if (digits.length > 2) {
+      formatted = `${digits.slice(0, 2)}/${digits.slice(2)}`;
     }
+    setText(formatted);
+    if (digits.length === 8) {
+      const dd = Number(digits.slice(0, 2));
+      const mm = Number(digits.slice(2, 4));
+      const yyyy = Number(digits.slice(4, 8));
+      if (dd >= 1 && dd <= 31 && mm >= 1 && mm <= 12 && yyyy >= 1920) {
+        onChange(`${yyyy}-${String(mm).padStart(2, '0')}-${String(dd).padStart(2, '0')}`);
+        return;
+      }
+    }
+    onChange('');
+  };
+
+  const handleCalendarChange = (iso: string) => {
+    if (!iso) {
+      setText('');
+      onChange('');
+      return;
+    }
+    setText(isoToDisplay(iso));
+    onChange(iso);
   };
 
   const borderCls =
     accent === 'gold'
-      ? 'border-[#FFC928]/60 focus:border-[#FFC928]'
-      : 'border-[#8A1A4C] focus:border-[#FF3D8B]';
-  const selectCls = `w-full h-11 rounded-2xl bg-[#1A050E] border-[1.5px] ${borderCls} px-2.5 text-xs text-white focus:outline-none cursor-pointer`;
+      ? 'border-[#FFC928]/60 focus-within:border-[#FFC928]'
+      : 'border-[#8A1A4C] focus-within:border-[#FF3D8B]';
+  const iconCls = accent === 'gold' ? 'text-[#FFC928]' : 'text-[#FF8DC0]';
 
   return (
-    <div className="space-y-1">
-      <span className="block text-[11px] font-medium text-[#D9C9D0] pl-1">
-        Date of Birth (18+ required)
-      </span>
-      <div className="grid grid-cols-3 gap-2">
-        <select
-          aria-label="Birth Day"
-          value={d}
-          onChange={(e) => emit(e.target.value, m, y)}
-          className={selectCls}
-        >
-          <option value="" className="bg-[#1A050E]">Day</option>
-          {days.map((day) => (
-            <option key={day} value={day} className="bg-[#1A050E]">
-              {day}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label="Birth Month"
-          value={m}
-          onChange={(e) => emit(d, e.target.value, y)}
-          className={selectCls}
-        >
-          <option value="" className="bg-[#1A050E]">Month</option>
-          {MONTHS.map((label, idx) => (
-            <option key={label} value={String(idx + 1)} className="bg-[#1A050E]">
-              {label}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label="Birth Year"
-          value={y}
-          onChange={(e) => emit(d, m, e.target.value)}
-          className={selectCls}
-        >
-          <option value="" className="bg-[#1A050E]">Year</option>
-          {years.map((yr) => (
-            <option key={yr} value={yr} className="bg-[#1A050E]">
-              {yr}
-            </option>
-          ))}
-        </select>
+    <div className={`flex items-center rounded-2xl bg-[#1A050E] border-[1.5px] ${borderCls} px-3.5 h-12`}>
+      <Calendar size={17} className={`${iconCls} mr-3 shrink-0`} />
+      <input
+        type="text"
+        inputMode="numeric"
+        aria-label="Date of Birth"
+        value={text}
+        onChange={(e) => handleTextChange(e.target.value)}
+        placeholder="Date of Birth (DD/MM/YYYY)"
+        className="w-full bg-transparent text-sm text-white placeholder-[#D9C9D0]/60 focus:outline-none"
+      />
+      <div className="relative ml-2 shrink-0 flex items-center justify-center w-7 h-7">
+        <Calendar size={16} className={`${iconCls} pointer-events-none`} />
+        <input
+          ref={dateInputRef}
+          type="date"
+          aria-label="Open calendar"
+          value={value}
+          max={maxDate}
+          onChange={(e) => handleCalendarChange(e.target.value)}
+          onClick={() => {
+            try {
+              dateInputRef.current?.showPicker?.();
+            } catch {
+              // fallback to native tap
+            }
+          }}
+          style={{ colorScheme: 'dark' }}
+          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer [color-scheme:dark]"
+        />
       </div>
     </div>
   );
