@@ -898,10 +898,20 @@ adminRouter.delete('/announcements/:id', requireAdminSection('announcements'), a
 });
 
 adminRouter.patch('/bookings/:id', requireAdminSection('bookings'), async (req: AuthedRequest, res) => {
-  const schema = z.object({ status: z.enum(['requested', 'confirmed', 'completed', 'cancelled']) });
+  const schema = z.object({
+    sessionType: z.string().trim().min(1).optional(),
+    dateLabel: z.string().trim().min(1).optional(),
+    timeLabel: z.string().trim().min(1).optional(),
+    durationMins: z.coerce.number().int().min(1).optional(),
+    priceInr: z.coerce.number().int().min(0).optional(),
+    proposedDateLabel: z.string().nullable().optional(),
+    proposedTimeLabel: z.string().nullable().optional(),
+    note: z.string().nullable().optional(),
+    status: z.enum(['requested', 'confirmed', 'completed', 'cancelled', 'rescheduled']).optional(),
+  });
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: 'Invalid booking status.' });
+    res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid booking update.' });
     return;
   }
   const booking = await prisma.booking.update({
