@@ -104,20 +104,22 @@ export const PrivateSpaceScreen: React.FC = () => {
     },
   ];
 
-  const calcDistanceKm = (creatorId: string, maxKm: number) => {
-    let hash = 0;
-    for (let i = 0; i < creatorId.length; i++) {
-      hash = (hash * 31 + creatorId.charCodeAt(i)) % 1000;
+  const formatCreatorDistance = (creator: typeof visibleCreators[number]) => {
+    if (typeof creator.approxDistanceKm === 'number' && creator.approxDistanceKm > 0) {
+      return `~${creator.approxDistanceKm} km away`;
     }
-    const km = ((hash % Math.max(20, maxKm * 7)) / 10 + 0.6).toFixed(1);
-    return `${km} km away`;
+    return creator.city || 'Nearby';
   };
   const activeOptionObj = meetOptions.find((m) => m.id === selectedMeetOption) ?? meetOptions[0];
+
+  const withinRadius = visibleCreators.filter(
+    (c) => typeof c.approxDistanceKm !== 'number' || c.approxDistanceKm <= radiusKm
+  );
 
   // --- SUBSCRIBED PRIVATE SPACE VIEW (Exact Luxury Silk Layout) ---
   if (isSubscribed) {
     const displayedCreators =
-      subTab === 'near' ? visibleCreators.slice(0, 4) : visibleCreators.slice(0, 6);
+      subTab === 'near' ? withinRadius.slice(0, 6) : visibleCreators.slice(0, 6);
 
     return (
       <div className="px-2.5 pt-2 pb-5 space-y-3">
@@ -240,7 +242,7 @@ export const PrivateSpaceScreen: React.FC = () => {
               selectedMeetOption === '1 Night'
                 ? rawPrice
                 : Math.round((rawPrice * activeOptionObj.priceFactor) / 100) * 100;
-            const distance = calcDistanceKm(creator.id, radiusKm);
+            const distance = formatCreatorDistance(creator);
 
             return (
               <div
@@ -751,7 +753,7 @@ export const PrivateSpaceScreen: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-4 gap-1.5">
-          {visibleCreators.slice(0, 4).map((c) => (
+          {withinRadius.slice(0, 4).map((c) => (
             <button
               key={c.id}
               type="button"
@@ -778,7 +780,7 @@ export const PrivateSpaceScreen: React.FC = () => {
 
                 <div className="mt-2 inline-flex items-center gap-0.5 rounded-full bg-[#16040D]/90 border border-[#FF3D8B]/50 px-1.5 py-0.5 text-[7.5px] font-semibold text-white">
                   <MapPin size={8} className="text-[#FF3D8B] shrink-0" />
-                  <span className="truncate">{calcDistanceKm(c.id, radiusKm)}</span>
+                  <span className="truncate">{formatCreatorDistance(c)}</span>
                 </div>
               </div>
             </button>
