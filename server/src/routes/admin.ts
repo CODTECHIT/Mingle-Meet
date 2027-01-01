@@ -628,22 +628,50 @@ adminRouter.get('/audit-logs', requireAdminSection('audit_exports'), async (_req
 
 adminRouter.patch('/users/:id', requireAdminSection('males'), async (req: AuthedRequest, res) => {
   const schema = z.object({
-    fullName: z.string().min(2).optional(),
+    fullName: z.string().trim().min(2).max(80).optional(),
+    handle: z.string().trim().min(3).max(32).optional(),
+    email: z.string().trim().email().transform((v) => v.toLowerCase()).optional(),
+    age: z.coerce.number().int().min(18).max(120).optional(),
+    dateOfBirth: z.string().optional(),
+    phoneNumber: z.string().trim().max(20).nullable().optional(),
     city: z.string().optional(),
+    languages: z.array(z.string()).optional(),
+    interests: z.array(z.string()).optional(),
     planTier: z.enum(['free', 'basic', 'premium', 'diamond']).optional(),
     verificationStatus: z.enum(['pending', 'verified', 'rejected', 'reverification']).optional(),
+    verified: z.boolean().optional(),
     isSuspended: z.boolean().optional(),
+    shareLocationOptIn: z.boolean().optional(),
+    pushNotificationsEnabled: z.boolean().optional(),
+    followersCount: z.coerce.number().int().min(0).optional(),
+    followingCount: z.coerce.number().int().min(0).optional(),
+    likesCount: z.coerce.number().int().min(0).optional(),
     bio: z.string().optional(),
   });
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: 'Invalid user update payload.' });
+    res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid user update payload.' });
     return;
   }
+  const uid = String(req.params.id);
+  let normalizedHandle: string | undefined;
+  if (parsed.data.handle !== undefined) {
+    normalizedHandle = `@${parsed.data.handle.replace(/^@/, '').toLowerCase()}`;
+    const conflict = await prisma.user.findFirst({
+      where: { handle: normalizedHandle, NOT: { id: uid } },
+      select: { id: true },
+    });
+    if (conflict) {
+      res.status(409).json({ error: 'This handle is already taken.' });
+      return;
+    }
+  }
+  const { handle: _rawHandle, ...rest } = parsed.data;
   const user = await prisma.user.update({
-    where: { id: String(req.params.id) },
+    where: { id: uid },
     data: {
-      ...parsed.data,
+      ...rest,
+      ...(normalizedHandle !== undefined ? { handle: normalizedHandle } : {}),
       ...(parsed.data.verificationStatus !== undefined
         ? { verified: parsed.data.verificationStatus === 'verified' }
         : {}),
