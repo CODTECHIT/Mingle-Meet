@@ -160,6 +160,11 @@ interface AppContextValue {
 
   // User settings & notifications
   updateUserProfile: (patch: Partial<User>) => void;
+  resubmitKyc: (payload: {
+    idDocumentType: 'aadhaar' | 'pan' | 'passport' | 'driving_license';
+    idDocumentKey: string;
+    selfieKey: string;
+  }) => Promise<{ ok: boolean; error?: string }>;
   markAllNotificationsRead: () => void;
   deleteAccount: () => void;
 
@@ -2126,6 +2131,42 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
+  const resubmitKyc: AppContextValue['resubmitKyc'] = async (payload) => {
+    if (!state.currentUser) return { ok: false, error: 'Not signed in.' };
+    const uid = state.currentUser.id;
+    try {
+      await apiRequest('/users/me/kyc-resubmit', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      setState((prev) => ({
+        ...prev,
+        currentUser: prev.currentUser
+          ? { ...prev.currentUser, verificationStatus: 'pending', verified: false }
+          : prev.currentUser,
+        verifications: prev.verifications[uid]
+          ? {
+              ...prev.verifications,
+              [uid]: {
+                ...prev.verifications[uid],
+                idDocumentType: payload.idDocumentType,
+                status: 'pending',
+                reviewReason: undefined,
+                submittedAt: new Date().toISOString(),
+              },
+            }
+          : prev.verifications,
+      }));
+      void hydrateUserBootstrap().catch(() => {});
+      showToast('18+ KYC documents resubmitted for review!', 'green');
+      return { ok: true };
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Unable to resubmit KYC.';
+      showToast(message, 'red');
+      return { ok: false, error: message };
+    }
+  };
+
   const markAllNotificationsRead = () => {
     if (!state.currentUser) return;
     syncApi('/notifications/read-all', 'POST');
@@ -3080,6 +3121,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         toggleCreatorMediaLock,
         deleteCreatorMedia,
         updateUserProfile,
+        resubmitKyc,
         markAllNotificationsRead,
         deleteAccount,
         currentWallet,

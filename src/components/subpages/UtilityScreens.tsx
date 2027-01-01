@@ -1,11 +1,13 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   AlertTriangle,
   Bell,
   Calendar,
+  Camera,
   CheckCircle2,
   ChevronRight,
   Clock,
+  FileCheck,
   FileText,
   Headphones,
   Heart,
@@ -414,13 +416,75 @@ export const SocialListsScreen: React.FC<{
 };
 
 export const VerificationStatusScreen: React.FC = () => {
-  const { state, navigate } = useApp();
+  const { state, resubmitKyc } = useApp();
   const user = state.currentUser!;
   const ver = state.verifications[user.id];
   const status = ver?.status ?? user.verificationStatus;
   const isVerified = status === 'verified';
   const isRejected = status === 'rejected';
   const isReverify = status === 'reverification';
+
+  const [resubmitOpen, setResubmitOpen] = useState(false);
+  const [idType, setIdType] = useState<'aadhaar' | 'pan' | 'passport' | 'driving_license'>(
+    ver?.idDocumentType ?? 'aadhaar'
+  );
+  const [idDocumentKey, setIdDocumentKey] = useState('');
+  const [idFileName, setIdFileName] = useState('');
+  const [selfieKey, setSelfieKey] = useState('');
+  const [selfieFileName, setSelfieFileName] = useState('');
+  const [uploading, setUploading] = useState<'id' | 'selfie' | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+  const idInputRef = useRef<HTMLInputElement | null>(null);
+  const selfieInputRef = useRef<HTMLInputElement | null>(null);
+
+  const handleUploadKyc = async (file: File, kind: 'id' | 'selfie') => {
+    setError('');
+    setUploading(kind);
+    try {
+      const { objectKey } = await uploadMediaFile({
+        file,
+        purpose: kind === 'id' ? 'kyc_id' : 'kyc_selfie',
+      });
+      if (kind === 'id') {
+        setIdDocumentKey(objectKey);
+        setIdFileName(file.name);
+      } else {
+        setSelfieKey(objectKey);
+        setSelfieFileName(file.name);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Upload failed. Please try again.');
+    } finally {
+      setUploading(null);
+    }
+  };
+
+  const handleResubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    if (!idDocumentKey) return setError('Please upload your Government ID photo.');
+    if (!selfieKey) return setError('Please upload a live selfie.');
+    setSubmitting(true);
+    try {
+      const res = await resubmitKyc({
+        idDocumentType: idType,
+        idDocumentKey,
+        selfieKey,
+      });
+      if (res.ok) {
+        setResubmitOpen(false);
+        setIdDocumentKey('');
+        setIdFileName('');
+        setSelfieKey('');
+        setSelfieFileName('');
+      } else {
+        setError(res.error ?? 'Failed to resubmit KYC.');
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   return (
     <div className="px-4 pt-4 pb-6 space-y-4">
@@ -460,18 +524,122 @@ export const VerificationStatusScreen: React.FC = () => {
           </div>
         ) : null}
 
-        {!isVerified && (isRejected || isReverify) && (
+        {!isVerified && (isRejected || isReverify) && !resubmitOpen && (
           <div className="mt-5">
             <GlowButton
               variant="pink"
               fullWidth
-              onClick={() =>
-                navigate(user.role === 'female' ? 'onboarding_female' : 'onboarding_male')
-              }
+              onClick={() => setResubmitOpen(true)}
             >
               <ShieldCheck size={17} /> Resubmit 18+ KYC Documents
             </GlowButton>
           </div>
+        )}
+
+        {!isVerified && (isRejected || isReverify) && resubmitOpen && (
+          <form onSubmit={handleResubmit} className="mt-5 space-y-3 text-left">
+            <input
+              ref={idInputRef}
+              type="file"
+              accept="image/*"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) void handleUploadKyc(f, 'id');
+                e.target.value = '';
+              }}
+              className="hidden"
+            />
+            <input
+              ref={selfieInputRef}
+              type="file"
+              accept="image/*"
+              capture="user"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) void handleUploadKyc(f, 'selfie');
+                e.target.value = '';
+              }}
+              className="hidden"
+            />
+
+            <div>
+              <label className="block text-[11px] font-semibold text-[#FFE36B] mb-1">
+                Government ID Type
+              </label>
+              <select
+                value={idType}
+                onChange={(e) =>
+                  setIdType(e.target.value as 'aadhaar' | 'pan' | 'passport' | 'driving_license')
+                }
+                className="w-full rounded-xl bg-[#1A050E] border border-[#8A1A4C] px-3 py-2 text-xs text-white focus:outline-none focus:border-[#FF3D8B]"
+              >
+                <option value="aadhaar">Aadhaar Card</option>
+                <option value="pan">PAN Card</option>
+                <option value="passport">Passport</option>
+                <option value="driving_license">Driving License</option>
+              </select>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                disabled={uploading !== null}
+                onClick={() => idInputRef.current?.click()}
+                className="py-2.5 px-3 rounded-xl bg-[#1A050E] border border-[#FF3D8B]/70 text-xs font-semibold text-white flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <FileCheck size={14} className="text-[#FF8DC0]" />
+                {uploading === 'id'
+                  ? 'Uploading...'
+                  : idDocumentKey
+                    ? 'ID Uploaded ✓'
+                    : 'Upload ID'}
+              </button>
+              <button
+                type="button"
+                disabled={uploading !== null}
+                onClick={() => selfieInputRef.current?.click()}
+                className="py-2.5 px-3 rounded-xl bg-[#1A050E] border border-[#FFC928]/70 text-xs font-semibold text-[#FFE36B] flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <Camera size={14} />
+                {uploading === 'selfie'
+                  ? 'Uploading...'
+                  : selfieKey
+                    ? 'Selfie Ready ✓'
+                    : 'Upload Selfie'}
+              </button>
+            </div>
+
+            {(idFileName || selfieFileName) && (
+              <p className="text-[10.5px] text-[#4ADE80] truncate">
+                {idFileName ? `ID: ${idFileName}` : ''}{' '}
+                {selfieFileName ? `• Selfie: ${selfieFileName}` : ''}
+              </p>
+            )}
+
+            {error && (
+              <p className="text-xs text-[#FF8A8E] bg-[#3A0C12] border border-[#E5383B] rounded-xl py-2 px-3">
+                {error}
+              </p>
+            )}
+
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setResubmitOpen(false)}
+                className="py-2.5 rounded-full bg-white/10 text-xs font-semibold text-white cursor-pointer"
+              >
+                Cancel
+              </button>
+              <GlowButton
+                type="submit"
+                variant="pink"
+                fullWidth
+                disabled={submitting || uploading !== null}
+              >
+                {submitting ? 'Submitting...' : 'Submit KYC'}
+              </GlowButton>
+            </div>
+          </form>
         )}
       </div>
     </div>
