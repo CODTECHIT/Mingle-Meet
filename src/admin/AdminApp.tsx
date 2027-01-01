@@ -1711,9 +1711,12 @@ const Console: React.FC<{ session: AdminSession; onLogout: () => void }> = ({ se
   const [menuOpen, setMenuOpen] = useState(false);
   const sections = useSections();
 
+  const hydrateRef = React.useRef(hydrateAdminBootstrap);
+  hydrateRef.current = hydrateAdminBootstrap;
+
   useEffect(() => {
     const sync = () => {
-      void hydrateAdminBootstrap().catch(() => {});
+      void hydrateRef.current().catch(() => {});
     };
     sync();
     const onFocus = () => sync();
@@ -1723,7 +1726,7 @@ const Console: React.FC<{ session: AdminSession; onLogout: () => void }> = ({ se
       window.removeEventListener('focus', onFocus);
       window.clearInterval(timer);
     };
-  }, [hydrateAdminBootstrap]);
+  }, []);
 
   const canAccess = (id: SectionId) =>
     session.allowedSections === 'all' || session.allowedSections.includes(id);

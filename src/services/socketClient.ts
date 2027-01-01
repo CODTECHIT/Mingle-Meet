@@ -9,6 +9,9 @@ export function connectSocket(): Socket | null {
   if (socket && socket.connected) return socket;
 
   const explicitUrl = (import.meta.env.VITE_SOCKET_URL as string | undefined)?.replace(/\/$/, '');
+  if (!explicitUrl && typeof window !== 'undefined' && window.location.hostname.endsWith('.vercel.app')) {
+    return null;
+  }
   const url = explicitUrl || window.location.origin;
 
   socket = io(url, {

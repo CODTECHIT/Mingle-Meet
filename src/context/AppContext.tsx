@@ -1449,6 +1449,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       voiceDurationSec: payload.voiceDurationSec,
       mediaUrl: payload.mediaUrl,
     });
+    if (payload.gift && state.currentUser.role === 'male') {
+      const conv = state.maleConversations.find((c) => c.id === conversationId);
+      const targetCreator = conv
+        ? state.creators.find((c) => c.id === conv.participantId || c.userId === conv.participantId)
+        : undefined;
+      if (targetCreator) {
+        syncApi('/gifts/send', 'POST', {
+          creatorId: targetCreator.id,
+          giftId: payload.gift.id,
+          conversationId,
+        });
+      }
+    }
     const timeLabel = nowTimeLabel();
     const msgId = `msg_${Date.now()}`;
     const key = state.currentUser.role === 'female' ? 'femaleConversations' : 'maleConversations';
