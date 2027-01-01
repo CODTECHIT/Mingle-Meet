@@ -2889,6 +2889,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const adminUpsertBlock = (block: Block, isNew = false) => {
+    if (!isNew) {
+      syncApi(`/admin/blocks/${block.id}`, 'PATCH', { reason: block.reason ?? null });
+    }
     setState((prev) => {
       const exists = prev.blocks.some((b) => b.id === block.id);
       return {

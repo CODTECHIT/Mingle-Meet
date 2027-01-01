@@ -999,6 +999,23 @@ adminRouter.delete('/support/:id', requireAdminSection('support'), async (req: A
   res.json({ ok: true });
 });
 
+adminRouter.patch('/blocks/:id', requireAdminSection('blocks'), async (req: AuthedRequest, res) => {
+  const schema = z.object({
+    reason: z.string().trim().max(300).nullable().optional(),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid block update payload.' });
+    return;
+  }
+  const block = await prisma.block.update({
+    where: { id: String(req.params.id) },
+    data: { reason: parsed.data.reason ?? null },
+  });
+  await logAudit(req, 'update_block', 'Block', block.id, parsed.data);
+  res.json({ block });
+});
+
 adminRouter.delete('/blocks/:id', requireAdminSection('blocks'), async (req: AuthedRequest, res) => {
   await prisma.block.delete({ where: { id: String(req.params.id) } });
   res.json({ ok: true });
