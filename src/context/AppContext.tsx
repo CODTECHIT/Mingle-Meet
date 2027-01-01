@@ -865,10 +865,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       openConversation(existing.id);
       return;
     }
-    syncApi('/conversations', 'POST', { partnerUserId: creator.userId });
+    const tempId = `conv_${Date.now()}`;
     const newConv: Conversation = {
-      id: `conv_${Date.now()}`,
-      participantId: creator.id,
+      id: tempId,
+      participantId: creator.userId,
       participantName: creator.name,
       participantAvatar: creator.avatar,
       participantRole: 'female',
@@ -885,8 +885,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ...prev,
       maleConversations: [newConv, ...prev.maleConversations],
     }));
-    setSelectedConversationId(newConv.id);
+    setSelectedConversationId(tempId);
     navigate('chat_detail');
+    void apiRequest<{ conversationId: string }>('/conversations', {
+      method: 'POST',
+      body: JSON.stringify({ partnerUserId: creator.userId }),
+    })
+      .then((res) => {
+        if (!res?.conversationId) return;
+        setState((prev) => ({
+          ...prev,
+          maleConversations: prev.maleConversations.map((c) =>
+            c.id === tempId ? { ...c, id: res.conversationId } : c
+          ),
+        }));
+        setSelectedConversationId((curr) => (curr === tempId ? res.conversationId : curr));
+      })
+      .catch(() => {});
   };
 
   const openChatWithFan = (
@@ -905,8 +920,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       openConversation(existing.id);
       return;
     }
+    const tempId = `fconv_${Date.now()}`;
     const newConv: Conversation = {
-      id: `fconv_${Date.now()}`,
+      id: tempId,
       participantId: fanId,
       participantName: fanName,
       participantAvatar: fanAvatar,
@@ -924,8 +940,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ...prev,
       femaleConversations: [newConv, ...prev.femaleConversations],
     }));
-    setSelectedConversationId(newConv.id);
+    setSelectedConversationId(tempId);
     navigate('chat_detail');
+    void apiRequest<{ conversationId: string }>('/conversations', {
+      method: 'POST',
+      body: JSON.stringify({ partnerUserId: fanId }),
+    })
+      .then((res) => {
+        if (!res?.conversationId) return;
+        setState((prev) => ({
+          ...prev,
+          femaleConversations: prev.femaleConversations.map((c) =>
+            c.id === tempId ? { ...c, id: res.conversationId } : c
+          ),
+        }));
+        setSelectedConversationId((curr) => (curr === tempId ? res.conversationId : curr));
+      })
+      .catch(() => {});
   };
 
   const openSubscriptionCheckout = (tier: PlanTier) => {
