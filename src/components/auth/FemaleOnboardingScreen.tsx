@@ -84,7 +84,7 @@ export const FemaleOnboardingScreen: React.FC = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPw, setShowPw] = useState(false);
-  const [dob, setDob] = useState('2001-05-18');
+  const [dob, setDob] = useState('');
   const [handle, setHandle] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [city, setCity] = useState('');
@@ -387,9 +387,12 @@ export const FemaleOnboardingScreen: React.FC = () => {
               <Calendar size={17} className="text-[#FF8DC0] mr-3 shrink-0" />
               <input
                 type="date"
+                aria-label="Date of Birth"
                 value={dob}
+                max={new Date(Date.now() - 18 * 365.25 * 86400000).toISOString().slice(0, 10)}
                 onChange={(e) => setDob(e.target.value)}
-                className="w-full bg-transparent text-sm text-white focus:outline-none"
+                style={{ colorScheme: 'dark' }}
+                className="w-full bg-transparent text-sm text-white focus:outline-none [color-scheme:dark]"
               />
             </label>
 

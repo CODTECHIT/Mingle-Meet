@@ -27,7 +27,7 @@ export const MaleRegistrationScreen: React.FC = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPw, setShowPw] = useState(false);
-  const [dob, setDob] = useState('1998-06-14');
+  const [dob, setDob] = useState('');
   const [handle, setHandle] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [city, setCity] = useState('');
@@ -203,9 +203,12 @@ export const MaleRegistrationScreen: React.FC = () => {
               <Calendar size={17} className="text-[#FFC928] mr-3 shrink-0" />
               <input
                 type="date"
+                aria-label="Date of Birth"
                 value={dob}
+                max={new Date(Date.now() - 18 * 365.25 * 86400000).toISOString().slice(0, 10)}
                 onChange={(e) => setDob(e.target.value)}
-                className="w-full bg-transparent text-sm text-white focus:outline-none"
+                style={{ colorScheme: 'dark' }}
+                className="w-full bg-transparent text-sm text-white focus:outline-none [color-scheme:dark]"
               />
             </label>
             <label className="flex items-center rounded-2xl bg-[#1A050E] border-[1.5px] border-[#FFC928]/60 px-3.5 h-12">
