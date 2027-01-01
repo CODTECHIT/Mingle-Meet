@@ -78,6 +78,8 @@ interface AppContextValue {
 
   // Active call modal
   activeCall: Call | null;
+  unavailableCreator: { creatorId: string; name: string; avatar: string; status: 'offline' | 'busy' } | null;
+  setUnavailableCreator: (val: { creatorId: string; name: string; avatar: string; status: 'offline' | 'busy' } | null) => void;
   startCall: (partnerId: string, partnerName: string, partnerAvatar: string, type: 'voice' | 'video', coinsPerMin: number, incoming?: boolean) => void;
   sendGiftInCall: (gift: Gift) => boolean;
   endCall: (durationSec: number) => void;
@@ -313,6 +315,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [selectedEarningsCategory, setSelectedEarningsCategory] = useState<string | null>(null);
 
   const [activeCall, setActiveCall] = useState<Call | null>(null);
+  const [unavailableCreator, setUnavailableCreator] = useState<{
+    creatorId: string;
+    name: string;
+    avatar: string;
+    status: 'offline' | 'busy';
+  } | null>(null);
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
 
@@ -886,7 +894,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     navigate('legal_doc');
   };
 
-  const startCall = (
+  const startCall = async (
     partnerId: string,
     partnerName: string,
     partnerAvatar: string,
@@ -897,11 +905,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const targetCreator = state.creators.find((c) => c.id === partnerId || c.userId === partnerId);
     if (!incoming) {
       if (targetCreator?.status === 'offline') {
-        showToast(`${partnerName} is currently offline.`, 'gold');
+        setUnavailableCreator({
+          creatorId: targetCreator.id,
+          name: partnerName,
+          avatar: partnerAvatar,
+          status: 'offline',
+        });
         return;
       }
       if (targetCreator?.status === 'busy') {
-        showToast(`${partnerName} is currently busy in another call.`, 'gold');
+        setUnavailableCreator({
+          creatorId: targetCreator.id,
+          name: partnerName,
+          avatar: partnerAvatar,
+          status: 'busy',
+        });
         return;
       }
     }
@@ -923,7 +941,34 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
     if (!requireVerified(`start a ${type} call`)) return;
     if (!incoming && targetCreator) {
-      syncApi('/calls/start', 'POST', { creatorId: targetCreator.id, type });
+      try {
+        await apiRequest('/calls/start', {
+          method: 'POST',
+          body: JSON.stringify({ creatorId: targetCreator.id, type }),
+        });
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Creator is unavailable.';
+        const isOffline = /offline/i.test(msg);
+        const isBusy = /busy/i.test(msg);
+        if (isOffline || isBusy) {
+          const nextStatus = isOffline ? 'offline' : 'busy';
+          setState((prev) => ({
+            ...prev,
+            creators: prev.creators.map((c) =>
+              c.id === targetCreator.id ? { ...c, status: nextStatus } : c
+            ),
+          }));
+          setUnavailableCreator({
+            creatorId: targetCreator.id,
+            name: partnerName,
+            avatar: partnerAvatar,
+            status: nextStatus,
+          });
+          return;
+        }
+        showToast(msg, 'gold');
+        return;
+      }
     }
     setState((prev) => ({
       ...prev,
@@ -1217,6 +1262,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const logout = () => {
+    if (state.currentUser?.role === 'female') {
+      void apiRequest('/creators/me/status', {
+        method: 'POST',
+        body: JSON.stringify({ status: 'offline' }),
+      }).catch(() => {});
+    }
     setDrawerOpen(false);
     setActiveCall(null);
     try {
@@ -2748,6 +2799,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         selectedEarningsCategory,
         setSelectedEarningsCategory,
         activeCall,
+        unavailableCreator,
+        setUnavailableCreator,
         startCall,
         sendGiftInCall,
         endCall,

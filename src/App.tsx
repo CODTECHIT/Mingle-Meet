@@ -11,6 +11,7 @@ import { AppHeader } from './components/shared/AppHeader';
 import { BottomNav } from './components/shared/BottomNav';
 import { SideDrawer } from './components/shared/SideDrawer';
 import { ReportBlockModal } from './components/shared/ReportBlockModal';
+import { CreatorUnavailableModal } from './components/shared/CreatorUnavailableModal';
 
 // Entry & Auth
 import { JoinScreen } from './components/auth/JoinScreen';
@@ -290,6 +291,7 @@ const MingleShell: React.FC = () => {
       <SideDrawer />
       <CallOverlay />
       <ReportBlockModal />
+      <CreatorUnavailableModal />
     </div>
   );
 };
