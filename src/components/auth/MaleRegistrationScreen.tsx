@@ -52,7 +52,7 @@ export const MaleRegistrationScreen: React.FC = () => {
   const [uploading, setUploading] = useState<'avatar' | 'id' | 'selfie' | null>(null);
   const [checkingAge, setCheckingAge] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [termsAccepted, setTermsAccepted] = useState(true);
+  const [termsAccepted, setTermsAccepted] = useState(false);
   const [error, setError] = useState('');
   const idInputRef = useRef<HTMLInputElement | null>(null);
   const selfieInputRef = useRef<HTMLInputElement | null>(null);

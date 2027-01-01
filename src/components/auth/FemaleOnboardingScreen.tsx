@@ -122,7 +122,7 @@ export const FemaleOnboardingScreen: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
 
   // Step 4 Review
-  const [termsAccepted, setTermsAccepted] = useState(true);
+  const [termsAccepted, setTermsAccepted] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
