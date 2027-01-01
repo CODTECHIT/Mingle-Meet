@@ -98,6 +98,39 @@ export const CreatorStudioScreen: React.FC = () => {
         </p>
       </div>
 
+      {/* Admin-Set Per-Minute Earning Share */}
+      <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-2xl p-4 space-y-2.5">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-bold text-white flex items-center gap-1.5">
+            <Coins size={15} className="text-[#FFC928]" /> Your Earning Share (Admin Rates)
+          </h2>
+          <span className="text-[10px] font-semibold text-[#FFE36B] bg-[#2B1906] border border-[#FFC928]/60 px-2 py-0.5 rounded-full">
+            Live Rates
+          </span>
+        </div>
+        <div className="grid grid-cols-2 gap-2 text-xs">
+          {[
+            ['Video Call', state.servicePricing?.videoCallFemaleInrPerMin ?? 36],
+            ['Audio Call', state.servicePricing?.audioCallFemaleInrPerMin ?? 18],
+            ['Private Chat', state.servicePricing?.privateChatFemaleInrPerMin ?? 5],
+            ['Live Stream', state.servicePricing?.liveStreamFemaleInrPerMin ?? 8],
+            ['Group Room', state.servicePricing?.groupRoomFemaleInrPerMin ?? 10],
+            ['Random Video', state.servicePricing?.randomVideoFemaleInrPerMin ?? 40],
+          ].map(([label, rate]) => (
+            <div
+              key={String(label)}
+              className="rounded-xl bg-[#13030A] border border-[#8A1A4C]/60 px-3 py-2 flex items-center justify-between"
+            >
+              <span className="text-[#D9C9D0]">{label}</span>
+              <span className="font-bold text-[#FFE36B]">₹{rate}/min</span>
+            </div>
+          ))}
+        </div>
+        <p className="text-[10.5px] text-[#E6D6DD] bg-[#13030A]/80 border border-[#FFC928]/35 rounded-xl px-3 py-2 leading-relaxed">
+          <strong className="text-[#FFE36B]">Payout Rule:</strong> Calls under 30s pay ₹0 • 30s–1m20s pay half-minute • Above 1m20s pay full per-minute share.
+        </p>
+      </div>
+
       {/* Call & Session Rates */}
       <form onSubmit={saveRates} className="mingle-panel-gold light-streak-top light-streak-bottom rounded-2xl p-4 space-y-3">
         <h2 className="text-sm font-bold text-[#FFE36B] flex items-center gap-1.5">

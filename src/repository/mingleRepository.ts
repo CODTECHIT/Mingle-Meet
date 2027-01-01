@@ -121,16 +121,25 @@ export const DEFAULT_COMMISSION_RATES: CommissionRates = {
 };
 
 export const DEFAULT_SERVICE_PRICING: ServicePricing = {
-  privateChatCoinsPerMin: 5,
-  privateChatFemaleInrPerMin: 2,
-  audioCallCoinsPerMin: 10,
-  audioCallFemaleInrPerMin: 4,
-  videoCallCoinsPerMin: 20,
-  videoCallFemaleInrPerMin: 8,
-  randomChatCoinsPerMin: 5,
-  randomVideoCoinsPerMin: 20,
-  liveStreamCoinsPerMin: 5,
-  groupRoomCoinsPerMin: 5,
+  privateChatCoinsPerMin: 10,
+  privateChatFemaleInrPerMin: 5,
+  audioCallCoinsPerMin: 40,
+  audioCallFemaleInrPerMin: 18,
+  videoCallCoinsPerMin: 80,
+  videoCallFemaleInrPerMin: 36,
+  randomChatCoinsPerMin: 15,
+  randomChatFemaleInrPerMin: 6,
+  randomAudioCoinsPerMin: 45,
+  randomAudioFemaleInrPerMin: 20,
+  randomVideoCoinsPerMin: 90,
+  randomVideoFemaleInrPerMin: 40,
+  liveStreamCoinsPerMin: 20,
+  liveStreamFemaleInrPerMin: 8,
+  groupRoomCoinsPerMin: 25,
+  groupRoomFemaleInrPerMin: 10,
+  minWithdrawalInr: 500,
+  referralBonusCoins: 50,
+  welcomeBonusCoins: 50,
 };
 
 export const DEFAULT_FREE_COINS_CONFIG: FreeCoinsConfig = {

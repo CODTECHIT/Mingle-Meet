@@ -211,6 +211,21 @@ export const CreatorProfileScreen: React.FC = () => {
           </button>
         </div>
 
+        {/* Per-Minute Coin Rates (Admin Configured) */}
+        <div className="rounded-2xl bg-[#16040D] border border-[#8A1A4C]/55 px-3 py-2 flex items-center justify-around text-[10.5px] font-semibold text-[#E6D6DD]">
+          <span>
+            Chat: <strong className="text-[#FFE36B]">{state.servicePricing?.privateChatCoinsPerMin ?? 10}</strong>/min
+          </span>
+          <span className="text-[#8A1A4C]">•</span>
+          <span>
+            Audio: <strong className="text-[#FFE36B]">{state.servicePricing?.audioCallCoinsPerMin ?? 40}</strong>/min
+          </span>
+          <span className="text-[#8A1A4C]">•</span>
+          <span>
+            Video: <strong className="text-[#FFE36B]">{state.servicePricing?.videoCallCoinsPerMin ?? 80}</strong>/min
+          </span>
+        </div>
+
         {/* Paid Private Space Meet & Payment Rates (shown for subscribed members) */}
         {isSubscribed && (
           <div className="mingle-panel-gold light-streak-top light-streak-bottom rounded-2xl p-3.5 space-y-3">

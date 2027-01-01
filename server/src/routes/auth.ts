@@ -123,9 +123,10 @@ authRouter.post('/register', authLimiter, async (req, res) => {
     await tx.wallet.create({
       data: {
         userId: created.id,
-        coinsBalance: 0,
+        coinsBalance: data.role === 'male' ? 50 : 0,
         earningsInrBalance: 0,
-        rewardsPoints: 0,
+        rewardsPoints: data.role === 'male' ? 50 : 0,
+        freeTalkMinutes: data.role === 'male' ? 5 : 0,
       },
     });
 

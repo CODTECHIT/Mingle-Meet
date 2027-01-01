@@ -79,9 +79,9 @@ export const PricingAndRewardsPage: React.FC = () => {
               <Coins size={18} />
             </div>
             <div>
-              <h2 className="text-sm font-bold text-white">Subscription Policy &amp; Payout Thresholds</h2>
+              <h2 className="text-sm font-bold text-white">Service Coin Pricing &amp; Female Creator Share</h2>
               <p className="text-xs text-[#D9C9D0]">
-                Calls, chats, and live streams are included with Male Subscription Plans (0 coins/min).
+                Set per-minute coin charges for Male members and per-minute ₹ share for Female creators. Private Space remains subscription-gated.
               </p>
             </div>
           </div>
@@ -90,27 +90,79 @@ export const PricingAndRewardsPage: React.FC = () => {
             onClick={() => adminUpdateServicePricing(pricing)}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-[#FF1469] to-[#E10B57] text-xs font-bold text-white shadow-[0_0_14px_rgba(255,20,105,0.45)] cursor-pointer"
           >
-            <Save size={14} /> Save Settings
+            <Save size={14} /> Save Coin Pricing
           </button>
         </div>
 
-        <div className="rounded-xl bg-[#2E071D] border border-[#FFC928]/45 px-4 py-3 mb-4 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="rounded-xl bg-[#2E071D] border border-[#FFC928]/45 px-4 py-2.5 mb-4 flex flex-wrap items-center justify-between gap-2 text-xs">
           <span className="font-bold text-[#FFE36B]">
-            Voice Calls, Video Calls, Chats &amp; Live Streams: Included in Subscription (₹0/min)
+            Duration Payout Rule: &lt;30s → ₹0 • 30s–1m20s → Half-min pay • &gt;1m20s → Full per-minute share
           </span>
-          <span className="text-[#D9C9D0]">Manage plan pricing under Plans</span>
+          <span className="text-[#D9C9D0]">Rate updates apply to new sessions</span>
+        </div>
+
+        <div className="overflow-x-auto rounded-2xl border border-[#FF4D97]/40 bg-[#2E071D]/90 mb-4">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-[#4B0B2E]/90 text-[#FFE36B] text-[11px] font-bold border-b border-[#FF4D97]/35">
+                <th className="px-3 py-2.5 uppercase">Service</th>
+                <th className="px-3 py-2.5 uppercase">Male Charge (Coins/min)</th>
+                <th className="px-3 py-2.5 uppercase">Female Share (₹/min)</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#FF2D7A]/20 text-xs">
+              {(
+                [
+                  ['Video Call', 'videoCallCoinsPerMin', 'videoCallFemaleInrPerMin'],
+                  ['Audio Call', 'audioCallCoinsPerMin', 'audioCallFemaleInrPerMin'],
+                  ['Private Chat', 'privateChatCoinsPerMin', 'privateChatFemaleInrPerMin'],
+                  ['Random Video', 'randomVideoCoinsPerMin', 'randomVideoFemaleInrPerMin'],
+                  ['Random Audio', 'randomAudioCoinsPerMin', 'randomAudioFemaleInrPerMin'],
+                  ['Random Chat', 'randomChatCoinsPerMin', 'randomChatFemaleInrPerMin'],
+                  ['Live Stream', 'liveStreamCoinsPerMin', 'liveStreamFemaleInrPerMin'],
+                  ['Group Room', 'groupRoomCoinsPerMin', 'groupRoomFemaleInrPerMin'],
+                ] as const
+              ).map(([label, maleKey, femaleKey]) => (
+                <tr key={maleKey} className="hover:bg-[#FF1469]/10">
+                  <td className="px-3 py-2 font-bold text-white whitespace-nowrap">{label}</td>
+                  <td className="px-3 py-2">
+                    <input
+                      type="number"
+                      min={0}
+                      value={Number(pricing[maleKey] ?? 0)}
+                      onChange={(e) =>
+                        setPricing({ ...pricing, [maleKey]: Math.max(0, Number(e.target.value) || 0) })
+                      }
+                      className="w-28 rounded-lg bg-[#1A050E] border border-[#FF2D7A]/45 px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[#FFC928]"
+                    />
+                  </td>
+                  <td className="px-3 py-2">
+                    <input
+                      type="number"
+                      min={0}
+                      value={Number(pricing[femaleKey] ?? 0)}
+                      onChange={(e) =>
+                        setPricing({ ...pricing, [femaleKey]: Math.max(0, Number(e.target.value) || 0) })
+                      }
+                      className="w-28 rounded-lg bg-[#1A050E] border border-[#FFC928]/45 px-2.5 py-1.5 text-xs text-[#FFE36B] focus:outline-none focus:border-[#FFC928]"
+                    />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {numField('Min Withdrawal Limit', pricing.minWithdrawalInr, (v) =>
+          {numField('Min Withdrawal Limit', pricing.minWithdrawalInr ?? 500, (v) =>
             setPricing({ ...pricing, minWithdrawalInr: v }),
             'INR',
           )}
-          {numField('Referral Bonus', pricing.referralBonusCoins, (v) =>
+          {numField('Referral Bonus', pricing.referralBonusCoins ?? 50, (v) =>
             setPricing({ ...pricing, referralBonusCoins: v }),
             'coins',
           )}
-          {numField('Welcome Bonus', pricing.welcomeBonusCoins, (v) =>
+          {numField('Welcome Bonus', pricing.welcomeBonusCoins ?? 50, (v) =>
             setPricing({ ...pricing, welcomeBonusCoins: v }),
             'coins',
           )}

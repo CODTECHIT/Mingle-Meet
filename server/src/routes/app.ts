@@ -773,6 +773,26 @@ appRouter.post('/conversations/:id/messages', requireAuth('user'), async (req: A
     return;
   }
 
+  let chatCoinsCharged = 0;
+  let chatFemaleInr = 0;
+  if (conv.maleUserId === req.auth!.sub && parsed.data.kind !== 'gift') {
+    const [pricingSetting, maleWallet] = await Promise.all([
+      prisma.platformSetting.findUnique({ where: { key: 'servicePricing' } }),
+      prisma.wallet.findUnique({ where: { userId: req.auth!.sub } }),
+    ]);
+    const sp = (pricingSetting?.value as Record<string, number> | null) ?? {};
+    const chatCost = Number(sp.privateChatCoinsPerMin ?? 10);
+    const femaleShare = Number(sp.privateChatFemaleInrPerMin ?? 5);
+    if (chatCost > 0) {
+      if (!maleWallet || maleWallet.coinsBalance < chatCost) {
+        res.status(402).json({ error: `Insufficient coins (${chatCost} coins/min required for chat).` });
+        return;
+      }
+      chatCoinsCharged = chatCost;
+      chatFemaleInr = femaleShare;
+    }
+  }
+
   const msg = await prisma.message.create({
     data: {
       conversationId: convId,
@@ -787,6 +807,40 @@ appRouter.post('/conversations/:id/messages', requireAuth('user'), async (req: A
     where: { id: convId },
     data: { lastMessageAt: new Date() },
   });
+
+  if (chatCoinsCharged > 0) {
+    await prisma.$transaction([
+      prisma.wallet.update({
+        where: { userId: conv.maleUserId },
+        data: { coinsBalance: { decrement: chatCoinsCharged } },
+      }),
+      prisma.wallet.update({
+        where: { userId: conv.femaleUserId },
+        data: { earningsInrBalance: { increment: chatFemaleInr } },
+      }),
+      prisma.transaction.create({
+        data: {
+          userId: conv.maleUserId,
+          direction: 'debit',
+          category: 'paid_chat',
+          title: 'Private Chat',
+          details: `${chatCoinsCharged} coins`,
+          amountInr: 0,
+          coins: chatCoinsCharged,
+        },
+      }),
+      prisma.transaction.create({
+        data: {
+          userId: conv.femaleUserId,
+          direction: 'credit',
+          category: 'paid_chat',
+          title: 'Private Chat Earning',
+          details: 'Chat session share',
+          amountInr: chatFemaleInr,
+        },
+      }),
+    ]);
+  }
 
   const recipientId = conv.maleUserId === req.auth!.sub ? conv.femaleUserId : conv.maleUserId;
   const mediaUrl = msg.mediaKey ? await resolveKey(msg.mediaKey) : undefined;
@@ -806,15 +860,22 @@ appRouter.post('/calls/start', requireAuth('user'), async (req: AuthedRequest, r
     return;
   }
 
-  const [sub, creator] = await Promise.all([
-    prisma.subscription.findFirst({
-      where: { userId: req.auth!.sub, status: 'active', expiresAt: { gt: new Date() } },
-    }),
+  const [wallet, pricingSetting, creator] = await Promise.all([
+    prisma.wallet.findUnique({ where: { userId: req.auth!.sub } }),
+    prisma.platformSetting.findUnique({ where: { key: 'servicePricing' } }),
     prisma.femaleProfile.findUnique({ where: { id: parsed.data.creatorId } }),
   ]);
 
-  if (!sub) {
-    res.status(402).json({ error: 'Active Private Space subscription required to call.' });
+  const sp = (pricingSetting?.value as Record<string, number> | null) ?? {};
+  const ratePerMin =
+    parsed.data.type === 'video'
+      ? Number(sp.videoCallCoinsPerMin ?? 80)
+      : parsed.data.type === 'random'
+        ? Number(sp.randomVideoCoinsPerMin ?? 90)
+        : Number(sp.audioCallCoinsPerMin ?? 40);
+
+  if ((!wallet || wallet.coinsBalance < ratePerMin) && (wallet?.freeTalkMinutes ?? 0) <= 0) {
+    res.status(402).json({ error: `Insufficient coins (${ratePerMin} coins/min required). Please recharge.` });
     return;
   }
   if (!creator || creator.status === 'offline') {
@@ -828,7 +889,7 @@ appRouter.post('/calls/start', requireAuth('user'), async (req: AuthedRequest, r
 
   await prisma.femaleProfile.update({ where: { id: creator.id }, data: { status: 'busy' } });
   getIO()?.emit('presence:update', { creatorId: creator.id, status: 'busy' });
-  res.json({ ok: true, creatorId: creator.id });
+  res.json({ ok: true, creatorId: creator.id, ratePerMin });
 });
 
 appRouter.post('/calls/end', requireAuth('user'), async (req: AuthedRequest, res) => {
@@ -843,19 +904,89 @@ appRouter.post('/calls/end', requireAuth('user'), async (req: AuthedRequest, res
     return;
   }
 
-  const creator = await prisma.femaleProfile.findUnique({ where: { id: parsed.data.creatorId } });
+  const [creator, pricingSetting, callerWallet] = await Promise.all([
+    prisma.femaleProfile.findUnique({ where: { id: parsed.data.creatorId } }),
+    prisma.platformSetting.findUnique({ where: { key: 'servicePricing' } }),
+    prisma.wallet.findUnique({ where: { userId: req.auth!.sub } }),
+  ]);
+
   if (creator) {
-    await prisma.femaleProfile.update({ where: { id: creator.id }, data: { status: 'online' } });
-    await prisma.callRecord.create({
-      data: {
-        callerId: req.auth!.sub,
-        receiverId: creator.userId,
-        type: parsed.data.type,
-        status: parsed.data.durationSec > 2 ? 'completed' : 'missed',
-        durationSec: parsed.data.durationSec,
-        coinsOrInr: 0,
-        isFemaleEarning: false,
-      },
+    const sp = (pricingSetting?.value as Record<string, number> | null) ?? {};
+    const maleCoinsPerMin =
+      parsed.data.type === 'video'
+        ? Number(sp.videoCallCoinsPerMin ?? 80)
+        : parsed.data.type === 'random'
+          ? Number(sp.randomVideoCoinsPerMin ?? 90)
+          : Number(sp.audioCallCoinsPerMin ?? 40);
+    const femaleInrPerMin =
+      parsed.data.type === 'video'
+        ? Number(sp.videoCallFemaleInrPerMin ?? 36)
+        : parsed.data.type === 'random'
+          ? Number(sp.randomVideoFemaleInrPerMin ?? 40)
+          : Number(sp.audioCallFemaleInrPerMin ?? 18);
+
+    const minsBilled = parsed.data.durationSec > 2 ? Math.max(1, Math.ceil(parsed.data.durationSec / 60)) : 0;
+    const rawCoins = minsBilled * maleCoinsPerMin;
+    const coinsCharged = Math.min(rawCoins, callerWallet?.coinsBalance ?? 0);
+
+    // Duration-based female payout rule: <30s => 0, 30s..80s => half-min, >80s => full rate
+    let femaleEarnedInr = 0;
+    if (parsed.data.durationSec >= 30 && parsed.data.durationSec <= 80) {
+      femaleEarnedInr = Math.round(femaleInrPerMin * 0.5);
+    } else if (parsed.data.durationSec > 80) {
+      femaleEarnedInr = Math.ceil(parsed.data.durationSec / 60) * femaleInrPerMin;
+    }
+
+    const category = parsed.data.type === 'voice' ? 'voice_call' : 'video_call';
+    await prisma.$transaction(async (tx) => {
+      await tx.femaleProfile.update({ where: { id: creator.id }, data: { status: 'online' } });
+      await tx.callRecord.create({
+        data: {
+          callerId: req.auth!.sub,
+          receiverId: creator.userId,
+          type: parsed.data.type,
+          status: parsed.data.durationSec > 2 ? 'completed' : 'missed',
+          durationSec: parsed.data.durationSec,
+          coinsOrInr: coinsCharged,
+          isFemaleEarning: femaleEarnedInr > 0,
+        },
+      });
+      if (coinsCharged > 0) {
+        await tx.wallet.update({
+          where: { userId: req.auth!.sub },
+          data: { coinsBalance: { decrement: coinsCharged } },
+        });
+        await tx.transaction.create({
+          data: {
+            userId: req.auth!.sub,
+            direction: 'debit',
+            category,
+            title: `${parsed.data.type === 'voice' ? 'Audio' : 'Video'} Call (${creator.name})`,
+            details: `${minsBilled} min @ ${maleCoinsPerMin} coins/min`,
+            amountInr: 0,
+            coins: coinsCharged,
+            durationMins: minsBilled,
+            counterpartyName: creator.name,
+          },
+        });
+      }
+      if (femaleEarnedInr > 0) {
+        await tx.wallet.update({
+          where: { userId: creator.userId },
+          data: { earningsInrBalance: { increment: femaleEarnedInr } },
+        });
+        await tx.transaction.create({
+          data: {
+            userId: creator.userId,
+            direction: 'credit',
+            category,
+            title: `${parsed.data.type === 'voice' ? 'Audio' : 'Video'} Call Earning`,
+            details: `${Math.floor(parsed.data.durationSec / 60)}m ${parsed.data.durationSec % 60}s`,
+            amountInr: femaleEarnedInr,
+            durationMins: minsBilled,
+          },
+        });
+      }
     });
     getIO()?.emit('presence:update', { creatorId: creator.id, status: 'online' });
   }

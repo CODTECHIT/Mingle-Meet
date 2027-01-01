@@ -200,7 +200,13 @@ export const ChatDetailScreen: React.FC = () => {
             {conv.verified && <VerifiedTick size="xs" />}
           </div>
           <p className="text-[10.5px] text-[#4ADE80]">
-            {partnerTyping ? 'Typing...' : conv.online ? 'Online • Encrypted Chat' : 'Recently active'}
+            {partnerTyping
+              ? 'Typing...'
+              : state.currentUser?.role === 'male'
+                ? `${conv.online ? 'Online • ' : ''}Rate: ${state.servicePricing?.privateChatCoinsPerMin ?? 10} coins/min`
+                : conv.online
+                  ? 'Online • Encrypted Chat'
+                  : 'Recently active'}
           </p>
         </div>
 

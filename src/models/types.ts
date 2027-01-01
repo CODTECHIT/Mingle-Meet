@@ -407,9 +407,18 @@ export interface ServicePricing {
   videoCallCoinsPerMin: number;
   videoCallFemaleInrPerMin: number;
   randomChatCoinsPerMin: number;
+  randomChatFemaleInrPerMin?: number;
+  randomAudioCoinsPerMin?: number;
+  randomAudioFemaleInrPerMin?: number;
   randomVideoCoinsPerMin: number;
+  randomVideoFemaleInrPerMin?: number;
   liveStreamCoinsPerMin: number;
+  liveStreamFemaleInrPerMin?: number;
   groupRoomCoinsPerMin: number;
+  groupRoomFemaleInrPerMin?: number;
+  minWithdrawalInr?: number;
+  referralBonusCoins?: number;
+  welcomeBonusCoins?: number;
 }
 
 export interface FreeCoinsConfig {

@@ -638,16 +638,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const openChatWithCreator = (creator: FemaleProfile) => {
-    if (state.currentUser?.role === 'male' && !isSubscribed) {
-      showToast('Subscribe to a Private Space plan to chat with creators.', 'gold');
-      navigate('male_private_space');
-      return;
-    }
-    const existing = state.maleConversations.find((c) => c.participantId === creator.id);
+    const existing = state.maleConversations.find(
+      (c) => c.participantId === creator.id || c.participantId === creator.userId,
+    );
     if (existing) {
       openConversation(existing.id);
       return;
     }
+    syncApi('/conversations', 'POST', { partnerUserId: creator.userId });
     const newConv: Conversation = {
       id: `conv_${Date.now()}`,
       participantId: creator.id,
@@ -737,9 +735,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const openLiveViewer = (sessionId: string) => {
-    if (state.currentUser?.role === 'male' && !isSubscribed) {
-      showToast('Subscribe to a Private Space plan to join live rooms.', 'gold');
-      navigate('male_private_space');
+    const liveRate = state.servicePricing?.liveStreamCoinsPerMin ?? 20;
+    if (
+      state.currentUser?.role === 'male' &&
+      liveRate > 0 &&
+      currentWallet.coinsBalance < liveRate &&
+      state.freeTalkMinutes <= 0
+    ) {
+      showToast(`Insufficient coins (${liveRate} coins/min required for Live). Please recharge.`, 'gold');
+      navigate('wallet');
       return;
     }
     if (!requireVerified('join live rooms')) return;
@@ -760,8 +764,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     _coinsPerMin: number,
     incoming = false
   ) => {
+    const targetCreator = state.creators.find((c) => c.id === partnerId || c.userId === partnerId);
     if (!incoming) {
-      const targetCreator = state.creators.find((c) => c.id === partnerId || c.userId === partnerId);
       if (targetCreator?.status === 'offline') {
         showToast(`${partnerName} is currently offline.`, 'gold');
         return;
@@ -771,12 +775,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return;
       }
     }
-    if (!incoming && state.currentUser?.role === 'male' && !isSubscribed) {
-      showToast('Subscribe to a Private Space plan to call creators.', 'gold');
-      navigate('male_private_space');
+    const effectiveRate =
+      type === 'video'
+        ? (state.servicePricing?.videoCallCoinsPerMin ?? 80)
+        : (state.servicePricing?.audioCallCoinsPerMin ?? 40);
+
+    if (
+      !incoming &&
+      state.currentUser?.role === 'male' &&
+      effectiveRate > 0 &&
+      currentWallet.coinsBalance < effectiveRate &&
+      state.freeTalkMinutes <= 0
+    ) {
+      showToast(`Insufficient coins (${effectiveRate} coins/min required). Please recharge.`, 'gold');
+      navigate('wallet');
       return;
     }
     if (!requireVerified(`start a ${type} call`)) return;
+    if (!incoming && targetCreator) {
+      syncApi('/calls/start', 'POST', { creatorId: targetCreator.id, type });
+    }
     setState((prev) => ({
       ...prev,
       creators: prev.creators.map((c) =>
@@ -792,7 +810,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       type,
       status: 'ringing',
       incoming,
-      coinsPerMin: 0,
+      coinsPerMin: effectiveRate,
       startedAt: new Date().toISOString(),
       durationSec: 0,
       totalCoins: 0,
@@ -858,9 +876,29 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return c;
       });
 
-    const mins = Math.max(1, Math.ceil(durationSec / 60));
-    const coinsSpent = durationSec > 2 ? mins * activeCall.coinsPerMin : 0;
-    const inrEarned = Math.round(coinsSpent * 1.6);
+    const targetCreator = state.creators.find(
+      (c) => c.id === partnerTargetId || c.userId === partnerTargetId,
+    );
+    if (targetCreator) {
+      syncApi('/calls/end', 'POST', {
+        creatorId: targetCreator.id,
+        type: activeCall.type,
+        durationSec,
+      });
+    }
+
+    const mins = durationSec > 2 ? Math.max(1, Math.ceil(durationSec / 60)) : 0;
+    const coinsSpent = mins * activeCall.coinsPerMin;
+    const femaleRate =
+      activeCall.type === 'video'
+        ? (state.servicePricing?.videoCallFemaleInrPerMin ?? 36)
+        : (state.servicePricing?.audioCallFemaleInrPerMin ?? 18);
+    const inrEarned =
+      durationSec < 30
+        ? 0
+        : durationSec <= 80
+          ? Math.round(femaleRate * 0.5)
+          : Math.ceil(durationSec / 60) * femaleRate;
 
     if (coinsSpent > 0) {
       setState((prev) => {
@@ -1110,12 +1148,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const sendMessage: AppContextValue['sendMessage'] = (conversationId, payload) => {
     if (!state.currentUser) return;
+    const chatRate = state.servicePricing?.privateChatCoinsPerMin ?? 10;
     if (payload.gift) {
       if (state.currentUser.role === 'male' && currentWallet.coinsBalance < payload.gift.coins) {
         showToast('Not enough coins. Recharge your wallet to send this gift.', 'gold');
         navigate('wallet');
         return;
       }
+    } else if (state.currentUser.role === 'male' && chatRate > 0 && currentWallet.coinsBalance < chatRate) {
+      showToast(`Insufficient coins (${chatRate} coins/min required for chat). Please recharge.`, 'gold');
+      navigate('wallet');
+      return;
     }
     syncApi(`/conversations/${conversationId}/messages`, 'POST', {
       kind: payload.kind,
