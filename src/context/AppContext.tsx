@@ -270,26 +270,24 @@ export function calcAge(dob: string): number {
 function initialScreenFromPath(): AppScreen {
   if (typeof window === 'undefined') return 'join';
   const p = window.location.pathname.replace(/\/+$/, '').toLowerCase() || '/';
-  if (p === '/onboarding/male') return 'onboarding_male';
-  if (p === '/onboarding/female') return 'onboarding_female';
   if (p === '/male' || p === '/female') return 'login';
   return 'join';
 }
 
 function pathForScreen(next: AppScreen, userRole?: UserRole | null): string {
-  if (next === 'onboarding_male') return '/onboarding/male';
-  if (next === 'onboarding_female') return '/onboarding/female';
-  if (next === 'join') return '/';
+  if (next === 'join' || next === 'onboarding_male' || next === 'onboarding_female') {
+    return '/onboarding';
+  }
   if (next === 'login' || next === 'forgot_password') {
     if (typeof window !== 'undefined') {
       const cur = window.location.pathname.replace(/\/+$/, '').toLowerCase();
       if (cur === '/male' || cur === '/female') return cur;
     }
-    return '/';
+    return '/onboarding';
   }
   if (next.startsWith('female_') || userRole === 'female') return '/female';
   if (next.startsWith('male_') || userRole === 'male') return '/male';
-  return '/';
+  return '/onboarding';
 }
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
