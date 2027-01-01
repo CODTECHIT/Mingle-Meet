@@ -11,7 +11,7 @@ export const appRouter = Router();
 
 async function resolveKey(key: string | null | undefined): Promise<string> {
   if (!key) return '';
-  if (key.startsWith('http://') || key.startsWith('https://')) return key;
+  if (key.startsWith('http://') || key.startsWith('https://') || key.startsWith('/assets/')) return key;
   return createPresignedViewUrl({ key, expiresInSeconds: 3600 });
 }
 

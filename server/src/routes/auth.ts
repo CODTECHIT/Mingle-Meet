@@ -197,7 +197,11 @@ authRouter.post('/register', authLimiter, async (req, res) => {
   });
   setRefreshCookie(res, refreshToken);
 
-  const avatarUrl = user.avatarKey ? await createPresignedViewUrl({ key: user.avatarKey }) : '';
+  const avatarUrl = user.avatarKey
+    ? user.avatarKey.startsWith('/assets/') || user.avatarKey.startsWith('http')
+      ? user.avatarKey
+      : await createPresignedViewUrl({ key: user.avatarKey })
+    : '';
   res.status(201).json({
     accessToken,
     user: {
@@ -271,7 +275,11 @@ authRouter.post('/login', authLimiter, async (req, res) => {
   });
   setRefreshCookie(res, refreshToken);
 
-  const avatarUrl = user.avatarKey ? await createPresignedViewUrl({ key: user.avatarKey }) : '';
+  const avatarUrl = user.avatarKey
+    ? user.avatarKey.startsWith('/assets/') || user.avatarKey.startsWith('http')
+      ? user.avatarKey
+      : await createPresignedViewUrl({ key: user.avatarKey })
+    : '';
   res.json({
     accessToken,
     user: {

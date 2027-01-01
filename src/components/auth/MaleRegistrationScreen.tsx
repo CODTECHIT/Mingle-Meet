@@ -20,6 +20,13 @@ import { uploadMediaFile } from '../../services/mediaUpload';
 import { MINGLE_ASSETS } from '../../theme/theme';
 import { DobSelector, GlowButton, StepIndicator } from '../shared/CommonUI';
 
+const MALE_AI_AVATARS = [
+  { id: 'male-1', url: '/assets/avatars/male-1.jpg', label: 'Aarav' },
+  { id: 'male-2', url: '/assets/avatars/male-2.jpg', label: 'Kabir' },
+  { id: 'male-3', url: '/assets/avatars/male-3.jpg', label: 'Rohan' },
+  { id: 'male-4', url: '/assets/avatars/male-4.jpg', label: 'Vikram' },
+];
+
 export const MaleRegistrationScreen: React.FC = () => {
   const { navigate, isHandleAvailable, registerUser, openLegalDoc } = useApp();
   const [step, setStep] = useState(1);
@@ -33,6 +40,7 @@ export const MaleRegistrationScreen: React.FC = () => {
   const [city, setCity] = useState('');
   const [languages, setLanguages] = useState('');
   const [interests, setInterests] = useState('');
+  const [selectedAiAvatar, setSelectedAiAvatar] = useState(MALE_AI_AVATARS[0].url);
   const [avatarKey, setAvatarKey] = useState('');
   const [avatarPreview, setAvatarPreview] = useState('');
   const [idDocumentKey, setIdDocumentKey] = useState('');
@@ -103,8 +111,8 @@ export const MaleRegistrationScreen: React.FC = () => {
         city,
         languages: languages.split(',').map((s) => s.trim()).filter(Boolean),
         interests: interests.split(',').map((s) => s.trim()).filter(Boolean),
-        avatar: avatarPreview,
-        avatarKey: avatarKey || undefined,
+        avatar: avatarPreview || selectedAiAvatar,
+        avatarKey: avatarKey || selectedAiAvatar,
         idUploaded: true,
         idDocumentKey,
         selfieUploaded: true,
@@ -279,6 +287,55 @@ export const MaleRegistrationScreen: React.FC = () => {
                   className="w-full h-10 rounded-xl bg-[#13030A] border border-[#8A1A4C]/80 px-3 text-xs text-white placeholder-[#D9C9D0]/50 focus:outline-none focus:border-[#FFC928]"
                 />
               </label>
+            </div>
+
+            {/* AI Avatar Selector or Custom Photo Upload */}
+            <div className="pt-1 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[10.5px] font-medium text-[#D9C9D0]">
+                  Choose an AI Avatar (or upload your photo)
+                </span>
+                {avatarKey && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAvatarKey('');
+                      setAvatarPreview('');
+                    }}
+                    className="text-[10px] font-semibold text-[#FFC928] cursor-pointer"
+                  >
+                    Use AI Avatar
+                  </button>
+                )}
+              </div>
+              <div className="grid grid-cols-4 gap-2">
+                {MALE_AI_AVATARS.map((av) => {
+                  const isSelected = !avatarKey && selectedAiAvatar === av.url;
+                  return (
+                    <button
+                      key={av.id}
+                      type="button"
+                      onClick={() => {
+                        setAvatarKey('');
+                        setAvatarPreview('');
+                        setSelectedAiAvatar(av.url);
+                      }}
+                      className={`relative rounded-xl overflow-hidden aspect-square border-2 transition cursor-pointer ${
+                        isSelected
+                          ? 'border-[#FFC928] shadow-[0_0_12px_rgba(255,201,40,0.65)] scale-[1.03]'
+                          : 'border-[#8A1A4C]/60 opacity-75 hover:opacity-100'
+                      }`}
+                    >
+                      <img src={av.url} alt={av.label} className="w-full h-full object-cover" />
+                      {isSelected && (
+                        <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-[#FFC928] text-[#1A050E] flex items-center justify-center">
+                          <Check size={10} strokeWidth={3.2} />
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
 
