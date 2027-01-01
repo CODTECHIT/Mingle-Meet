@@ -347,7 +347,9 @@ export const DobSelector: React.FC<{
 }> = ({ value, onChange, accent = 'gold' }) => {
   const [text, setText] = useState(() => isoToDisplay(value));
   const dateInputRef = useRef<HTMLInputElement | null>(null);
-  const maxDate = new Date(Date.now() - 18 * 365.25 * 86400000).toISOString().slice(0, 10);
+  const maxDateObj = new Date();
+  maxDateObj.setFullYear(maxDateObj.getFullYear() - 18);
+  const maxDate = maxDateObj.toISOString().slice(0, 10);
 
   const handleTextChange = (raw: string) => {
     const digits = raw.replace(/\D/g, '').slice(0, 8);
@@ -362,7 +364,13 @@ export const DobSelector: React.FC<{
       const dd = Number(digits.slice(0, 2));
       const mm = Number(digits.slice(2, 4));
       const yyyy = Number(digits.slice(4, 8));
-      if (dd >= 1 && dd <= 31 && mm >= 1 && mm <= 12 && yyyy >= 1920) {
+      const check = new Date(yyyy, mm - 1, dd);
+      if (
+        yyyy >= 1920 &&
+        check.getFullYear() === yyyy &&
+        check.getMonth() === mm - 1 &&
+        check.getDate() === dd
+      ) {
         onChange(`${yyyy}-${String(mm).padStart(2, '0')}-${String(dd).padStart(2, '0')}`);
         return;
       }

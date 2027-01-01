@@ -238,12 +238,33 @@ function nowDateLabel(): string {
 }
 
 export function calcAge(dob: string): number {
-  const birth = new Date(dob);
-  const ref = new Date('2026-12-22');
-  let age = ref.getFullYear() - birth.getFullYear();
-  const m = ref.getMonth() - birth.getMonth();
-  if (m < 0 || (m === 0 && ref.getDate() < birth.getDate())) age--;
-  return age;
+  if (!dob) return 0;
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dob.trim());
+  if (!match) {
+    const birth = new Date(dob);
+    if (Number.isNaN(birth.getTime())) return 0;
+    const now = new Date();
+    let age = now.getFullYear() - birth.getFullYear();
+    const mon = now.getMonth() - birth.getMonth();
+    if (mon < 0 || (mon === 0 && now.getDate() < birth.getDate())) age--;
+    return Math.max(0, age);
+  }
+  const yyyy = Number(match[1]);
+  const mm = Number(match[2]);
+  const dd = Number(match[3]);
+  const birth = new Date(yyyy, mm - 1, dd);
+  if (
+    birth.getFullYear() !== yyyy ||
+    birth.getMonth() !== mm - 1 ||
+    birth.getDate() !== dd
+  ) {
+    return 0;
+  }
+  const now = new Date();
+  let age = now.getFullYear() - yyyy;
+  const mon = now.getMonth() - (mm - 1);
+  if (mon < 0 || (mon === 0 && now.getDate() < dd)) age--;
+  return Math.max(0, age);
 }
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {

@@ -16,6 +16,7 @@ import {
   User,
 } from 'lucide-react';
 import { calcAge, useApp } from '../../context/AppContext';
+import { apiRequest } from '../../services/apiClient';
 import { uploadMediaFile } from '../../services/mediaUpload';
 import { MINGLE_ASSETS } from '../../theme/theme';
 import { DobSelector, GlowButton, StepIndicator } from '../shared/CommonUI';
@@ -48,6 +49,7 @@ export const MaleRegistrationScreen: React.FC = () => {
   const [selfieKey, setSelfieKey] = useState('');
   const [selfieName, setSelfieName] = useState('');
   const [uploading, setUploading] = useState<'avatar' | 'id' | 'selfie' | null>(null);
+  const [checkingAge, setCheckingAge] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(true);
   const [error, setError] = useState('');
@@ -80,7 +82,7 @@ export const MaleRegistrationScreen: React.FC = () => {
     }
   };
 
-  const nextStep = () => {
+  const nextStep = async () => {
     setError('');
     if (!fullName.trim()) return setError('Please enter your full name.');
     if (!email.includes('@')) return setError('Please enter a valid email.');
@@ -90,7 +92,18 @@ export const MaleRegistrationScreen: React.FC = () => {
       return setError('You must be at least 18 years old to join Mingle.');
     }
     if (!handleOk) return setError('Choose a unique profile name (3+ characters).');
-    setStep(2);
+    setCheckingAge(true);
+    try {
+      await apiRequest<{ eligible: boolean; age: number }>('/auth/check-age', {
+        method: 'POST',
+        body: JSON.stringify({ dateOfBirth: dob }),
+      });
+      setStep(2);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'You must be at least 18 years old to join Mingle.');
+    } finally {
+      setCheckingAge(false);
+    }
   };
 
   const submit = async () => {
@@ -204,6 +217,11 @@ export const MaleRegistrationScreen: React.FC = () => {
               </button>
             </label>
             <DobSelector value={dob} onChange={setDob} accent="gold" />
+            {dob && calcAge(dob) < 18 && (
+              <p className="text-[11px] text-[#FF8A8E] px-1">
+                You must be at least 18 years old to register.
+              </p>
+            )}
             <label className="flex items-center rounded-2xl bg-[#1A050E] border-[1.5px] border-[#FFC928]/60 px-3.5 h-12">
               <AtSign size={17} className="text-[#FFC928] mr-3 shrink-0" />
               <input
@@ -231,8 +249,8 @@ export const MaleRegistrationScreen: React.FC = () => {
           )}
 
           <div className="mt-auto pt-5">
-            <GlowButton variant="gold" size="lg" fullWidth onClick={nextStep}>
-              Continue <ArrowRight size={18} />
+            <GlowButton variant="gold" size="lg" fullWidth onClick={nextStep} disabled={checkingAge}>
+              {checkingAge ? 'Verifying Age...' : 'Continue'} <ArrowRight size={18} />
             </GlowButton>
           </div>
         </div>

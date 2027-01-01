@@ -14,13 +14,32 @@ import { authLimiter, otpLimiter } from '../middleware/rateLimit.js';
 export const authRouter = Router();
 
 function calcAge(dob: string): number {
-  const birth = new Date(dob);
-  if (Number.isNaN(birth.getTime())) return 0;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dob.trim());
+  if (!m) {
+    const birth = new Date(dob);
+    if (Number.isNaN(birth.getTime())) return 0;
+    const now = new Date();
+    let age = now.getFullYear() - birth.getFullYear();
+    const mon = now.getMonth() - birth.getMonth();
+    if (mon < 0 || (mon === 0 && now.getDate() < birth.getDate())) age--;
+    return Math.max(0, age);
+  }
+  const yyyy = Number(m[1]);
+  const mm = Number(m[2]);
+  const dd = Number(m[3]);
+  const birth = new Date(yyyy, mm - 1, dd);
+  if (
+    birth.getFullYear() !== yyyy ||
+    birth.getMonth() !== mm - 1 ||
+    birth.getDate() !== dd
+  ) {
+    return 0;
+  }
   const now = new Date();
-  let age = now.getFullYear() - birth.getFullYear();
-  const m = now.getMonth() - birth.getMonth();
-  if (m < 0 || (m === 0 && now.getDate() < birth.getDate())) age--;
-  return age;
+  let age = now.getFullYear() - yyyy;
+  const mon = now.getMonth() - (mm - 1);
+  if (mon < 0 || (mon === 0 && now.getDate() < dd)) age--;
+  return Math.max(0, age);
 }
 
 function setRefreshCookie(res: import('express').Response, token: string) {
@@ -58,6 +77,20 @@ const registerSchema = z.object({
   bankAccountNumber: z.preprocess(emptyToUndefined, z.string().trim().max(40).optional()),
   ifscCode: z.preprocess(emptyToUndefined, z.string().trim().max(20).optional()),
   accountHolderName: z.preprocess(emptyToUndefined, z.string().trim().max(120).optional()),
+});
+
+authRouter.post('/check-age', (req, res) => {
+  const dob = String(req.body?.dateOfBirth ?? '').trim();
+  const age = calcAge(dob);
+  if (!dob || age < 18) {
+    res.status(400).json({
+      eligible: false,
+      age,
+      error: 'You must be at least 18 years old to join Mingle.',
+    });
+    return;
+  }
+  res.json({ eligible: true, age });
 });
 
 authRouter.get('/check-handle', async (req, res) => {
