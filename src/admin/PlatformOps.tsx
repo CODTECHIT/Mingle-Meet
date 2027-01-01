@@ -108,6 +108,9 @@ export const PricingAndRewardsPage: React.FC = () => {
                 <th className="px-3 py-2.5 uppercase">Service</th>
                 <th className="px-3 py-2.5 uppercase">Male Charge (Coins/min)</th>
                 <th className="px-3 py-2.5 uppercase">Female Share (₹/min)</th>
+                <th className="px-3 py-2.5 uppercase">Billing Interval</th>
+                <th className="px-3 py-2.5 uppercase">Min Billed</th>
+                <th className="px-3 py-2.5 uppercase">Status</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#FF2D7A]/20 text-xs">
@@ -133,7 +136,7 @@ export const PricingAndRewardsPage: React.FC = () => {
                       onChange={(e) =>
                         setPricing({ ...pricing, [maleKey]: Math.max(0, Number(e.target.value) || 0) })
                       }
-                      className="w-28 rounded-lg bg-[#1A050E] border border-[#FF2D7A]/45 px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[#FFC928]"
+                      className="w-24 rounded-lg bg-[#1A050E] border border-[#FF2D7A]/45 px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[#FFC928]"
                     />
                   </td>
                   <td className="px-3 py-2">
@@ -144,8 +147,13 @@ export const PricingAndRewardsPage: React.FC = () => {
                       onChange={(e) =>
                         setPricing({ ...pricing, [femaleKey]: Math.max(0, Number(e.target.value) || 0) })
                       }
-                      className="w-28 rounded-lg bg-[#1A050E] border border-[#FFC928]/45 px-2.5 py-1.5 text-xs text-[#FFE36B] focus:outline-none focus:border-[#FFC928]"
+                      className="w-24 rounded-lg bg-[#1A050E] border border-[#FFC928]/45 px-2.5 py-1.5 text-xs text-[#FFE36B] focus:outline-none focus:border-[#FFC928]"
                     />
+                  </td>
+                  <td className="px-3 py-2 text-[#D9C9D0] whitespace-nowrap">Per minute</td>
+                  <td className="px-3 py-2 text-[#D9C9D0] whitespace-nowrap">None</td>
+                  <td className="px-3 py-2 whitespace-nowrap">
+                    <Badge value={Number(pricing[maleKey] ?? 0) > 0 ? 'Active' : 'Free'} tone="green" />
                   </td>
                 </tr>
               ))}
@@ -270,21 +278,25 @@ export const PricingAndRewardsPage: React.FC = () => {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-[#4B0B2E]/90 text-[#FFE36B] text-[11px] font-bold border-b border-[#FF4D97]/35">
-                <th className="px-3 py-2.5 uppercase">Coins</th>
+                <th className="px-3 py-2.5 uppercase">Base Coins</th>
                 <th className="px-3 py-2.5 uppercase">Bonus</th>
+                <th className="px-3 py-2.5 uppercase">Total Coins</th>
                 <th className="px-3 py-2.5 uppercase">Price</th>
                 <th className="px-3 py-2.5 uppercase">Tag</th>
                 <th className="px-3 py-2.5 uppercase text-right">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#FF2D7A]/20">
-              {state.coinPacks.map((pack) => (
+              {state.coinPacks.map((pack) => {
+                const bonus = pack.bonusCoins ?? pack.bonus ?? 0;
+                return (
                 <tr key={pack.id} className="hover:bg-[#FF1469]/10">
-                  <td className="px-3 py-2.5 text-xs font-bold text-white whitespace-nowrap">{pack.coins} Coins</td>
-                  <td className="px-3 py-2.5 text-xs font-semibold text-[#34D399] whitespace-nowrap">+{pack.bonusCoins ?? pack.bonus ?? 0}</td>
+                  <td className="px-3 py-2.5 text-xs font-bold text-white whitespace-nowrap">{pack.coins.toLocaleString('en-IN')} Coins</td>
+                  <td className="px-3 py-2.5 text-xs font-semibold text-[#34D399] whitespace-nowrap">+{bonus.toLocaleString('en-IN')}</td>
+                  <td className="px-3 py-2.5 text-xs font-extrabold text-[#FFE36B] whitespace-nowrap">{(pack.coins + bonus).toLocaleString('en-IN')}</td>
                   <td className="px-3 py-2.5 text-xs font-bold text-[#FFC928] whitespace-nowrap">{fmtInr(pack.priceInr)}</td>
                   <td className="px-3 py-2.5 whitespace-nowrap">
-                    {pack.tag ? <Badge value={pack.tag} tone="gold" /> : <span className="text-xs text-[#9E8892]">—</span>}
+                    {pack.tag ? <Badge value={pack.tag} tone="gold" /> : pack.popular ? <Badge value="Popular" tone="pink" /> : <span className="text-xs text-[#9E8892]">Active</span>}
                   </td>
                   <td className="px-3 py-2.5 text-right whitespace-nowrap">
                     <div className="inline-flex items-center gap-1.5">
@@ -306,7 +318,8 @@ export const PricingAndRewardsPage: React.FC = () => {
                     </div>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>

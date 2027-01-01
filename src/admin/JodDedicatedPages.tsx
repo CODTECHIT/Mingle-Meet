@@ -528,8 +528,12 @@ export const RandomConnectAdminPage: React.FC = () => {
 export const WalletManagementPage: React.FC = () => {
   const { state, adminAdjustUserCoins } = useApp();
   const [roleTab, setRoleTab] = useState<'all' | 'male' | 'female'>('all');
+  const [txType, setTxType] = useState<'all' | 'coin_recharge' | 'video_call' | 'voice_call' | 'paid_chat' | 'fan_gifts'>('all');
   const users = (state.registeredUsers ?? []).filter(
     (u) => roleTab === 'all' || u.role === roleTab,
+  );
+  const walletLogs = (state.memberTransactions ?? []).filter(
+    (t) => txType === 'all' || t.category === txType,
   );
 
   const totalMaleCoins = (state.registeredUsers ?? [])
@@ -627,6 +631,71 @@ export const WalletManagementPage: React.FC = () => {
                   </tr>
                 );
               })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Coin Ledger Logs by Type (Jod A51 parity) */}
+      <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-[22px] sm:rounded-3xl p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-bold text-white">Coin Ledger Logs ({walletLogs.length})</h3>
+          <div className="flex flex-wrap gap-1.5">
+            {(
+              [
+                ['all', 'All'],
+                ['coin_recharge', 'Recharge'],
+                ['video_call', 'Video'],
+                ['voice_call', 'Audio'],
+                ['paid_chat', 'Chat'],
+                ['fan_gifts', 'Gifts'],
+              ] as const
+            ).map(([val, label]) => (
+              <button
+                key={val}
+                type="button"
+                onClick={() => setTxType(val)}
+                className={`px-3 py-1 rounded-full text-[11px] font-bold cursor-pointer ${
+                  txType === val ? 'mingle-chip-active text-white' : 'mingle-chip-idle text-[#F1DDE6]'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="overflow-x-auto rounded-2xl border border-[#FF4D97]/40 bg-[#2E071D]/90">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-[#4B0B2E]/90 text-[#FFE36B] text-[11px] font-bold border-b border-[#FF4D97]/35">
+                <th className="px-3 py-2.5 uppercase">Date</th>
+                <th className="px-3 py-2.5 uppercase">Title</th>
+                <th className="px-3 py-2.5 uppercase">Category</th>
+                <th className="px-3 py-2.5 uppercase text-right">Coins / Amount</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#FF2D7A]/20">
+              {walletLogs.slice(0, 25).map((t) => (
+                <tr key={t.id} className="hover:bg-[#FF1469]/10">
+                  <td className="px-3 py-2 text-xs text-[#D9C9D0] whitespace-nowrap">{t.dateLabel}</td>
+                  <td className="px-3 py-2 text-xs font-bold text-white whitespace-nowrap">
+                    {t.title} <span className="text-[#9E8892] font-normal">({t.details})</span>
+                  </td>
+                  <td className="px-3 py-2 whitespace-nowrap">
+                    <Badge value={t.category.replace('_', ' ')} tone="pink" />
+                  </td>
+                  <td className="px-3 py-2 text-xs font-extrabold text-[#FFE36B] text-right whitespace-nowrap">
+                    {t.coins ? `${t.direction === 'debit' ? '-' : '+'}${t.coins} coins` : fmtInr(t.amountInr)}
+                  </td>
+                </tr>
+              ))}
+              {walletLogs.length === 0 && (
+                <tr>
+                  <td colSpan={4} className="px-3 py-6 text-center text-xs text-[#9E8892]">
+                    No coin transactions recorded yet.
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
