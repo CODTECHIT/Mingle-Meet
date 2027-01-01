@@ -209,6 +209,15 @@ const CallsListBase: React.FC<{ mode: 'voice' | 'video'; title: string }> = ({ m
     );
   }, [state.callHistory, mode, query]);
 
+  const ratePerMin =
+    mode === 'video'
+      ? (state.servicePricing?.videoCallCoinsPerMin ?? 80)
+      : (state.servicePricing?.audioCallCoinsPerMin ?? 40);
+  const totalCoins = useMemo(
+    () => rows.reduce((s, c) => s + (c.coinsSpent ?? c.coinsOrInr ?? 0), 0),
+    [rows]
+  );
+
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-2 gap-3">
@@ -217,8 +226,8 @@ const CallsListBase: React.FC<{ mode: 'voice' | 'video'; title: string }> = ({ m
           <p className="text-2xl font-extrabold text-white mt-0.5">{rows.length}</p>
         </div>
         <div className="mingle-panel-gold light-streak-top light-streak-bottom rounded-2xl p-4">
-          <p className="text-xs font-semibold text-[#FFE36B]">Billing Model</p>
-          <p className="text-lg font-extrabold text-white mt-0.5">Subscription Included</p>
+          <p className="text-xs font-semibold text-[#FFE36B]">Coin Rate ({ratePerMin}/min)</p>
+          <p className="text-lg font-extrabold text-white mt-0.5">{totalCoins.toLocaleString('en-IN')} coins billed</p>
         </div>
       </div>
 
@@ -240,7 +249,7 @@ const CallsListBase: React.FC<{ mode: 'voice' | 'video'; title: string }> = ({ m
                 <th className="px-3 py-2.5 uppercase">Creator</th>
                 <th className="px-3 py-2.5 uppercase">Type</th>
                 <th className="px-3 py-2.5 uppercase">Duration</th>
-                <th className="px-3 py-2.5 uppercase">Access</th>
+                <th className="px-3 py-2.5 uppercase">Coins</th>
                 <th className="px-3 py-2.5 uppercase">Status</th>
                 <th className="px-3 py-2.5 uppercase">Timestamp</th>
               </tr>
@@ -253,7 +262,9 @@ const CallsListBase: React.FC<{ mode: 'voice' | 'video'; title: string }> = ({ m
                   </td>
                 </tr>
               ) : (
-                rows.map((call) => (
+                rows.map((call) => {
+                  const coins = call.coinsSpent ?? call.coinsOrInr ?? 0;
+                  return (
                   <tr key={call.id} className="hover:bg-[#FF1469]/10">
                     <td className="px-3 py-2.5 whitespace-nowrap">
                       <div className="flex items-center gap-2.5">
@@ -275,7 +286,9 @@ const CallsListBase: React.FC<{ mode: 'voice' | 'video'; title: string }> = ({ m
                       {Math.floor(call.durationSec / 60)}m {call.durationSec % 60}s
                     </td>
                     <td className="px-3 py-2.5 whitespace-nowrap">
-                      <Badge value="Plan Included" tone="gold" />
+                      <span className="text-xs font-bold text-[#FFE36B] tabular-nums">
+                        {coins.toLocaleString('en-IN')} coins
+                      </span>
                     </td>
                     <td className="px-3 py-2.5 whitespace-nowrap">
                       <Badge value={call.status} />
@@ -284,7 +297,8 @@ const CallsListBase: React.FC<{ mode: 'voice' | 'video'; title: string }> = ({ m
                       <DateTimeCell iso={call.timestamp} />
                     </td>
                   </tr>
-                ))
+                  );
+                })
               )}
             </tbody>
           </table>
