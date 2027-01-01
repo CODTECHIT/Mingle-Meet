@@ -379,9 +379,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     const uid = data.currentUser.id;
     const isFemale = data.currentUser.role === 'female';
+    const selfCreator = isFemale ? (data.creators ?? []).find((c) => c.userId === uid) : undefined;
     setState((prev) => ({
       ...prev,
       currentUser: data.currentUser,
+      creatorOnline: selfCreator ? selfCreator.status !== 'offline' : prev.creatorOnline,
       registeredUsers: [data.currentUser],
       wallets: data.wallet ? { ...prev.wallets, [uid]: data.wallet } : prev.wallets,
       verifications: data.verification ? { ...prev.verifications, [uid]: data.verification } : prev.verifications,
@@ -558,6 +560,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [state.currentUser?.id]);
 
   useEffect(() => {
+    const uid = state.currentUser?.id;
+    if (!uid || /^\/admin(\/|$)/i.test(window.location.pathname)) return;
+    const refresh = () => {
+      void hydrateUserBootstrap().catch(() => {});
+    };
+    const onFocus = () => refresh();
+    window.addEventListener('focus', onFocus);
+    const timer = window.setInterval(refresh, 10000);
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      window.clearInterval(timer);
+    };
+  }, [state.currentUser?.id]);
+
+  useEffect(() => {
     if (/^\/admin(\/|$)/i.test(window.location.pathname)) return;
     window.history.replaceState({ screen: screenRef.current }, '');
 
@@ -671,10 +688,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [state.blocks]
   );
 
-  const visibleCreators = useMemo(
-    () => state.creators.filter((c) => !blockedIds.has(c.id) && !blockedIds.has(c.userId)),
-    [state.creators, blockedIds]
-  );
+  const visibleCreators = useMemo(() => {
+    const rank: Record<FemaleProfile['status'], number> = {
+      live: 0,
+      online: 1,
+      busy: 2,
+      new: 3,
+      offline: 4,
+    };
+    return state.creators
+      .filter((c) => !blockedIds.has(c.id) && !blockedIds.has(c.userId))
+      .sort((a, b) => (rank[a.status] ?? 4) - (rank[b.status] ?? 4));
+  }, [state.creators, blockedIds]);
 
   const activeConversations = useMemo(() => {
     const list =
@@ -1527,16 +1552,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return true;
   };
 
-  const toggleCreatorOnline = () => {
+  const toggleCreatorOnline = async () => {
     const nextOnline = !state.creatorOnline;
-    syncApi('/creators/me/status', 'PATCH', { status: nextOnline ? 'online' : 'offline' });
+    const nextStatus = nextOnline ? 'online' : 'offline';
+    try {
+      await apiRequest('/creators/me/status', {
+        method: 'POST',
+        body: JSON.stringify({ status: nextStatus }),
+      });
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Unable to update status.', 'red');
+      return;
+    }
     setState((prev) => {
       const uid = prev.currentUser?.id;
       return {
         ...prev,
         creatorOnline: nextOnline,
         creators: prev.creators.map((c) =>
-          c.userId === uid || c.id === uid ? { ...c, status: nextOnline ? 'online' : 'offline' } : c
+          c.userId === uid || c.id === uid ? { ...c, status: nextStatus } : c
         ),
       };
     });

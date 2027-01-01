@@ -464,7 +464,7 @@ appRouter.post('/users/me/kyc-resubmit', requireAuth('user'), async (req: Authed
   res.json({ ok: true });
 });
 
-appRouter.post('/creators/me/status', requireAuth('user'), async (req: AuthedRequest, res) => {
+const updateCreatorStatusHandler = async (req: AuthedRequest, res: import('express').Response) => {
   const schema = z.object({ status: z.enum(['online', 'offline', 'busy', 'live']) });
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) {
@@ -477,7 +477,10 @@ appRouter.post('/creators/me/status', requireAuth('user'), async (req: AuthedReq
   });
   getIO()?.emit('presence:update', { creatorId: creator.id, status: creator.status });
   res.json({ ok: true, status: creator.status });
-});
+};
+
+appRouter.post('/creators/me/status', requireAuth('user'), updateCreatorStatusHandler);
+appRouter.patch('/creators/me/status', requireAuth('user'), updateCreatorStatusHandler);
 
 appRouter.post('/creators/:id/follow', requireAuth('user'), async (req: AuthedRequest, res) => {
   const creatorId = String(req.params.id);
