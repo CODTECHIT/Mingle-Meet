@@ -391,7 +391,7 @@ export const LiveBroadcasterScreen: React.FC = () => {
               type="button"
               onClick={() => {
                 getSocket()?.emit('live:moderate', {
-                  sessionId: state.liveSessions[0]?.id ?? 'live',
+                  sessionId: activeSessionId ?? state.liveSessions[0]?.id ?? 'live',
                   targetUserId: 'all',
                   action: 'mute',
                 });

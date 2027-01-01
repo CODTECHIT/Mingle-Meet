@@ -244,6 +244,10 @@ adminRouter.get('/bootstrap', async (_req: AuthedRequest, res) => {
       banners.map(async (b) => ({
         ...b,
         imageUrl: await resolveKey(b.imageKey),
+        title: b.headline,
+        subtitle: b.highlightText,
+        cta: b.ctaText,
+        targetScreen: b.actionScreen,
       }))
     ),
     reports: reports.map((r) => ({ ...r, createdAt: r.createdAt.toISOString() })),

@@ -43,6 +43,7 @@ const uploadSchema = z.object({
   contentType: z.string().refine(isAllowedMime, 'Unsupported media type.'),
   type: z.enum(['photo', 'video', 'audio']).default('photo'),
   locked: z.boolean().optional(),
+  requiredTier: z.enum(['free', 'basic', 'premium', 'diamond']).optional(),
   caption: z.string().max(240).optional(),
 });
 
@@ -71,6 +72,7 @@ const confirmSchema = z.object({
   contentType: z.string().refine(isAllowedMime),
   type: z.enum(['photo', 'video', 'audio']).default('photo'),
   locked: z.boolean().optional(),
+  requiredTier: z.enum(['free', 'basic', 'premium', 'diamond']).optional(),
   caption: z.string().max(240).optional(),
 });
 
@@ -94,6 +96,7 @@ mediaRouter.post('/confirm', requireAuth('user'), async (req: AuthedRequest, res
       contentType: parsed.data.contentType,
       sizeBytes: head.contentLength,
       locked: Boolean(parsed.data.locked),
+      requiredTier: parsed.data.requiredTier,
       caption: parsed.data.caption,
     },
   });

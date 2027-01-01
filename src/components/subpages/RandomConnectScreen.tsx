@@ -67,7 +67,7 @@ export const RandomConnectScreen: React.FC = () => {
         matched.id,
         matched.name,
         matched.avatar,
-        mode === 'audio' ? 'voice' : 'video',
+        'random',
         rate
       );
     }

@@ -255,7 +255,18 @@ export const GroupRoomsScreen: React.FC = () => {
           open={giftOpen}
           onClose={() => setGiftOpen(false)}
           recipientName={activeRoom.hostName}
-          onSelectGift={(gift) => sendGiftInLive('ls_1', gift)}
+          onSelectGift={(gift) => {
+            const hostCreator = state.creators.find(
+              (c) => c.id === activeRoom.hostId || c.userId === activeRoom.hostId
+            );
+            if (hostCreator) {
+              void apiRequest('/gifts/send', {
+                method: 'POST',
+                body: JSON.stringify({ creatorId: hostCreator.id, giftId: gift.id }),
+              }).catch(() => {});
+            }
+            showToast(`Sent ${gift.name} ${gift.emoji} to ${activeRoom.hostName}!`, 'gold');
+          }}
         />
       )}
     </div>

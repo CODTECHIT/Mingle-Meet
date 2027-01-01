@@ -32,16 +32,6 @@ export const PrivateFeedScreen: React.FC = () => {
   const [likedOverrides, setLikedOverrides] = useState<Record<string, boolean>>({});
   const [previewPost, setPreviewPost] = useState<FeedPost | null>(null);
 
-  const likedIds = useMemo(
-    () =>
-      posts
-        .filter(({ media }) =>
-          likedOverrides[media.id] !== undefined ? likedOverrides[media.id] : Boolean(media.likedByMe)
-        )
-        .map(({ media }) => media.id),
-    [posts, likedOverrides]
-  );
-
   const userRank = TIER_RANK[activeSubscriptionPlan] ?? 0;
 
   const posts = useMemo<FeedPost[]>(() => {
@@ -53,6 +43,16 @@ export const PrivateFeedScreen: React.FC = () => {
     });
     return list.sort((a, b) => b.media.createdAt.localeCompare(a.media.createdAt));
   }, [visibleCreators]);
+
+  const likedIds = useMemo(
+    () =>
+      posts
+        .filter(({ media }) =>
+          likedOverrides[media.id] !== undefined ? likedOverrides[media.id] : Boolean(media.likedByMe)
+        )
+        .map(({ media }) => media.id),
+    [posts, likedOverrides]
+  );
 
   const isPostLocked = (media: Media) => {
     if (!media.locked) return false;

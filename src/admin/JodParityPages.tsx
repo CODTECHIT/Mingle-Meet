@@ -477,10 +477,10 @@ export const AuditAndExportsPage: React.FC = () => {
       events.push({
         id: `aud-p-${p.id}`,
         group: 'finance',
-        title: `Withdrawal ${p.status} — ${p.creatorName}`,
-        detail: `${fmtInr(p.amountInr)} via ${p.destinationLabel}`,
+        title: `Withdrawal ${p.status} — ${p.creatorName ?? p.creatorId}`,
+        detail: `${fmtInr(p.amountInr)} via ${p.destination ?? p.destinationLabel ?? p.method}`,
         status: p.status,
-        date: p.requestedAt,
+        date: p.dateLabel ?? p.requestedAt ?? p.createdAt,
       });
     });
 
@@ -567,7 +567,14 @@ export const AuditAndExportsPage: React.FC = () => {
         downloadCsv(
           'mingle-payouts.csv',
           ['ID', 'Creator', 'Amount INR', 'Destination', 'Status', 'Requested At'],
-          state.payouts.map((p) => [p.id, p.creatorName, p.amountInr, p.destinationLabel, p.status, p.requestedAt]),
+          state.payouts.map((p) => [
+            p.id,
+            p.creatorName ?? p.creatorId,
+            p.amountInr,
+            p.destination ?? p.destinationLabel ?? p.method,
+            p.status,
+            p.dateLabel ?? p.requestedAt ?? p.createdAt,
+          ]),
         ),
     },
     {
@@ -626,7 +633,16 @@ export const AuditAndExportsPage: React.FC = () => {
         downloadCsv(
           'mingle-group-rooms.csv',
           ['ID', 'Title', 'Host', 'Mode', 'Topic', 'Entry Coins', 'Participants', 'Status'],
-          state.groupRooms.map((g) => [g.id, g.title, g.hostName, g.mode, g.topic, g.entryCoins, g.participants, g.status]),
+          state.groupRooms.map((g) => [
+            g.id,
+            g.title,
+            g.hostName,
+            g.mode,
+            g.category ?? g.topic ?? 'General',
+            g.coinsPerMin ?? g.entryCoins ?? 0,
+            g.participantsCount ?? g.participants ?? 0,
+            g.isLive ? 'live' : (g.status ?? 'ended'),
+          ]),
         ),
     },
     {

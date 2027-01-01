@@ -163,6 +163,7 @@ export const ChatDetailScreen: React.FC = () => {
         kind: 'photo',
         text: 'Shared a photo 📸',
         mediaUrl: res.url || res.objectKey,
+        mediaKey: res.objectKey,
       });
     } catch {
       // Ignore failed upload cleanly without breaking chat

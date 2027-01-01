@@ -32,7 +32,19 @@ appRouter.get('/public/config', async (_req, res) => {
     plans,
     coinPacks,
     gifts,
-    banners: await Promise.all(activeBanners.map(async (b) => ({ ...b, imageUrl: await resolveKey(b.imageKey) }))),
+    banners: await Promise.all(
+      activeBanners.map(async (b) => ({
+        ...b,
+        imageUrl: await resolveKey(b.imageKey),
+        title: b.headline,
+        subtitle: b.highlightText,
+        cta: b.ctaText,
+        targetScreen: b.actionScreen,
+        titleScript: b.headline,
+        titleAccent: b.highlightText,
+        ctaLabel: b.ctaText,
+      }))
+    ),
     commissionRates: settingsMap.commissionRates,
     servicePricing: settingsMap.servicePricing,
     freeCoinsConfig: settingsMap.freeCoinsConfig,
@@ -363,6 +375,13 @@ appRouter.get('/bootstrap', requireAuth('user'), async (req: AuthedRequest, res)
       banners.map(async (b) => ({
         ...b,
         imageUrl: await resolveKey(b.imageKey),
+        title: b.headline,
+        subtitle: b.highlightText,
+        cta: b.ctaText,
+        targetScreen: b.actionScreen,
+        titleScript: b.headline,
+        titleAccent: b.highlightText,
+        ctaLabel: b.ctaText,
       }))
     ),
     creators,
@@ -938,26 +957,42 @@ appRouter.post('/conversations/:id/messages', requireAuth('user'), async (req: A
 
   const recipientId = conv.maleUserId === req.auth!.sub ? conv.femaleUserId : conv.maleUserId;
   const mediaUrl = msg.mediaKey ? await resolveKey(msg.mediaKey) : undefined;
-  getIO()?.to(`user:${recipientId}`).emit('chat:message', { ...msg, mediaUrl });
+  const messagePayload = {
+    ...msg,
+    mediaUrl,
+    createdAt: msg.createdAt.toISOString(),
+    timeLabel: msg.createdAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
+  };
+  getIO()?.to(`user:${recipientId}`).emit('chat:message', {
+    conversationId: convId,
+    message: messagePayload,
+  });
 
-  res.status(201).json({ message: { ...msg, mediaUrl } });
+  res.status(201).json({ message: messagePayload });
 });
 
 appRouter.post('/calls/start', requireAuth('user'), async (req: AuthedRequest, res) => {
   const schema = z.object({
-    creatorId: z.string().min(1),
+    creatorId: z.string().min(1).optional(),
+    receiverUserId: z.string().min(1).optional(),
     type: z.enum(['voice', 'video', 'random']),
   });
   const parsed = schema.safeParse(req.body);
-  if (!parsed.success) {
+  if (!parsed.success || (!parsed.data.creatorId && !parsed.data.receiverUserId)) {
     res.status(400).json({ error: 'Invalid call request.' });
     return;
   }
 
-  const [wallet, pricingSetting, creator] = await Promise.all([
+  const [wallet, pricingSetting, caller, creator] = await Promise.all([
     prisma.wallet.findUnique({ where: { userId: req.auth!.sub } }),
     prisma.platformSetting.findUnique({ where: { key: 'servicePricing' } }),
-    prisma.femaleProfile.findUnique({ where: { id: parsed.data.creatorId } }),
+    prisma.user.findUnique({
+      where: { id: req.auth!.sub },
+      select: { fullName: true, avatarKey: true, role: true },
+    }),
+    parsed.data.creatorId
+      ? prisma.femaleProfile.findUnique({ where: { id: parsed.data.creatorId } })
+      : Promise.resolve(null),
   ]);
 
   const sp = (pricingSetting?.value as Record<string, number> | null) ?? {};
@@ -968,28 +1003,33 @@ appRouter.post('/calls/start', requireAuth('user'), async (req: AuthedRequest, r
         ? Number(sp.randomVideoCoinsPerMin ?? 90)
         : Number(sp.audioCallCoinsPerMin ?? 40);
 
-  if ((!wallet || wallet.coinsBalance < ratePerMin) && (wallet?.freeTalkMinutes ?? 0) <= 0) {
+  if (caller?.role === 'male' && (!wallet || wallet.coinsBalance < ratePerMin) && (wallet?.freeTalkMinutes ?? 0) <= 0) {
     res.status(402).json({ error: `Insufficient coins (${ratePerMin} coins/min required). Please recharge.` });
     return;
   }
-  if (!creator || creator.status === 'offline') {
-    res.status(409).json({ error: 'Creator is currently offline.' });
-    return;
+
+  let targetReceiverId = parsed.data.receiverUserId;
+  if (parsed.data.creatorId) {
+    if (!creator || creator.status === 'offline') {
+      res.status(409).json({ error: 'Creator is currently offline.' });
+      return;
+    }
+    if (creator.status === 'busy') {
+      res.status(409).json({ error: 'Creator is currently busy in another call.' });
+      return;
+    }
+    targetReceiverId = creator.userId;
   }
-  if (creator.status === 'busy') {
-    res.status(409).json({ error: 'Creator is currently busy in another call.' });
+  if (!targetReceiverId) {
+    res.status(404).json({ error: 'Call recipient not found.' });
     return;
   }
 
-  const caller = await prisma.user.findUnique({
-    where: { id: req.auth!.sub },
-    select: { fullName: true, avatarKey: true },
-  });
   const callerAvatar = await resolveKey(caller?.avatarKey);
   const callRec = await prisma.callRecord.create({
     data: {
       callerId: req.auth!.sub,
-      receiverId: creator.userId,
+      receiverId: targetReceiverId,
       type: parsed.data.type,
       status: 'ringing',
       durationSec: 0,
@@ -1003,18 +1043,20 @@ appRouter.post('/calls/start', requireAuth('user'), async (req: AuthedRequest, r
     callerId: req.auth!.sub,
     callerName: caller?.fullName ?? 'Member',
     callerAvatar,
-    receiverId: creator.userId,
-    creatorId: creator.id,
+    receiverId: targetReceiverId,
+    creatorId: creator?.id,
     type: parsed.data.type,
     ratePerMin,
     status: 'ringing',
     createdAt: callRec.createdAt.toISOString(),
   };
 
-  await prisma.femaleProfile.update({ where: { id: creator.id }, data: { status: 'busy' } });
-  getIO()?.to(`user:${creator.userId}`).emit('call:incoming', incomingPayload);
-  getIO()?.emit('presence:update', { creatorId: creator.id, status: 'busy' });
-  res.json({ ok: true, callId, creatorId: creator.id, ratePerMin });
+  if (creator) {
+    await prisma.femaleProfile.update({ where: { id: creator.id }, data: { status: 'busy' } });
+    getIO()?.emit('presence:update', { creatorId: creator.id, status: 'busy' });
+  }
+  getIO()?.to(`user:${targetReceiverId}`).emit('call:incoming', incomingPayload);
+  res.json({ ok: true, callId, creatorId: creator?.id, ratePerMin });
 });
 
 appRouter.get('/calls/incoming', requireAuth('user'), async (req: AuthedRequest, res) => {
@@ -1159,7 +1201,7 @@ appRouter.get('/calls/:callId/signals', requireAuth('user'), async (req: AuthedR
 appRouter.post('/calls/end', requireAuth('user'), async (req: AuthedRequest, res) => {
   const schema = z.object({
     callId: z.string().optional(),
-    creatorId: z.string().min(1),
+    creatorId: z.string().optional(),
     type: z.enum(['voice', 'video', 'random']),
     durationSec: z.coerce.number().int().min(0),
   });

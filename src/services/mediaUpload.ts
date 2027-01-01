@@ -16,6 +16,7 @@ export async function uploadMediaFile(params: {
   onboarding?: boolean;
   type?: 'photo' | 'video' | 'audio';
   locked?: boolean;
+  requiredTier?: 'free' | 'basic' | 'premium' | 'diamond';
   caption?: string;
 }): Promise<{ objectKey: string; url?: string }> {
   const contentType = params.file.type || 'image/jpeg';
@@ -56,10 +57,11 @@ export async function uploadMediaFile(params: {
       method: 'POST',
       body: JSON.stringify({
         objectKey,
-        purpose: params.purpose,
+        purpose: normalizedPurpose,
         contentType,
         type: params.type ?? 'photo',
         locked: params.locked,
+        requiredTier: params.requiredTier,
         caption: params.caption,
       }),
     });

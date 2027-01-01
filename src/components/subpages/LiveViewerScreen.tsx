@@ -36,23 +36,25 @@ export const LiveViewerScreen: React.FC = () => {
   const [liveViewers, setLiveViewers] = useState(session.viewersCount);
   const [livePinnedNote, setLivePinnedNote] = useState(session.pinnedNote ?? '');
   const commentsListRef = useRef<HTMLDivElement | null>(null);
-  const [comments, setComments] = useState<LiveComment[]>([
-    {
-      id: 'lc_1',
-      userId: 'u_sys',
-      userName: 'Mingle Safety',
-      text: 'Welcome! All live rooms are moderated for 18+ respectful online interaction.',
-      createdAt: '',
-    },
-    {
-      id: 'lc_2',
-      userId: 'f_rohit',
-      userName: 'Rohit M',
-      badge: 'VIP',
-      text: 'Awesome stream tonight! 🎶',
-      createdAt: '',
-    },
-  ]);
+  const [comments, setComments] = useState<LiveComment[]>(() =>
+    session.comments && session.comments.length > 0
+      ? session.comments
+      : [
+          {
+            id: 'lc_welcome',
+            userId: 'u_sys',
+            userName: 'Mingle Safety',
+            text: 'Welcome! All live rooms are moderated for 18+ respectful online interaction.',
+            createdAt: '',
+          },
+        ]
+  );
+
+  useEffect(() => {
+    if (session.comments && session.comments.length > 0) {
+      setComments(session.comments);
+    }
+  }, [session.id]);
 
   useEffect(() => {
     setLiveViewers(session.viewersCount);
@@ -174,23 +176,21 @@ export const LiveViewerScreen: React.FC = () => {
           <span className="inline-flex items-center gap-1 rounded-full bg-[#FF1469] px-2.5 py-1 text-[10px] font-bold text-white animate-live-pulse">
             <Play size={9} fill="currentColor" /> LIVE
           </span>
-          {state.currentUser?.role === 'female' && (
-            <button
-              type="button"
-              aria-label="Report or Block host"
-              onClick={() =>
-                openReportBlock({
-                  userId: session.hostId,
-                  name: session.hostName,
-                  avatar: session.hostAvatar,
-                  context: 'live',
-                })
-              }
-              className="w-8 h-8 rounded-full bg-black/60 border border-[#E5383B]/70 flex items-center justify-center text-[#FF8A8E] cursor-pointer"
-            >
-              <ShieldAlert size={15} />
-            </button>
-          )}
+          <button
+            type="button"
+            aria-label="Report or Block host"
+            onClick={() =>
+              openReportBlock({
+                userId: session.hostId,
+                name: session.hostName,
+                avatar: session.hostAvatar,
+                context: 'live',
+              })
+            }
+            className="w-8 h-8 rounded-full bg-black/60 border border-[#E5383B]/70 flex items-center justify-center text-[#FF8A8E] cursor-pointer"
+          >
+            <ShieldAlert size={15} />
+          </button>
           <button
             type="button"
             aria-label="Leave live room"

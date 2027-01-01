@@ -418,7 +418,7 @@ export const ChatsDirectoryPage: React.FC = () => {
                 <div
                   key={m.id}
                   className={`rounded-xl px-3 py-2 text-xs ${
-                    m.sender === 'male'
+                    m.sender !== inspectChat.creatorName
                       ? 'bg-[#380923] border border-[#FF2D7A]/40 text-white ml-8'
                       : 'bg-[#2E071D] border border-[#FFC928]/35 text-[#F1DDE6] mr-8'
                   }`}

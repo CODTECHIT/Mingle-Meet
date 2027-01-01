@@ -78,6 +78,7 @@ export const CreatorStudioScreen: React.FC = () => {
         purpose: 'creator-gallery',
         type: 'photo',
         locked,
+        requiredTier: tier,
         caption: caption.trim() || undefined,
       });
       addCreatorMedia({

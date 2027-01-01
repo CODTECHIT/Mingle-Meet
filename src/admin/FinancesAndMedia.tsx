@@ -834,7 +834,7 @@ export const FemaleApprovalsPage: React.FC = () => {
                         <div>
                           <span className="text-[#D9C9D0]">UPI / Bank Dest:</span>{' '}
                           <span className="text-[#FFE36B] font-semibold">
-                            {latestPayout?.destinationLabel ?? 'Not submitted yet'}
+                            {latestPayout?.destination ?? latestPayout?.destinationLabel ?? 'Not submitted yet'}
                           </span>
                         </div>
                         <div>
