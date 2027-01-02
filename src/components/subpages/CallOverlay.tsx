@@ -1,10 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   CameraOff,
   Coins,
   Gift as GiftIcon,
   Mic,
   MicOff,
+  Minimize2,
   Phone,
   PhoneIncoming,
   PhoneOff,
@@ -12,6 +13,7 @@ import {
   ShieldAlert,
   Video,
   Volume2,
+  X,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Gift } from '../../models/types';
@@ -33,6 +35,9 @@ export const CallOverlay: React.FC = () => {
   const [hasRemoteVideo, setHasRemoteVideo] = useState(false);
   const [giftOpen, setGiftOpen] = useState(false);
   const [floatingGift, setFloatingGift] = useState<string | null>(null);
+  const [isMinimized, setIsMinimized] = useState(false);
+  const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
+  const dragStartRef = useRef<{ startX: number; startY: number; origX: number; origY: number; moved: boolean } | null>(null);
   const localVideoRef = useRef<HTMLVideoElement | null>(null);
   const remoteVideoRef = useRef<HTMLVideoElement | null>(null);
   const remoteAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -40,12 +45,46 @@ export const CallOverlay: React.FC = () => {
   const remoteStreamRef = useRef<MediaStream | null>(null);
   const pcRef = useRef<RTCPeerConnection | null>(null);
 
+  const bindLocalVideo = useCallback((el: HTMLVideoElement | null) => {
+    localVideoRef.current = el;
+    if (el && localStreamRef.current && el.srcObject !== localStreamRef.current) {
+      el.srcObject = localStreamRef.current;
+      void el.play().catch(() => {});
+    }
+  }, []);
+
+  const bindRemoteVideo = useCallback(
+    (el: HTMLVideoElement | null) => {
+      remoteVideoRef.current = el;
+      if (el && remoteStreamRef.current && el.srcObject !== remoteStreamRef.current) {
+        el.srcObject = remoteStreamRef.current;
+        el.muted = !speaker;
+        void el.play().catch(() => {});
+      }
+    },
+    [speaker]
+  );
+
+  const bindRemoteAudio = useCallback(
+    (el: HTMLAudioElement | null) => {
+      remoteAudioRef.current = el;
+      if (el && remoteStreamRef.current && el.srcObject !== remoteStreamRef.current) {
+        el.srcObject = remoteStreamRef.current;
+        el.muted = !speaker;
+        void el.play().catch(() => {});
+      }
+    },
+    [speaker]
+  );
+
   useEffect(() => {
     if (!activeCall) {
       setConnected(false);
       setElapsedSec(0);
       setMuted(false);
       setCamOff(false);
+      setIsMinimized(false);
+      setDragOffset({ x: 0, y: 0 });
       return;
     }
     let cancelled = false;
@@ -311,6 +350,31 @@ export const CallOverlay: React.FC = () => {
     window.setTimeout(() => setFloatingGift(null), 2200);
   };
 
+  const handleFlipCamera = async () => {
+    const nextFacing = facingMode === 'user' ? 'environment' : 'user';
+    setFacingMode(nextFacing);
+    const nextStream = await startLocalMedia({
+      audio: false,
+      video: true,
+      facingMode: nextFacing,
+    });
+    const nextTrack = nextStream?.getVideoTracks()[0];
+    if (nextTrack && localStreamRef.current) {
+      localStreamRef.current.getVideoTracks().forEach((t) => {
+        t.stop();
+        localStreamRef.current?.removeTrack(t);
+      });
+      localStreamRef.current.addTrack(nextTrack);
+      const sender = pcRef.current?.getSenders().find((s) => s.track?.kind === 'video');
+      await sender?.replaceTrack(nextTrack).catch(() => {});
+      if (localVideoRef.current) {
+        localVideoRef.current.srcObject = null;
+        localVideoRef.current.srcObject = localStreamRef.current;
+      }
+    }
+    showToast('Camera flipped', 'pink');
+  };
+
   // WhatsApp-style floating heads-up notification for incoming calls (does not cover the whole screen)
   if (isIncomingRinging) {
     return (
@@ -359,11 +423,132 @@ export const CallOverlay: React.FC = () => {
     );
   }
 
+  const isVideoMode = activeCall.type === 'video' || activeCall.type === 'random';
+
+  // Minimized Draggable Floating Mini Call Window (lets user explore any page while call stays live)
+  if (isMinimized) {
+    return (
+      <>
+        <audio ref={bindRemoteAudio} autoPlay playsInline className="hidden" />
+        <div
+          className="fixed bottom-20 right-3 z-[85] w-[158px] rounded-2xl overflow-hidden bg-gradient-to-b from-[#2B0618] to-[#14030B] text-white shadow-[0_18px_42px_rgba(0,0,0,0.65)] border-2 border-[#FF4D97]/70 select-none touch-none"
+          style={{ transform: `translate3d(${dragOffset.x}px, ${dragOffset.y}px, 0)` }}
+          onPointerDown={(e) => {
+            if ((e.target as HTMLElement).closest('button')) return;
+            dragStartRef.current = {
+              startX: e.clientX,
+              startY: e.clientY,
+              origX: dragOffset.x,
+              origY: dragOffset.y,
+              moved: false,
+            };
+            (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+          }}
+          onPointerMove={(e) => {
+            if (!dragStartRef.current) return;
+            const dx = e.clientX - dragStartRef.current.startX;
+            const dy = e.clientY - dragStartRef.current.startY;
+            if (Math.abs(dx) > 4 || Math.abs(dy) > 4) dragStartRef.current.moved = true;
+            setDragOffset({ x: dragStartRef.current.origX + dx, y: dragStartRef.current.origY + dy });
+          }}
+          onPointerUp={() => {
+            const wasMoved = dragStartRef.current?.moved;
+            dragStartRef.current = null;
+            if (!wasMoved) setIsMinimized(false);
+          }}
+        >
+          <div className="relative h-[164px] w-full bg-[#100208] flex flex-col items-center justify-center cursor-pointer">
+            {isVideoMode && connected ? (
+              <>
+                <video
+                  ref={bindRemoteVideo}
+                  autoPlay
+                  playsInline
+                  muted
+                  className={`absolute inset-0 w-full h-full object-cover ${hasRemoteVideo ? 'block' : 'hidden'}`}
+                />
+                {!hasRemoteVideo && (
+                  <SafeImage
+                    src={activeCall.partnerAvatar}
+                    alt={activeCall.partnerName}
+                    className="absolute inset-0 w-full h-full object-cover object-top opacity-80"
+                  />
+                )}
+                {!camOff && (
+                  <video
+                    ref={bindLocalVideo}
+                    autoPlay
+                    playsInline
+                    muted
+                    className="absolute top-2 right-2 w-10 h-14 rounded-lg object-cover border border-[#FFC928] shadow-md z-20 scale-x-[-1]"
+                  />
+                )}
+              </>
+            ) : (
+              <div className="flex flex-col items-center gap-2 z-10 px-2">
+                <div className="w-12 h-12 rounded-full p-0.5 bg-gradient-to-tr from-[#FFC928] to-[#FF1469] animate-pulse">
+                  <SafeImage
+                    src={activeCall.partnerAvatar}
+                    alt={activeCall.partnerName}
+                    className="w-full h-full rounded-full object-cover object-top"
+                  />
+                </div>
+                <span className="text-[11px] font-bold text-white truncate max-w-[130px]">
+                  {activeCall.partnerName}
+                </span>
+              </div>
+            )}
+
+            <div className="absolute top-2 left-2 z-20 px-2 py-0.5 rounded-full bg-black/65 backdrop-blur-sm text-[10px] font-bold tabular-nums flex items-center gap-1">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#22C55E] animate-pulse" />
+              <span>{connected ? `${mins}:${secs}` : 'Ringing'}</span>
+            </div>
+            <div className="absolute bottom-1.5 inset-x-2 z-20 text-center text-[9.5px] font-semibold text-white/85 bg-black/50 rounded-full py-0.5">
+              Tap to expand
+            </div>
+          </div>
+
+          <div className="px-2 py-1.5 bg-black/55 flex items-center justify-between gap-1">
+            <button
+              type="button"
+              onClick={() => setMuted((v) => !v)}
+              className="w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center cursor-pointer"
+              title={muted ? 'Unmute' : 'Mute'}
+            >
+              {muted ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
+            </button>
+            {isVideoMode && (
+              <button
+                type="button"
+                onClick={() => void handleFlipCamera()}
+                className="w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center cursor-pointer"
+                title="Switch camera"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                endCall(elapsedSec);
+                showToast(`Call ended (${mins}:${secs})`, 'pink');
+              }}
+              className="w-7 h-7 rounded-full bg-[#E5383B] hover:bg-rose-500 text-white flex items-center justify-center cursor-pointer shadow"
+              title="End call"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      </>
+    );
+  }
+
   return (
     <div className="fixed inset-0 z-[60] flex justify-center bg-black/90">
       <div className="w-full max-w-[430px] h-full relative bg-[#0A0206] flex flex-col overflow-hidden">
         {/* Hidden audio element ensures voice & video audio always plays */}
-        <audio ref={remoteAudioRef} autoPlay playsInline className="hidden" />
+        <audio ref={bindRemoteAudio} autoPlay playsInline className="hidden" />
 
         {/* Background Video / Voice Portrait */}
         {(!hasRemoteVideo || activeCall.type === 'voice') && (
@@ -375,10 +560,10 @@ export const CallOverlay: React.FC = () => {
             }`}
           />
         )}
-        {(activeCall.type === 'video' || activeCall.type === 'random') && connected && (
+        {isVideoMode && connected && (
           <>
             <video
-              ref={remoteVideoRef}
+              ref={bindRemoteVideo}
               autoPlay
               playsInline
               muted={!speaker}
@@ -391,7 +576,7 @@ export const CallOverlay: React.FC = () => {
                 </div>
               ) : (
                 <video
-                  ref={localVideoRef}
+                  ref={bindLocalVideo}
                   autoPlay
                   muted
                   playsInline
@@ -404,11 +589,22 @@ export const CallOverlay: React.FC = () => {
         <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/25 to-[#0A0206]/95" />
 
         {/* Top Bar */}
-        <div className="relative z-10 flex items-center justify-between px-4 pt-5">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-black/60 border border-[#FFC928]/70 px-3 py-1 text-xs font-semibold text-[#FFE36B] tabular-nums">
-            <Coins size={13} />{' '}
-            {activeCall.coinsPerMin > 0 ? `${activeCall.coinsPerMin} coins/min` : 'Subscription Included ✓'}
-          </span>
+        <div className="relative z-10 flex items-center justify-between gap-2 px-4 pt-5">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setIsMinimized(true)}
+              aria-label="Minimize call"
+              title="Minimize & browse"
+              className="w-8 h-8 rounded-full bg-black/60 border border-white/25 text-white flex items-center justify-center cursor-pointer"
+            >
+              <Minimize2 size={14} />
+            </button>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-black/60 border border-[#FFC928]/70 px-3 py-1 text-xs font-semibold text-[#FFE36B] tabular-nums">
+              <Coins size={13} />{' '}
+              {activeCall.coinsPerMin > 0 ? `${activeCall.coinsPerMin} coins/min` : 'Subscription Included ✓'}
+            </span>
+          </div>
 
           <button
             type="button"
@@ -534,31 +730,7 @@ export const CallOverlay: React.FC = () => {
                     </button>
                     <button
                       type="button"
-                      onClick={async () => {
-                        const nextFacing = facingMode === 'user' ? 'environment' : 'user';
-                        setFacingMode(nextFacing);
-                        const nextStream = await startLocalMedia({
-                          audio: false,
-                          video: true,
-                          facingMode: nextFacing,
-                        });
-                        const nextTrack = nextStream?.getVideoTracks()[0];
-                        if (nextTrack && localStreamRef.current) {
-                          localStreamRef.current.getVideoTracks().forEach((t) => {
-                            t.stop();
-                            localStreamRef.current?.removeTrack(t);
-                          });
-                          localStreamRef.current.addTrack(nextTrack);
-                          const sender = pcRef.current
-                            ?.getSenders()
-                            .find((s) => s.track?.kind === 'video');
-                          await sender?.replaceTrack(nextTrack).catch(() => {});
-                          if (localVideoRef.current) {
-                            localVideoRef.current.srcObject = localStreamRef.current;
-                          }
-                        }
-                        showToast('Camera flipped', 'pink');
-                      }}
+                      onClick={() => void handleFlipCamera()}
                       className="w-12 h-12 rounded-full bg-black/60 border border-white/30 text-white flex items-center justify-center cursor-pointer"
                       aria-label="Flip camera"
                     >
