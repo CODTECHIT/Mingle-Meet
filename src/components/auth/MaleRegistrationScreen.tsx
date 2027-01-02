@@ -30,7 +30,17 @@ const MALE_AI_AVATARS = [
 
 export const MaleRegistrationScreen: React.FC = () => {
   const { navigate, checkHandleAvailability, registerUser, openLegalDoc } = useApp();
-  const [step, setStep] = useState(1);
+  const [step, setStep] = useState(() => {
+    const raw = Number(new URLSearchParams(window.location.search).get('step'));
+    return raw === 2 ? 2 : 1;
+  });
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    params.set('s', 'onboarding_male');
+    params.set('step', String(step));
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}?${params.toString()}`);
+  }, [step]);
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

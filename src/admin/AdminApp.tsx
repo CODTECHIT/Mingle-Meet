@@ -2041,27 +2041,35 @@ const AdminGate: React.FC = () => {
 
   useEffect(() => {
     let cancelled = false;
+    const attemptRestore = async () => {
+      const res = await apiRequest<{
+        authenticated: boolean;
+        scope?: string;
+        accessToken: string | null;
+        staff?: { isSuperAdmin?: boolean; name: string; department: string; allowedSections: 'all' | SectionId[] };
+      }>('/auth/restore', { method: 'POST' });
+      if (!cancelled && res.authenticated && res.scope === 'admin' && res.accessToken && res.staff) {
+        setAccessToken(res.accessToken);
+        await hydrateAdminBootstrap();
+        const restoredSession: AdminSession = {
+          role: res.staff.isSuperAdmin ? 'superadmin' : 'staff',
+          name: res.staff.name,
+          department: res.staff.department,
+          allowedSections: res.staff.isSuperAdmin ? 'all' : res.staff.allowedSections,
+        };
+        setSession(restoredSession);
+      }
+    };
     (async () => {
       try {
-        const res = await apiRequest<{
-          authenticated: boolean;
-          scope?: string;
-          accessToken: string | null;
-          staff?: { isSuperAdmin?: boolean; name: string; department: string; allowedSections: 'all' | SectionId[] };
-        }>('/auth/restore', { method: 'POST' });
-        if (!cancelled && res.authenticated && res.scope === 'admin' && res.accessToken && res.staff) {
-          setAccessToken(res.accessToken);
-          await hydrateAdminBootstrap();
-          const restoredSession: AdminSession = {
-            role: res.staff.isSuperAdmin ? 'superadmin' : 'staff',
-            name: res.staff.name,
-            department: res.staff.department,
-            allowedSections: res.staff.isSuperAdmin ? 'all' : res.staff.allowedSections,
-          };
-          setSession(restoredSession);
-        }
+        await attemptRestore();
       } catch {
-        // Not signed in
+        await new Promise((r) => setTimeout(r, 700));
+        try {
+          if (!cancelled) await attemptRestore();
+        } catch {
+          // Not signed in
+        }
       } finally {
         if (!cancelled) setRestoring(false);
       }

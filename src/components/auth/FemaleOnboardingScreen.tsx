@@ -77,7 +77,17 @@ const GALLERY_PRESETS: string[] = [
 
 export const FemaleOnboardingScreen: React.FC = () => {
   const { navigate, checkHandleAvailability, registerUser, openLegalDoc } = useApp();
-  const [step, setStep] = useState<number>(0); // 0 = intro slides, 1..5 = onboarding steps
+  const [step, setStep] = useState<number>(() => {
+    const raw = Number(new URLSearchParams(window.location.search).get('step'));
+    return raw >= 1 && raw <= 4 ? raw : 0;
+  }); // 0 = intro slides, 1..5 = onboarding steps
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    params.set('s', 'onboarding_female');
+    params.set('step', String(step));
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}?${params.toString()}`);
+  }, [step]);
   const [slideIdx, setSlideIdx] = useState(0);
 
   // Step 1 fields

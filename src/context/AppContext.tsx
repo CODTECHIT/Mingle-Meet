@@ -285,23 +285,51 @@ export function calcAge(dob: string): number {
 function initialScreenFromPath(): AppScreen {
   if (typeof window === 'undefined') return 'join';
   const p = window.location.pathname.replace(/\/+$/, '').toLowerCase() || '/';
+  const s = new URLSearchParams(window.location.search).get('s') as AppScreen | null;
   if (p === '/male' || p === '/female') return 'login';
+  if (
+    s === 'onboarding_male' ||
+    s === 'onboarding_female' ||
+    s === 'login' ||
+    s === 'forgot_password'
+  ) {
+    return s;
+  }
   return 'join';
 }
 
 function pathForScreen(next: AppScreen, userRole?: UserRole | null): string {
-  if (next === 'join' || next === 'onboarding_male' || next === 'onboarding_female') {
-    return '/onboarding';
+  const stepParam =
+    typeof window !== 'undefined' &&
+    (next === 'onboarding_male' || next === 'onboarding_female')
+      ? new URLSearchParams(window.location.search).get('step')
+      : null;
+
+  const buildUrl = (base: string, includeScreen: boolean) => {
+    const params = new URLSearchParams();
+    if (includeScreen) params.set('s', next);
+    if (stepParam) params.set('step', stepParam);
+    const qs = params.toString();
+    return qs ? `${base}?${qs}` : base;
+  };
+
+  if (next === 'join') return '/onboarding';
+  if (next === 'onboarding_male' || next === 'onboarding_female') {
+    return buildUrl('/onboarding', true);
   }
   if (next === 'login' || next === 'forgot_password') {
     if (typeof window !== 'undefined') {
       const cur = window.location.pathname.replace(/\/+$/, '').toLowerCase();
       if (cur === '/male' || cur === '/female') return cur;
     }
-    return '/onboarding';
+    return buildUrl('/onboarding', next !== 'join');
   }
-  if (next.startsWith('female_') || userRole === 'female') return '/female';
-  if (next.startsWith('male_') || userRole === 'male') return '/male';
+  if (next.startsWith('female_') || userRole === 'female') {
+    return buildUrl('/female', next !== 'female_home');
+  }
+  if (next.startsWith('male_') || userRole === 'male') {
+    return buildUrl('/male', next !== 'male_home');
+  }
   return '/onboarding';
 }
 
@@ -497,15 +525,31 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       'verification_status',
     ]);
     const restoreScreen = (role: 'male' | 'female') => {
+      const urlScreen = new URLSearchParams(window.location.search).get('s') as AppScreen | null;
       const historyScreen = (window.history.state as { screen?: AppScreen } | null)?.screen;
-      if (historyScreen && !AUTH_SCREENS.has(historyScreen)) {
-        setScreen(historyScreen);
+      const candidate = urlScreen ?? historyScreen;
+      if (candidate && !AUTH_SCREENS.has(candidate)) {
+        setScreen(candidate);
         return;
       }
       setScreen(role === 'male' ? 'male_home' : 'female_home');
     };
     const matchesPathRole = (role: 'male' | 'female') =>
       (initPath === '/male' && role === 'male') || (initPath === '/female' && role === 'female');
+    const tryRestore = async () => {
+      const restored = await apiRequest<{ authenticated: boolean; accessToken: string | null }>(
+        '/auth/restore',
+        { method: 'POST' },
+      );
+      if (restored?.authenticated && restored.accessToken) {
+        setAccessToken(restored.accessToken);
+        const user = await hydrateUserBootstrap();
+        if (user && matchesPathRole(user.role)) {
+          connectSocket();
+          restoreScreen(user.role);
+        }
+      }
+    };
     (async () => {
       if (getAccessToken()) {
         try {
@@ -520,20 +564,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
       }
       try {
-        const restored = await apiRequest<{ authenticated: boolean; accessToken: string | null }>(
-          '/auth/restore',
-          { method: 'POST' },
-        );
-        if (restored?.authenticated && restored.accessToken) {
-          setAccessToken(restored.accessToken);
-          const user = await hydrateUserBootstrap();
-          if (user && matchesPathRole(user.role)) {
-            connectSocket();
-            restoreScreen(user.role);
-          }
-        }
+        await tryRestore();
       } catch {
-        // Not logged in
+        // Retry once after brief delay for flaky mobile networks
+        await new Promise((r) => setTimeout(r, 700));
+        try {
+          await tryRestore();
+        } catch {
+          // Not logged in
+        }
       } finally {
         setRestoringSession(false);
       }
@@ -541,12 +580,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, []);
 
   useEffect(() => {
+    if (restoringSession) return;
     if (/^\/admin(\/|$)/i.test(window.location.pathname)) return;
-    const targetPath = pathForScreen(screen, state.currentUser?.role);
-    if (window.location.pathname !== targetPath || (window.history.state as { screen?: AppScreen } | null)?.screen !== screen) {
-      window.history.replaceState({ screen }, '', targetPath);
+    const targetUrl = pathForScreen(screen, state.currentUser?.role);
+    const currentUrl = window.location.pathname + window.location.search;
+    if (currentUrl !== targetUrl || (window.history.state as { screen?: AppScreen } | null)?.screen !== screen) {
+      window.history.replaceState({ screen }, '', targetUrl);
     }
-  }, [screen, state.currentUser?.role]);
+  }, [screen, state.currentUser?.role, restoringSession]);
 
   useEffect(() => {
     const uid = state.currentUser?.id;
