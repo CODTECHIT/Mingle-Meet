@@ -1,5 +1,5 @@
-import React, { useRef, useState } from 'react';
-import { Calendar, Check, Play, Sparkles } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Calendar, Check, ChevronLeft, ChevronRight, Play, Sparkles } from 'lucide-react';
 import { PresenceStatus } from '../../models/types';
 
 export const VerifiedTick: React.FC<{ size?: 'xs' | 'sm' | 'md' }> = ({ size = 'sm' }) => {
@@ -347,16 +347,45 @@ function isoToDisplay(iso: string): string {
   return m ? `${m[3]}/${m[2]}/${m[1]}` : '';
 }
 
+const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const DAYS_SHORT = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+
 export const DobSelector: React.FC<{
   value: string;
   onChange: (dob: string) => void;
   accent?: 'gold' | 'pink';
 }> = ({ value, onChange, accent = 'gold' }) => {
   const [text, setText] = useState(() => isoToDisplay(value));
-  const dateInputRef = useRef<HTMLInputElement | null>(null);
+  const [open, setOpen] = useState(false);
+  const wrapperRef = useRef<HTMLDivElement | null>(null);
+
   const maxDateObj = new Date();
   maxDateObj.setFullYear(maxDateObj.getFullYear() - 18);
-  const maxDate = maxDateObj.toISOString().slice(0, 10);
+  const maxYear = maxDateObj.getFullYear();
+
+  const initialYear = value ? Number(value.slice(0, 4)) || maxYear - 4 : maxYear - 4;
+  const initialMonth = value ? (Number(value.slice(5, 7)) || 1) - 1 : 0;
+  const [viewYear, setViewYear] = useState(Math.min(initialYear, maxYear));
+  const [viewMonth, setViewMonth] = useState(initialMonth);
+
+  useEffect(() => {
+    setText(isoToDisplay(value));
+    if (value && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+      setViewYear(Math.min(Number(value.slice(0, 4)), maxYear));
+      setViewMonth(Number(value.slice(5, 7)) - 1);
+    }
+  }, [value, maxYear]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onOutside = (e: MouseEvent) => {
+      if (wrapperRef.current && !wrapperRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onOutside);
+    return () => document.removeEventListener('mousedown', onOutside);
+  }, [open]);
 
   const handleTextChange = (raw: string) => {
     const digits = raw.replace(/\D/g, '').slice(0, 8);
@@ -385,54 +414,157 @@ export const DobSelector: React.FC<{
     onChange('');
   };
 
-  const handleCalendarChange = (iso: string) => {
-    if (!iso) {
-      setText('');
-      onChange('');
-      return;
-    }
+  const selectDay = (day: number) => {
+    const iso = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
     setText(isoToDisplay(iso));
     onChange(iso);
+    setOpen(false);
   };
+
+  const shiftMonth = (delta: number) => {
+    let m = viewMonth + delta;
+    let y = viewYear;
+    if (m < 0) {
+      m = 11;
+      y -= 1;
+    } else if (m > 11) {
+      m = 0;
+      y += 1;
+    }
+    if (y < 1940 || y > maxYear) return;
+    setViewMonth(m);
+    setViewYear(y);
+  };
+
+  const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+  const firstWeekday = new Date(viewYear, viewMonth, 1).getDay();
+  const years: number[] = [];
+  for (let y = maxYear; y >= 1940; y--) years.push(y);
 
   const borderCls =
     accent === 'gold'
       ? 'border-[#FFC928]/60 focus-within:border-[#FFC928]'
       : 'border-[#8A1A4C] focus-within:border-[#FF3D8B]';
   const iconCls = accent === 'gold' ? 'text-[#FFC928]' : 'text-[#FF8DC0]';
+  const activeDayCls =
+    accent === 'gold'
+      ? 'bg-gradient-to-br from-[#FFE36B] to-[#F5A300] text-[#1A050E] font-bold shadow-[0_0_10px_rgba(255,201,40,0.6)]'
+      : 'bg-gradient-to-br from-[#FF4D97] to-[#FF1469] text-white font-bold shadow-[0_0_10px_rgba(255,20,105,0.6)]';
+  const popoverBorderCls = accent === 'gold' ? 'border-[#FFC928]/60' : 'border-[#FF3D8B]/70';
 
   return (
-    <div className={`flex items-center rounded-2xl bg-[#1A050E] border-[1.5px] ${borderCls} px-3.5 h-12`}>
-      <Calendar size={17} className={`${iconCls} mr-3 shrink-0`} />
-      <input
-        type="text"
-        inputMode="numeric"
-        aria-label="Date of Birth"
-        value={text}
-        onChange={(e) => handleTextChange(e.target.value)}
-        placeholder="Date of Birth (DD/MM/YYYY)"
-        className="w-full bg-transparent text-sm text-white placeholder-[#D9C9D0]/60 focus:outline-none"
-      />
-      <div className="relative ml-2 shrink-0 flex items-center justify-center w-7 h-7">
-        <Calendar size={16} className={`${iconCls} pointer-events-none`} />
+    <div ref={wrapperRef} className="relative">
+      <div className={`flex items-center rounded-2xl bg-[#1A050E] border-[1.5px] ${borderCls} px-3.5 h-12`}>
+        <Calendar size={17} className={`${iconCls} mr-3 shrink-0`} />
         <input
-          ref={dateInputRef}
-          type="date"
-          aria-label="Open calendar"
-          value={value}
-          max={maxDate}
-          onChange={(e) => handleCalendarChange(e.target.value)}
-          onClick={() => {
-            try {
-              dateInputRef.current?.showPicker?.();
-            } catch {
-              // fallback to native tap
-            }
-          }}
-          style={{ colorScheme: 'dark' }}
-          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer [color-scheme:dark]"
+          type="text"
+          inputMode="numeric"
+          aria-label="Date of Birth"
+          value={text}
+          onChange={(e) => handleTextChange(e.target.value)}
+          placeholder="DD/MM/YYYY"
+          className="w-full bg-transparent text-sm text-white placeholder-[#D9C9D0]/50 focus:outline-none"
         />
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          aria-label="Open calendar"
+          className={`ml-2 shrink-0 w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center cursor-pointer transition ${iconCls}`}
+        >
+          <Calendar size={15} />
+        </button>
       </div>
+
+      {open && (
+        <div
+          className={`absolute right-0 mt-2 z-50 w-[272px] rounded-2xl bg-[#17040D]/95 backdrop-blur-xl border ${popoverBorderCls} shadow-[0_16px_40px_rgba(0,0,0,0.75)] p-3`}
+        >
+          <div className="flex items-center justify-between gap-1.5 mb-2.5">
+            <button
+              type="button"
+              onClick={() => shiftMonth(-1)}
+              aria-label="Previous month"
+              className="w-7 h-7 rounded-lg bg-white/5 hover:bg-white/10 flex items-center justify-center text-[#D9C9D0] cursor-pointer shrink-0"
+            >
+              <ChevronLeft size={14} />
+            </button>
+
+            <div className="flex items-center gap-1.5">
+              <select
+                value={viewMonth}
+                onChange={(e) => setViewMonth(Number(e.target.value))}
+                aria-label="Month"
+                className="h-7 rounded-lg bg-[#260816] border border-white/15 px-1.5 text-xs font-semibold text-white focus:outline-none cursor-pointer"
+              >
+                {MONTHS_SHORT.map((m, i) => (
+                  <option key={m} value={i}>
+                    {m}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={viewYear}
+                onChange={(e) => setViewYear(Number(e.target.value))}
+                aria-label="Year"
+                className="h-7 rounded-lg bg-[#260816] border border-white/15 px-1.5 text-xs font-semibold text-white focus:outline-none cursor-pointer"
+              >
+                {years.map((y) => (
+                  <option key={y} value={y}>
+                    {y}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => shiftMonth(1)}
+              aria-label="Next month"
+              className="w-7 h-7 rounded-lg bg-white/5 hover:bg-white/10 flex items-center justify-center text-[#D9C9D0] cursor-pointer shrink-0"
+            >
+              <ChevronRight size={14} />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-7 gap-1 text-center mb-1">
+            {DAYS_SHORT.map((d, idx) => (
+              <span key={idx} className="text-[10px] font-semibold text-[#9E8892]">
+                {d}
+              </span>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-7 gap-1 text-center">
+            {Array.from({ length: firstWeekday }).map((_, i) => (
+              <span key={`empty-${i}`} className="h-7" />
+            ))}
+            {Array.from({ length: daysInMonth }).map((_, i) => {
+              const day = i + 1;
+              const candDate = new Date(viewYear, viewMonth, day);
+              const isDisabled = candDate > maxDateObj;
+              const iso = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+              const isSelected = value === iso;
+              return (
+                <button
+                  key={day}
+                  type="button"
+                  disabled={isDisabled}
+                  onClick={() => selectDay(day)}
+                  className={`h-7 w-7 mx-auto rounded-lg text-[11px] flex items-center justify-center transition ${
+                    isDisabled
+                      ? 'text-white/20 cursor-not-allowed'
+                      : isSelected
+                        ? activeDayCls
+                        : 'text-white/90 hover:bg-white/10 cursor-pointer'
+                  }`}
+                >
+                  {day}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </div>
   );
 };
