@@ -43,6 +43,7 @@ export const FemaleMyFansScreen: React.FC = () => {
     state,
     activateFanRoom,
     updateAvailability,
+    updateCreatorStudio,
     respondToBooking,
     rescheduleBooking,
     openReportBlock,
@@ -51,6 +52,10 @@ export const FemaleMyFansScreen: React.FC = () => {
 
   const config = MingleRepository.getConfig();
   const [viewIntro, setViewIntro] = useState(false);
+  const [activateRateModalOpen, setActivateRateModalOpen] = useState(false);
+  const [activationRateInput, setActivationRateInput] = useState(
+    String(state.availability.pricePerSessionInr || 10000)
+  );
   const [bookingTab, setBookingTab] = useState<BookingStatus>('requested');
   const [customPriceOpen, setCustomPriceOpen] = useState(false);
   const [locationModalOpen, setLocationModalOpen] = useState(false);
@@ -87,8 +92,19 @@ export const FemaleMyFansScreen: React.FC = () => {
   if (!state.fanRoomActivated || viewIntro) {
     const handleActivate = () => {
       if (!state.fanRoomActivated) {
-        activateFanRoom();
+        setActivateRateModalOpen(true);
+        return;
       }
+      setViewIntro(false);
+    };
+
+    const handleConfirmActivation = (e: React.FormEvent) => {
+      e.preventDefault();
+      const rate = Math.max(100, Number(activationRateInput) || 10000);
+      updateAvailability({ pricePerSessionInr: rate });
+      updateCreatorStudio({ videoSessionPriceInr: rate });
+      activateFanRoom();
+      setActivateRateModalOpen(false);
       setViewIntro(false);
     };
 
@@ -227,6 +243,44 @@ export const FemaleMyFansScreen: React.FC = () => {
           <Crown size={18} className="text-[#FFC928]" fill="#FFC928" />
           {state.fanRoomActivated ? 'Open Meet Ups Dashboard' : 'Activate My Meet Up Profile'}
         </GlowButton>
+
+        {activateRateModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+            <form
+              onSubmit={handleConfirmActivation}
+              className="w-full max-w-[360px] mingle-panel-pink light-streak-top rounded-3xl p-5 space-y-3.5"
+            >
+              <div className="flex items-center justify-between">
+                <h3 className="text-base font-bold text-white">Set Private Session Rate</h3>
+                <button
+                  type="button"
+                  onClick={() => setActivateRateModalOpen(false)}
+                  className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white cursor-pointer"
+                >
+                  <X size={15} />
+                </button>
+              </div>
+              <p className="text-xs text-[#D9C9D0]">
+                Choose your Private Session Rate (₹) before activating Private Space / Meet Ups.
+              </p>
+              <label className="block space-y-1">
+                <span className="text-[11px] font-semibold text-[#FFE36B]">Private Session Rate (₹) *</span>
+                <input
+                  type="number"
+                  min={100}
+                  max={100000}
+                  required
+                  value={activationRateInput}
+                  onChange={(e) => setActivationRateInput(e.target.value)}
+                  className="w-full h-11 rounded-xl bg-[#13030A] border border-[#FFC928]/70 px-3 text-sm font-bold text-white tabular-nums focus:outline-none focus:border-[#FFC928]"
+                />
+              </label>
+              <GlowButton type="submit" variant="gold" size="md" fullWidth>
+                Save Rate &amp; Activate
+              </GlowButton>
+            </form>
+          </div>
+        )}
       </div>
     );
   }

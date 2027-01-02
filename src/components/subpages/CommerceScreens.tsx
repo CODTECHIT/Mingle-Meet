@@ -236,17 +236,45 @@ export const SubscriptionCheckoutScreen: React.FC = () => {
 };
 
 export const WithdrawScreen: React.FC = () => {
-  const { state, userPayouts, currentWallet, submitWithdrawal, navigate } = useApp();
-  const [method, setMethod] = useState<'UPI' | 'Bank Transfer'>('UPI');
-  const [amount, setAmount] = useState('2500');
-  const [destination, setDestination] = useState(
-    state.currentUser?.email ? `${state.currentUser.handle.replace(/^@/, '')}@okaxis` : 'creator@okaxis'
-  );
+  const { state, userPayouts, currentWallet, submitWithdrawal, updateCreatorBankDetails, navigate } = useApp();
+  const selfCreator = state.creators.find((c) => c.userId === state.currentUser?.id);
+  const [method, setMethod] = useState<'UPI' | 'Bank Transfer'>('Bank Transfer');
+  const [amount, setAmount] = useState('500');
+  const [upiId, setUpiId] = useState(selfCreator?.upiId ?? '');
+  const [accountHolderName, setAccountHolderName] = useState(selfCreator?.accountHolderName ?? '');
+  const [bankAccountNumber, setBankAccountNumber] = useState(selfCreator?.bankAccountNumber ?? '');
+  const [ifscCode, setIfscCode] = useState(selfCreator?.ifscCode ?? '');
   const [error, setError] = useState('');
+
+  React.useEffect(() => {
+    if (!selfCreator) return;
+    if (selfCreator.upiId && !upiId) setUpiId(selfCreator.upiId);
+    if (selfCreator.accountHolderName && !accountHolderName) setAccountHolderName(selfCreator.accountHolderName);
+    if (selfCreator.bankAccountNumber && !bankAccountNumber) setBankAccountNumber(selfCreator.bankAccountNumber);
+    if (selfCreator.ifscCode && !ifscCode) setIfscCode(selfCreator.ifscCode);
+  }, [selfCreator?.upiId, selfCreator?.accountHolderName, selfCreator?.bankAccountNumber, selfCreator?.ifscCode]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    if (!accountHolderName.trim() || !bankAccountNumber.trim() || !ifscCode.trim()) {
+      setError('Account Holder Name, Bank Account Number, and IFSC Code are mandatory for withdrawal.');
+      return;
+    }
+    if (method === 'UPI' && (!upiId.trim() || !upiId.includes('@'))) {
+      setError('Please enter a valid UPI ID.');
+      return;
+    }
+    updateCreatorBankDetails({
+      accountHolderName: accountHolderName.trim(),
+      bankAccountNumber: bankAccountNumber.trim(),
+      ifscCode: ifscCode.trim().toUpperCase(),
+      ...(upiId.trim() ? { upiId: upiId.trim() } : {}),
+    });
+    const destination =
+      method === 'UPI'
+        ? upiId.trim()
+        : `${accountHolderName.trim()} • A/C ${bankAccountNumber.trim()} (${ifscCode.trim().toUpperCase()})`;
     const res = submitWithdrawal(Number(amount), method, destination);
     if (!res.ok) setError(res.error ?? 'Could not process withdrawal.');
   };
@@ -277,7 +305,7 @@ export const WithdrawScreen: React.FC = () => {
         <h2 className="text-sm font-bold text-white">Request Payout</h2>
 
         <div className="grid grid-cols-2 gap-2">
-          {(['UPI', 'Bank Transfer'] as const).map((m) => (
+          {(['Bank Transfer', 'UPI'] as const).map((m) => (
             <button
               key={m}
               type="button"
@@ -294,28 +322,72 @@ export const WithdrawScreen: React.FC = () => {
         </div>
 
         <label className="block text-xs text-[#D9C9D0]">
-          Amount (₹) — min ₹500
+          Amount (₹) — min ₹500 *
           <input
             type="number"
+            required
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
             className="mt-1 w-full h-11 rounded-xl bg-[#13030A] border border-[#8A1A4C] px-3 text-sm font-bold text-white tabular-nums focus:outline-none focus:border-[#FF3D8B]"
           />
         </label>
 
-        <label className="block text-xs text-[#D9C9D0]">
-          {method === 'UPI' ? 'UPI ID' : 'Bank Account / IFSC'}
-          <input
-            value={destination}
-            onChange={(e) => setDestination(e.target.value)}
-            className="mt-1 w-full h-11 rounded-xl bg-[#13030A] border border-[#8A1A4C] px-3 text-sm text-white focus:outline-none focus:border-[#FF3D8B]"
-          />
-        </label>
+        <div className="space-y-2.5 pt-1 border-t border-[#8A1A4C]/40">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-[#FFE36B]">
+            Bank Account Details (Mandatory — Auto-Saved)
+          </p>
+          <label className="block text-xs text-[#D9C9D0]">
+            Account Holder Name *
+            <input
+              type="text"
+              required
+              value={accountHolderName}
+              onChange={(e) => setAccountHolderName(e.target.value)}
+              placeholder="Full name as per bank"
+              className="mt-1 w-full h-10 rounded-xl bg-[#13030A] border border-[#8A1A4C] px-3 text-xs text-white focus:outline-none focus:border-[#FF3D8B]"
+            />
+          </label>
+          <div className="grid grid-cols-2 gap-2">
+            <label className="block text-xs text-[#D9C9D0]">
+              Bank Account No. *
+              <input
+                type="text"
+                required
+                value={bankAccountNumber}
+                onChange={(e) => setBankAccountNumber(e.target.value)}
+                placeholder="Account number"
+                className="mt-1 w-full h-10 rounded-xl bg-[#13030A] border border-[#8A1A4C] px-3 text-xs text-white focus:outline-none focus:border-[#FF3D8B]"
+              />
+            </label>
+            <label className="block text-xs text-[#D9C9D0]">
+              IFSC Code *
+              <input
+                type="text"
+                required
+                value={ifscCode}
+                onChange={(e) => setIfscCode(e.target.value.toUpperCase())}
+                placeholder="e.g. HDFC0001234"
+                className="mt-1 w-full h-10 rounded-xl bg-[#13030A] border border-[#8A1A4C] px-3 text-xs text-white focus:outline-none focus:border-[#FF3D8B]"
+              />
+            </label>
+          </div>
+          <label className="block text-xs text-[#D9C9D0]">
+            UPI ID {method === 'UPI' ? '*' : '(Saved)'}
+            <input
+              type="text"
+              required={method === 'UPI'}
+              value={upiId}
+              onChange={(e) => setUpiId(e.target.value)}
+              placeholder="name@okaxis"
+              className="mt-1 w-full h-10 rounded-xl bg-[#13030A] border border-[#8A1A4C] px-3 text-xs text-white focus:outline-none focus:border-[#FF3D8B]"
+            />
+          </label>
+        </div>
 
         {error && <p className="text-xs text-[#FF8A8E]">{error}</p>}
 
         <GlowButton type="submit" variant="pink" size="lg" fullWidth>
-          Withdraw Funds
+          Save Bank Details &amp; Withdraw
         </GlowButton>
       </form>
 

@@ -1520,7 +1520,30 @@ const useSections = (): Partial<Record<SectionId, SectionConfig>> => {
             return <span className="text-amber-300 font-semibold">{fmtInr(bal)}</span>;
           },
         },
-        { label: 'Destination', render: (r) => <span className="text-slate-300">{r.destination}</span> },
+        {
+          label: 'Bank & UPI Details',
+          render: (r) => {
+            const creator = state.creators.find((c) => c.id === r.creatorId || c.userId === r.creatorId);
+            const row = r as typeof r & {
+              upiId?: string;
+              accountHolderName?: string;
+              bankAccountNumber?: string;
+              ifscCode?: string;
+            };
+            const holder = row.accountHolderName ?? creator?.accountHolderName;
+            const ac = row.bankAccountNumber ?? creator?.bankAccountNumber;
+            const ifsc = row.ifscCode ?? creator?.ifscCode;
+            const upi = row.upiId ?? creator?.upiId;
+            return (
+              <div className="text-[11px] leading-snug space-y-0.5 max-w-[230px]">
+                <p className="text-white font-semibold truncate">{r.destination}</p>
+                {holder && <p className="text-slate-300 truncate">Holder: {holder}</p>}
+                {ac && <p className="text-slate-300 truncate">A/C: {ac}{ifsc ? ` • ${ifsc}` : ''}</p>}
+                {upi && <p className="text-amber-300 truncate">UPI: {upi}</p>}
+              </div>
+            );
+          },
+        },
         { label: 'Status', render: (r) => <Badge value={r.status} /> },
       ],
       selects: { status: ['processing', 'completed', 'failed'], method: ['UPI', 'Bank Transfer'] },

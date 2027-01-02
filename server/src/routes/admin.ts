@@ -192,16 +192,25 @@ adminRouter.get('/bootstrap', async (_req: AuthedRequest, res) => {
     ),
     verifications: verMap,
     wallets: walletMap,
-    payouts: payouts.map((p) => ({
-      ...p,
-      createdAt: p.createdAt.toISOString(),
-      dateLabel: p.createdAt.toLocaleDateString('en-IN', {
-        day: '2-digit',
-        month: 'short',
-        hour: '2-digit',
-        minute: '2-digit',
-      }),
-    })),
+    payouts: payouts.map((p) => {
+      const creator = creators.find((c) => c.id === p.creatorId || c.userId === p.creatorId);
+      return {
+        ...p,
+        creatorName: creator?.name ?? p.creatorId,
+        creatorHandle: creator?.handle ?? undefined,
+        upiId: creator?.upiId ?? undefined,
+        accountHolderName: creator?.accountHolderName ?? undefined,
+        bankAccountNumber: creator?.bankAccountNumber ?? undefined,
+        ifscCode: creator?.ifscCode ?? undefined,
+        createdAt: p.createdAt.toISOString(),
+        dateLabel: p.createdAt.toLocaleDateString('en-IN', {
+          day: '2-digit',
+          month: 'short',
+          hour: '2-digit',
+          minute: '2-digit',
+        }),
+      };
+    }),
     bookings: await Promise.all(
       bookings.map(async (b) => ({
         ...b,

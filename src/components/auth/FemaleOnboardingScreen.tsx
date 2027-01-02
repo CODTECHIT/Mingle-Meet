@@ -94,10 +94,6 @@ export const FemaleOnboardingScreen: React.FC = () => {
   const [languages, setLanguages] = useState('English, Hindi');
   const [interests, setInterests] = useState('Music, Travel, Dance');
   const [upiId, setUpiId] = useState('');
-  const [accountHolderName, setAccountHolderName] = useState('');
-  const [bankAccountNumber, setBankAccountNumber] = useState('');
-  const [ifscCode, setIfscCode] = useState('');
-  const [videoSessionPriceInr, setVideoSessionPriceInr] = useState('');
   const [galleryKeys, setGalleryKeys] = useState<string[]>([]);
   const [introVideoKey, setIntroVideoKey] = useState('');
   const galleryInputRef = useRef<HTMLInputElement | null>(null);
@@ -235,11 +231,7 @@ export const FemaleOnboardingScreen: React.FC = () => {
         interests: interests.split(',').map((s) => s.trim()).filter(Boolean),
         galleryKeys: galleryKeys.length ? galleryKeys : undefined,
         introVideoKey: introVideoKey || undefined,
-        upiId: upiId.trim() || undefined,
-        accountHolderName: accountHolderName.trim() || undefined,
-        bankAccountNumber: bankAccountNumber.trim() || undefined,
-        ifscCode: ifscCode.trim().toUpperCase() || undefined,
-        videoSessionPriceInr: videoSessionPriceInr ? Number(videoSessionPriceInr) : undefined,
+        upiId: upiId.trim(),
         avatar: selectedPhoto || selfiePreview,
         avatarKey: avatarKey || undefined,
         idUploaded: true,
@@ -718,60 +710,15 @@ export const FemaleOnboardingScreen: React.FC = () => {
                 />
               </label>
             </div>
-            <div className="grid grid-cols-2 gap-2.5">
-              <label className="block space-y-1">
-                <span className="text-[11px] font-semibold text-[#FFE36B] pl-1">UPI ID (Optional)</span>
-                <input
-                  type="text"
-                  value={upiId}
-                  onChange={(e) => setUpiId(e.target.value)}
-                  placeholder="name@upi"
-                  className="w-full rounded-xl bg-[#1A050E] border border-[#8A1A4C]/70 px-3 py-2 text-xs text-white placeholder-[#D9C9D0]/50 focus:outline-none focus:border-[#FF3D8B]"
-                />
-              </label>
-              <label className="block space-y-1">
-                <span className="text-[11px] font-semibold text-[#FFE36B] pl-1">Account Holder Name</span>
-                <input
-                  type="text"
-                  value={accountHolderName}
-                  onChange={(e) => setAccountHolderName(e.target.value)}
-                  placeholder="As per bank"
-                  className="w-full rounded-xl bg-[#1A050E] border border-[#8A1A4C]/70 px-3 py-2 text-xs text-white placeholder-[#D9C9D0]/50 focus:outline-none focus:border-[#FF3D8B]"
-                />
-              </label>
-            </div>
-            <div className="grid grid-cols-2 gap-2.5">
-              <label className="block space-y-1">
-                <span className="text-[11px] font-semibold text-[#FFE36B] pl-1">Bank Account No. (Optional)</span>
-                <input
-                  type="text"
-                  value={bankAccountNumber}
-                  onChange={(e) => setBankAccountNumber(e.target.value)}
-                  placeholder="Account number"
-                  className="w-full rounded-xl bg-[#1A050E] border border-[#8A1A4C]/70 px-3 py-2 text-xs text-white placeholder-[#D9C9D0]/50 focus:outline-none focus:border-[#FF3D8B]"
-                />
-              </label>
-              <label className="block space-y-1">
-                <span className="text-[11px] font-semibold text-[#FFE36B] pl-1">IFSC Code (Optional)</span>
-                <input
-                  type="text"
-                  value={ifscCode}
-                  onChange={(e) => setIfscCode(e.target.value.toUpperCase())}
-                  placeholder="e.g. HDFC0001234"
-                  className="w-full rounded-xl bg-[#1A050E] border border-[#8A1A4C]/70 px-3 py-2 text-xs text-white placeholder-[#D9C9D0]/50 focus:outline-none focus:border-[#FF3D8B]"
-                />
-              </label>
-            </div>
             <label className="block space-y-1">
-              <span className="text-[11px] font-semibold text-[#FFE36B] pl-1">Private Session Rate ₹ (Optional)</span>
+              <span className="text-[11px] font-semibold text-[#FFE36B] pl-1">UPI ID *</span>
               <input
-                type="number"
-                min={100}
-                max={50000}
-                value={videoSessionPriceInr}
-                onChange={(e) => setVideoSessionPriceInr(e.target.value)}
-                placeholder="Default ₹1,000"
-                className="w-full rounded-xl bg-[#1A050E] border border-[#8A1A4C]/70 px-3.5 py-2 text-xs text-white placeholder-[#D9C9D0]/50 focus:outline-none focus:border-[#FF3D8B]"
+                type="text"
+                required
+                value={upiId}
+                onChange={(e) => setUpiId(e.target.value)}
+                placeholder="e.g. yourname@okaxis"
+                className="w-full rounded-xl bg-[#1A050E] border border-[#FFC928]/60 px-3.5 py-2.5 text-xs text-white placeholder-[#D9C9D0]/50 focus:outline-none focus:border-[#FFC928]"
               />
             </label>
             <input
@@ -825,8 +772,26 @@ export const FemaleOnboardingScreen: React.FC = () => {
             </div>
           </div>
 
+          {error && (
+            <p className="mt-2 text-xs text-center text-[#FF8A8E] bg-[#3A0C12] border border-[#E5383B] rounded-xl py-2 px-3">
+              {error}
+            </p>
+          )}
+
           <div className="w-full mt-auto pt-4">
-            <GlowButton variant="pink" size="lg" fullWidth onClick={() => setStep(4)}>
+            <GlowButton
+              variant="pink"
+              size="lg"
+              fullWidth
+              onClick={() => {
+                setError('');
+                if (!upiId.trim() || !upiId.includes('@')) {
+                  setError('Please enter a valid UPI ID (e.g. name@okaxis) to continue.');
+                  return;
+                }
+                setStep(4);
+              }}
+            >
               Continue <ArrowRight size={18} />
             </GlowButton>
           </div>
