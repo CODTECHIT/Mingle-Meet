@@ -17,7 +17,6 @@ import { Gift } from '../../models/types';
 import { uploadMediaFile } from '../../services/mediaUpload';
 import { getSocket } from '../../services/socketClient';
 import { SafeImage, VerifiedTick } from '../shared/CommonUI';
-import { GiftPickerSheet } from '../shared/GiftPickerSheet';
 
 const QUICK_EMOJIS = ['😊', '😍', '💕', '🔥', '🎉', '🌹', '✨', '👍'];
 
@@ -305,6 +304,31 @@ export const ChatDetailScreen: React.FC = () => {
         })}
       </div>
 
+      {/* Quick Gift Row (opens inline like emoji bar in a single clean line) */}
+      {giftOpen && state.currentUser?.role === 'male' && (
+        <div className="px-2.5 py-2 bg-[#16040D]/95 border-t border-[#FF3D8B]/35 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          {state.gifts.map((gift) => (
+            <button
+              key={gift.id}
+              type="button"
+              onClick={() => {
+                handleSendGift(gift);
+                setGiftOpen(false);
+              }}
+              className="min-w-[66px] flex-1 shrink-0 rounded-xl bg-[#240615] border border-[#8A1A4C]/80 hover:border-[#FFC928] py-1.5 px-1.5 flex flex-col items-center gap-0.5 active:scale-95 transition-all cursor-pointer"
+            >
+              <span className="text-lg leading-none">{gift.emoji}</span>
+              <span className="text-[9.5px] font-semibold text-white truncate w-full text-center">
+                {gift.name}
+              </span>
+              <span className="text-[8.5px] font-bold text-[#FFC928] tabular-nums whitespace-nowrap">
+                {gift.coins}c
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* Quick Emoji Row */}
       {emojiOpen && (
         <div className="px-3 py-2 bg-[#16040D] border-t border-[#8A1A4C]/50 flex items-center justify-between">
@@ -338,7 +362,10 @@ export const ChatDetailScreen: React.FC = () => {
         <button
           type="button"
           aria-label="Emoji picker"
-          onClick={() => setEmojiOpen((v) => !v)}
+          onClick={() => {
+            setGiftOpen(false);
+            setEmojiOpen((v) => !v);
+          }}
           className="w-9 h-9 rounded-full bg-[#240614] text-[#FFE36B] flex items-center justify-center shrink-0 cursor-pointer"
         >
           <Smile size={18} />
@@ -351,14 +378,19 @@ export const ChatDetailScreen: React.FC = () => {
         >
           <Camera size={17} />
         </button>
-        <button
-          type="button"
-          aria-label="Send virtual gift"
-          onClick={() => setGiftOpen(true)}
-          className="w-9 h-9 rounded-full bg-[#2B1906] border border-[#FFC928]/70 text-[#FFC928] flex items-center justify-center shrink-0 cursor-pointer"
-        >
-          <GiftIcon size={17} />
-        </button>
+        {state.currentUser?.role === 'male' && (
+          <button
+            type="button"
+            aria-label="Send virtual gift"
+            onClick={() => {
+              setEmojiOpen(false);
+              setGiftOpen((v) => !v);
+            }}
+            className="w-9 h-9 rounded-full bg-[#2B1906] border border-[#FFC928]/70 text-[#FFC928] flex items-center justify-center shrink-0 cursor-pointer"
+          >
+            <GiftIcon size={17} />
+          </button>
+        )}
 
         <input
           value={text}
@@ -384,13 +416,6 @@ export const ChatDetailScreen: React.FC = () => {
           <Send size={16} />
         </button>
       </form>
-
-      <GiftPickerSheet
-        open={giftOpen}
-        onClose={() => setGiftOpen(false)}
-        onSelectGift={handleSendGift}
-        recipientName={conv.participantName}
-      />
     </div>
   );
 };
