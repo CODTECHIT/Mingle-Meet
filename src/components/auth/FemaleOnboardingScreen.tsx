@@ -380,55 +380,68 @@ export const FemaleOnboardingScreen: React.FC = () => {
           </p>
 
           <div className="space-y-3">
-            <label className="flex items-center rounded-2xl bg-[#1A050E] border-[1.5px] border-[#8A1A4C] focus-within:border-[#FF3D8B] px-3.5 h-12">
-              <User size={17} className="text-[#FF8DC0] mr-3 shrink-0" />
-              <input
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                placeholder="Full Name"
-                className="w-full bg-transparent text-sm text-white placeholder-[#D9C9D0]/60 focus:outline-none"
-              />
-            </label>
+            <div className="space-y-1">
+              <label className="block text-[11px] font-semibold text-[#FF8DC0] pl-1">Full Name</label>
+              <label className="flex items-center rounded-2xl bg-[#1A050E] border-[1.5px] border-[#8A1A4C] focus-within:border-[#FF3D8B] px-3.5 h-12">
+                <User size={17} className="text-[#FF8DC0] mr-3 shrink-0" />
+                <input
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="Enter your full name"
+                  className="w-full bg-transparent text-sm text-white placeholder-[#D9C9D0]/50 focus:outline-none"
+                />
+              </label>
+            </div>
 
-            <label className="flex items-center rounded-2xl bg-[#1A050E] border-[1.5px] border-[#8A1A4C] focus-within:border-[#FF3D8B] px-3.5 h-12">
-              <Mail size={17} className="text-[#FF8DC0] mr-3 shrink-0" />
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="Email Address"
-                className="w-full bg-transparent text-sm text-white placeholder-[#D9C9D0]/60 focus:outline-none"
-              />
-            </label>
+            <div className="space-y-1">
+              <label className="block text-[11px] font-semibold text-[#FF8DC0] pl-1">Email Address</label>
+              <label className="flex items-center rounded-2xl bg-[#1A050E] border-[1.5px] border-[#8A1A4C] focus-within:border-[#FF3D8B] px-3.5 h-12">
+                <Mail size={17} className="text-[#FF8DC0] mr-3 shrink-0" />
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Enter your email address"
+                  className="w-full bg-transparent text-sm text-white placeholder-[#D9C9D0]/50 focus:outline-none"
+                />
+              </label>
+            </div>
 
-            <label className="flex items-center rounded-2xl bg-[#1A050E] border-[1.5px] border-[#8A1A4C] focus-within:border-[#FF3D8B] px-3.5 h-12">
-              <Lock size={17} className="text-[#FF8DC0] mr-3 shrink-0" />
-              <input
-                type={showPw ? 'text' : 'password'}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Password (min 6 chars)"
-                className="w-full bg-transparent text-sm text-white placeholder-[#D9C9D0]/60 focus:outline-none"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPw((v) => !v)}
-                className="text-[#D9C9D0] ml-2 cursor-pointer"
-              >
-                {showPw ? <EyeOff size={17} /> : <Eye size={17} />}
-              </button>
-            </label>
+            <div className="space-y-1">
+              <label className="block text-[11px] font-semibold text-[#FF8DC0] pl-1">Password</label>
+              <label className="flex items-center rounded-2xl bg-[#1A050E] border-[1.5px] border-[#8A1A4C] focus-within:border-[#FF3D8B] px-3.5 h-12">
+                <Lock size={17} className="text-[#FF8DC0] mr-3 shrink-0" />
+                <input
+                  type={showPw ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Minimum 6 characters"
+                  className="w-full bg-transparent text-sm text-white placeholder-[#D9C9D0]/50 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPw((v) => !v)}
+                  className="text-[#D9C9D0] ml-2 cursor-pointer"
+                >
+                  {showPw ? <EyeOff size={17} /> : <Eye size={17} />}
+                </button>
+              </label>
+            </div>
 
-            <DobSelector value={dob} onChange={setDob} accent="pink" />
+            <div className="space-y-1">
+              <label className="block text-[11px] font-semibold text-[#FF8DC0] pl-1">Date of Birth (18+ Only)</label>
+              <DobSelector value={dob} onChange={setDob} accent="pink" />
+            </div>
 
-            <div>
+            <div className="space-y-1">
+              <label className="block text-[11px] font-semibold text-[#FF8DC0] pl-1">Mingle Profile Name / Handle</label>
               <label className="flex items-center rounded-2xl bg-[#1A050E] border-[1.5px] border-[#8A1A4C] focus-within:border-[#FF3D8B] px-3.5 h-12">
                 <AtSign size={17} className="text-[#FF8DC0] mr-3 shrink-0" />
                 <input
                   value={handle}
                   onChange={(e) => setHandle(e.target.value.replace(/\s+/g, ''))}
-                  placeholder="Mingle Profile Name"
-                  className="w-full bg-transparent text-sm text-white placeholder-[#D9C9D0]/60 focus:outline-none"
+                  placeholder="e.g. AarohiLive"
+                  className="w-full bg-transparent text-sm text-white placeholder-[#D9C9D0]/50 focus:outline-none"
                 />
                 {handle.trim().length >= 3 && (
                   <span
@@ -444,7 +457,7 @@ export const FemaleOnboardingScreen: React.FC = () => {
                   </span>
                 )}
               </label>
-              <p className="text-[11px] text-[#D9C9D0] text-center mt-1.5">
+              <p className="text-[11px] text-[#D9C9D0] text-center mt-1">
                 This will be your public display name (e.g. AarohiLive)
               </p>
             </div>
@@ -653,84 +666,114 @@ export const FemaleOnboardingScreen: React.FC = () => {
               <ImageIcon size={17} className="text-[#FF8DC0]" />
               {uploading === 'avatar' ? 'Uploading photo...' : avatarKey ? 'Change Profile Photo ✓' : 'Upload Profile Photo'}
             </button>
-            <input
-              type="text"
-              value={city}
-              onChange={(e) => setCity(e.target.value)}
-              placeholder="City (e.g. Mumbai)"
-              className="w-full rounded-xl bg-[#1A050E] border border-[#8A1A4C]/70 px-3.5 py-2.5 text-xs text-white placeholder-[#D9C9D0]/60 focus:outline-none focus:border-[#FF3D8B]"
-            />
-            <textarea
-              rows={2}
-              value={bio}
-              onChange={(e) => setBio(e.target.value)}
-              placeholder="Short bio about you..."
-              className="w-full rounded-xl bg-[#1A050E] border border-[#8A1A4C]/70 px-3.5 py-2 text-xs text-white placeholder-[#D9C9D0]/60 focus:outline-none focus:border-[#FF3D8B]"
-            />
-            <input
-              type="tel"
-              value={phoneNumber}
-              onChange={(e) => setPhoneNumber(e.target.value)}
-              placeholder="Mobile Number (optional)"
-              className="w-full rounded-xl bg-[#1A050E] border border-[#8A1A4C]/70 px-3.5 py-2 text-xs text-white placeholder-[#D9C9D0]/60 focus:outline-none focus:border-[#FF3D8B]"
-            />
-            <div className="grid grid-cols-2 gap-2">
+            <label className="block space-y-1">
+              <span className="text-[11px] font-semibold text-[#FF8DC0] pl-1">City</span>
               <input
                 type="text"
-                value={languages}
-                onChange={(e) => setLanguages(e.target.value)}
-                placeholder="Languages (English, Hindi)"
-                className="w-full rounded-xl bg-[#1A050E] border border-[#8A1A4C]/70 px-3 py-2 text-xs text-white placeholder-[#D9C9D0]/60 focus:outline-none focus:border-[#FF3D8B]"
+                value={city}
+                onChange={(e) => setCity(e.target.value)}
+                placeholder="e.g. Mumbai"
+                className="w-full rounded-xl bg-[#1A050E] border border-[#8A1A4C]/70 px-3.5 py-2.5 text-xs text-white placeholder-[#D9C9D0]/50 focus:outline-none focus:border-[#FF3D8B]"
               />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-[11px] font-semibold text-[#FF8DC0] pl-1">About Me (Short Bio)</span>
+              <textarea
+                rows={2}
+                value={bio}
+                onChange={(e) => setBio(e.target.value)}
+                placeholder="Tell members a little about yourself..."
+                className="w-full rounded-xl bg-[#1A050E] border border-[#8A1A4C]/70 px-3.5 py-2 text-xs text-white placeholder-[#D9C9D0]/50 focus:outline-none focus:border-[#FF3D8B]"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-[11px] font-semibold text-[#FF8DC0] pl-1">Mobile Number (Optional)</span>
               <input
-                type="text"
-                value={interests}
-                onChange={(e) => setInterests(e.target.value)}
-                placeholder="Interests (Music, Travel)"
-                className="w-full rounded-xl bg-[#1A050E] border border-[#8A1A4C]/70 px-3 py-2 text-xs text-white placeholder-[#D9C9D0]/60 focus:outline-none focus:border-[#FF3D8B]"
+                type="tel"
+                value={phoneNumber}
+                onChange={(e) => setPhoneNumber(e.target.value)}
+                placeholder="e.g. +91 98765 43210"
+                className="w-full rounded-xl bg-[#1A050E] border border-[#8A1A4C]/70 px-3.5 py-2 text-xs text-white placeholder-[#D9C9D0]/50 focus:outline-none focus:border-[#FF3D8B]"
               />
+            </label>
+            <div className="grid grid-cols-2 gap-2.5">
+              <label className="block space-y-1">
+                <span className="text-[11px] font-semibold text-[#FF8DC0] pl-1">Languages</span>
+                <input
+                  type="text"
+                  value={languages}
+                  onChange={(e) => setLanguages(e.target.value)}
+                  placeholder="English, Hindi"
+                  className="w-full rounded-xl bg-[#1A050E] border border-[#8A1A4C]/70 px-3 py-2 text-xs text-white placeholder-[#D9C9D0]/50 focus:outline-none focus:border-[#FF3D8B]"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-[11px] font-semibold text-[#FF8DC0] pl-1">Interests</span>
+                <input
+                  type="text"
+                  value={interests}
+                  onChange={(e) => setInterests(e.target.value)}
+                  placeholder="Music, Travel"
+                  className="w-full rounded-xl bg-[#1A050E] border border-[#8A1A4C]/70 px-3 py-2 text-xs text-white placeholder-[#D9C9D0]/50 focus:outline-none focus:border-[#FF3D8B]"
+                />
+              </label>
             </div>
-            <div className="grid grid-cols-2 gap-2">
-              <input
-                type="text"
-                value={upiId}
-                onChange={(e) => setUpiId(e.target.value)}
-                placeholder="UPI ID (optional, for payouts)"
-                className="w-full rounded-xl bg-[#1A050E] border border-[#8A1A4C]/70 px-3 py-2 text-xs text-white placeholder-[#D9C9D0]/60 focus:outline-none focus:border-[#FF3D8B]"
-              />
-              <input
-                type="text"
-                value={accountHolderName}
-                onChange={(e) => setAccountHolderName(e.target.value)}
-                placeholder="Bank Account Holder Name"
-                className="w-full rounded-xl bg-[#1A050E] border border-[#8A1A4C]/70 px-3 py-2 text-xs text-white placeholder-[#D9C9D0]/60 focus:outline-none focus:border-[#FF3D8B]"
-              />
+            <div className="grid grid-cols-2 gap-2.5">
+              <label className="block space-y-1">
+                <span className="text-[11px] font-semibold text-[#FFE36B] pl-1">UPI ID (Optional)</span>
+                <input
+                  type="text"
+                  value={upiId}
+                  onChange={(e) => setUpiId(e.target.value)}
+                  placeholder="name@upi"
+                  className="w-full rounded-xl bg-[#1A050E] border border-[#8A1A4C]/70 px-3 py-2 text-xs text-white placeholder-[#D9C9D0]/50 focus:outline-none focus:border-[#FF3D8B]"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-[11px] font-semibold text-[#FFE36B] pl-1">Account Holder Name</span>
+                <input
+                  type="text"
+                  value={accountHolderName}
+                  onChange={(e) => setAccountHolderName(e.target.value)}
+                  placeholder="As per bank"
+                  className="w-full rounded-xl bg-[#1A050E] border border-[#8A1A4C]/70 px-3 py-2 text-xs text-white placeholder-[#D9C9D0]/50 focus:outline-none focus:border-[#FF3D8B]"
+                />
+              </label>
             </div>
-            <div className="grid grid-cols-2 gap-2">
-              <input
-                type="text"
-                value={bankAccountNumber}
-                onChange={(e) => setBankAccountNumber(e.target.value)}
-                placeholder="Bank Account No. (optional)"
-                className="w-full rounded-xl bg-[#1A050E] border border-[#8A1A4C]/70 px-3 py-2 text-xs text-white placeholder-[#D9C9D0]/60 focus:outline-none focus:border-[#FF3D8B]"
-              />
-              <input
-                type="text"
-                value={ifscCode}
-                onChange={(e) => setIfscCode(e.target.value.toUpperCase())}
-                placeholder="IFSC Code (optional)"
-                className="w-full rounded-xl bg-[#1A050E] border border-[#8A1A4C]/70 px-3 py-2 text-xs text-white placeholder-[#D9C9D0]/60 focus:outline-none focus:border-[#FF3D8B]"
-              />
+            <div className="grid grid-cols-2 gap-2.5">
+              <label className="block space-y-1">
+                <span className="text-[11px] font-semibold text-[#FFE36B] pl-1">Bank Account No. (Optional)</span>
+                <input
+                  type="text"
+                  value={bankAccountNumber}
+                  onChange={(e) => setBankAccountNumber(e.target.value)}
+                  placeholder="Account number"
+                  className="w-full rounded-xl bg-[#1A050E] border border-[#8A1A4C]/70 px-3 py-2 text-xs text-white placeholder-[#D9C9D0]/50 focus:outline-none focus:border-[#FF3D8B]"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-[11px] font-semibold text-[#FFE36B] pl-1">IFSC Code (Optional)</span>
+                <input
+                  type="text"
+                  value={ifscCode}
+                  onChange={(e) => setIfscCode(e.target.value.toUpperCase())}
+                  placeholder="e.g. HDFC0001234"
+                  className="w-full rounded-xl bg-[#1A050E] border border-[#8A1A4C]/70 px-3 py-2 text-xs text-white placeholder-[#D9C9D0]/50 focus:outline-none focus:border-[#FF3D8B]"
+                />
+              </label>
             </div>
-            <input
-              type="number"
-              min={100}
-              max={50000}
-              value={videoSessionPriceInr}
-              onChange={(e) => setVideoSessionPriceInr(e.target.value)}
-              placeholder="Private Video Session Rate ₹ (optional, default 1000)"
-              className="w-full rounded-xl bg-[#1A050E] border border-[#8A1A4C]/70 px-3.5 py-2 text-xs text-white placeholder-[#D9C9D0]/60 focus:outline-none focus:border-[#FF3D8B]"
-            />
+            <label className="block space-y-1">
+              <span className="text-[11px] font-semibold text-[#FFE36B] pl-1">Private Session Rate ₹ (Optional)</span>
+              <input
+                type="number"
+                min={100}
+                max={50000}
+                value={videoSessionPriceInr}
+                onChange={(e) => setVideoSessionPriceInr(e.target.value)}
+                placeholder="Default ₹1,000"
+                className="w-full rounded-xl bg-[#1A050E] border border-[#8A1A4C]/70 px-3.5 py-2 text-xs text-white placeholder-[#D9C9D0]/50 focus:outline-none focus:border-[#FF3D8B]"
+              />
+            </label>
             <input
               ref={galleryInputRef}
               type="file"

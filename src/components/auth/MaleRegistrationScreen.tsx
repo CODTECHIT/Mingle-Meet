@@ -45,6 +45,7 @@ export const MaleRegistrationScreen: React.FC = () => {
   const [selectedAiAvatar, setSelectedAiAvatar] = useState(MALE_AI_AVATARS[0].url);
   const [avatarKey, setAvatarKey] = useState('');
   const [avatarPreview, setAvatarPreview] = useState('');
+  const [idType, setIdType] = useState<'aadhaar' | 'pan' | 'passport' | 'driving_license'>('aadhaar');
   const [idDocumentKey, setIdDocumentKey] = useState('');
   const [idFileName, setIdFileName] = useState('');
   const [selfieKey, setSelfieKey] = useState('');
@@ -129,6 +130,9 @@ export const MaleRegistrationScreen: React.FC = () => {
 
   const submit = async () => {
     setError('');
+    if (!idDocumentKey) {
+      return setError('Please upload an 18+ ID document (Aadhaar, PAN, Passport, or Driving License).');
+    }
     if (!termsAccepted) return setError('Please accept the Terms & Privacy Policy.');
     setSubmitting(true);
     try {
@@ -145,7 +149,9 @@ export const MaleRegistrationScreen: React.FC = () => {
         interests: interests.split(',').map((s) => s.trim()).filter(Boolean),
         avatar: avatarPreview || selectedAiAvatar,
         avatarKey: avatarKey || selectedAiAvatar,
-        idUploaded: false,
+        idUploaded: true,
+        idDocumentType: idType,
+        idDocumentKey,
         selfieUploaded: false,
         termsAccepted,
       });
@@ -192,76 +198,94 @@ export const MaleRegistrationScreen: React.FC = () => {
           </p>
 
           <div className="space-y-3">
-            <label className="flex items-center rounded-2xl bg-[#1A050E] border-[1.5px] border-[#FFC928]/60 px-3.5 h-12">
-              <User size={17} className="text-[#FFC928] mr-3 shrink-0" />
-              <input
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                placeholder="Full Name"
-                className="w-full bg-transparent text-sm text-white placeholder-[#D9C9D0]/60 focus:outline-none"
-              />
-            </label>
-            <label className="flex items-center rounded-2xl bg-[#1A050E] border-[1.5px] border-[#FFC928]/60 px-3.5 h-12">
-              <Phone size={17} className="text-[#FFC928] mr-3 shrink-0" />
-              <input
-                type="tel"
-                value={phoneNumber}
-                onChange={(e) => setPhoneNumber(e.target.value)}
-                placeholder="Mobile Number (optional)"
-                className="w-full bg-transparent text-sm text-white placeholder-[#D9C9D0]/60 focus:outline-none"
-              />
-            </label>
-            <label className="flex items-center rounded-2xl bg-[#1A050E] border-[1.5px] border-[#FFC928]/60 px-3.5 h-12">
-              <Mail size={17} className="text-[#FFC928] mr-3 shrink-0" />
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="Email Address"
-                className="w-full bg-transparent text-sm text-white placeholder-[#D9C9D0]/60 focus:outline-none"
-              />
-            </label>
-            <label className="flex items-center rounded-2xl bg-[#1A050E] border-[1.5px] border-[#FFC928]/60 px-3.5 h-12">
-              <Lock size={17} className="text-[#FFC928] mr-3 shrink-0" />
-              <input
-                type={showPw ? 'text' : 'password'}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Password (min 6 chars)"
-                className="w-full bg-transparent text-sm text-white placeholder-[#D9C9D0]/60 focus:outline-none"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPw((v) => !v)}
-                className="text-[#D9C9D0] ml-2 cursor-pointer"
-              >
-                {showPw ? <EyeOff size={17} /> : <Eye size={17} />}
-              </button>
-            </label>
-            <DobSelector value={dob} onChange={setDob} accent="gold" />
-            {dob && calcAge(dob) < 18 && (
-              <p className="text-[11px] text-[#FF8A8E] px-1">
-                You must be at least 18 years old to register.
-              </p>
-            )}
-            <label className="flex items-center rounded-2xl bg-[#1A050E] border-[1.5px] border-[#FFC928]/60 px-3.5 h-12">
-              <AtSign size={17} className="text-[#FFC928] mr-3 shrink-0" />
-              <input
-                value={handle}
-                onChange={(e) => setHandle(e.target.value.replace(/\s+/g, ''))}
-                placeholder="Profile Name (e.g. vikram_k)"
-                className="w-full bg-transparent text-sm text-white placeholder-[#D9C9D0]/60 focus:outline-none"
-              />
-              {handle.trim().length >= 3 && (
-                <span
-                  className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                    handleOk ? 'bg-[#22C55E]/20 text-[#4ADE80]' : 'bg-[#E5383B]/20 text-[#FF8A8E]'
-                  }`}
+            <div className="space-y-1">
+              <label className="block text-[11px] font-semibold text-[#FFE36B] pl-1">Full Name</label>
+              <label className="flex items-center rounded-2xl bg-[#1A050E] border-[1.5px] border-[#FFC928]/60 px-3.5 h-12">
+                <User size={17} className="text-[#FFC928] mr-3 shrink-0" />
+                <input
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="Enter your full name"
+                  className="w-full bg-transparent text-sm text-white placeholder-[#D9C9D0]/50 focus:outline-none"
+                />
+              </label>
+            </div>
+            <div className="space-y-1">
+              <label className="block text-[11px] font-semibold text-[#FFE36B] pl-1">Mobile Number (Optional)</label>
+              <label className="flex items-center rounded-2xl bg-[#1A050E] border-[1.5px] border-[#FFC928]/60 px-3.5 h-12">
+                <Phone size={17} className="text-[#FFC928] mr-3 shrink-0" />
+                <input
+                  type="tel"
+                  value={phoneNumber}
+                  onChange={(e) => setPhoneNumber(e.target.value)}
+                  placeholder="e.g. +91 98765 43210"
+                  className="w-full bg-transparent text-sm text-white placeholder-[#D9C9D0]/50 focus:outline-none"
+                />
+              </label>
+            </div>
+            <div className="space-y-1">
+              <label className="block text-[11px] font-semibold text-[#FFE36B] pl-1">Email Address</label>
+              <label className="flex items-center rounded-2xl bg-[#1A050E] border-[1.5px] border-[#FFC928]/60 px-3.5 h-12">
+                <Mail size={17} className="text-[#FFC928] mr-3 shrink-0" />
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Enter your email address"
+                  className="w-full bg-transparent text-sm text-white placeholder-[#D9C9D0]/50 focus:outline-none"
+                />
+              </label>
+            </div>
+            <div className="space-y-1">
+              <label className="block text-[11px] font-semibold text-[#FFE36B] pl-1">Password</label>
+              <label className="flex items-center rounded-2xl bg-[#1A050E] border-[1.5px] border-[#FFC928]/60 px-3.5 h-12">
+                <Lock size={17} className="text-[#FFC928] mr-3 shrink-0" />
+                <input
+                  type={showPw ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Minimum 6 characters"
+                  className="w-full bg-transparent text-sm text-white placeholder-[#D9C9D0]/50 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPw((v) => !v)}
+                  className="text-[#D9C9D0] ml-2 cursor-pointer"
                 >
-                  {handleOk ? 'Available' : 'Taken'}
-                </span>
+                  {showPw ? <EyeOff size={17} /> : <Eye size={17} />}
+                </button>
+              </label>
+            </div>
+            <div className="space-y-1">
+              <label className="block text-[11px] font-semibold text-[#FFE36B] pl-1">Date of Birth (18+ Only)</label>
+              <DobSelector value={dob} onChange={setDob} accent="gold" />
+              {dob && calcAge(dob) < 18 && (
+                <p className="text-[11px] text-[#FF8A8E] px-1">
+                  You must be at least 18 years old to register.
+                </p>
               )}
-            </label>
+            </div>
+            <div className="space-y-1">
+              <label className="block text-[11px] font-semibold text-[#FFE36B] pl-1">Mingle Handle / Username</label>
+              <label className="flex items-center rounded-2xl bg-[#1A050E] border-[1.5px] border-[#FFC928]/60 px-3.5 h-12">
+                <AtSign size={17} className="text-[#FFC928] mr-3 shrink-0" />
+                <input
+                  value={handle}
+                  onChange={(e) => setHandle(e.target.value.replace(/\s+/g, ''))}
+                  placeholder="e.g. vikram_k"
+                  className="w-full bg-transparent text-sm text-white placeholder-[#D9C9D0]/50 focus:outline-none"
+                />
+                {handle.trim().length >= 3 && (
+                  <span
+                    className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                      handleOk ? 'bg-[#22C55E]/20 text-[#4ADE80]' : 'bg-[#E5383B]/20 text-[#FF8A8E]'
+                    }`}
+                  >
+                    {handleOk ? 'Available' : 'Taken'}
+                  </span>
+                )}
+              </label>
+            </div>
           </div>
 
           {error && (
@@ -279,21 +303,21 @@ export const MaleRegistrationScreen: React.FC = () => {
       )}
 
       {step === 2 && (
-        <div className="flex-1 flex flex-col mt-2 space-y-3">
+        <div className="flex-1 flex flex-col mt-2 space-y-3.5">
           <div className="text-center">
             <h2 className="text-xl font-bold text-white">Profile &amp; 18+ Verification</h2>
             <p className="text-xs text-[#D9C9D0] mt-0.5">
-              Complete your profile and 18+ ID check to unlock calls &amp; live rooms.
+              Complete your profile and upload an 18+ ID document to get started.
             </p>
           </div>
 
-          {/* Profile Details Card */}
-          <div className="mingle-panel-pink rounded-2xl p-3.5 space-y-2.5">
+          {/* Profile Details & Avatar Card */}
+          <div className="mingle-panel-pink rounded-2xl p-4 space-y-3">
             <p className="text-[11px] font-bold uppercase tracking-wider text-[#FF8DC0]">
               Profile Details
             </p>
             <label className="block space-y-1">
-              <span className="text-[10.5px] font-medium text-[#D9C9D0]">City</span>
+              <span className="text-[11px] font-semibold text-[#FFE36B]">City</span>
               <input
                 type="text"
                 value={city}
@@ -304,7 +328,7 @@ export const MaleRegistrationScreen: React.FC = () => {
             </label>
             <div className="grid grid-cols-2 gap-2.5">
               <label className="block space-y-1">
-                <span className="text-[10.5px] font-medium text-[#D9C9D0]">Languages</span>
+                <span className="text-[11px] font-semibold text-[#FFE36B]">Languages</span>
                 <input
                   type="text"
                   value={languages}
@@ -314,7 +338,7 @@ export const MaleRegistrationScreen: React.FC = () => {
                 />
               </label>
               <label className="block space-y-1">
-                <span className="text-[10.5px] font-medium text-[#D9C9D0]">Interests</span>
+                <span className="text-[11px] font-semibold text-[#FFE36B]">Interests</span>
                 <input
                   type="text"
                   value={interests}
@@ -325,11 +349,11 @@ export const MaleRegistrationScreen: React.FC = () => {
               </label>
             </div>
 
-            {/* AI Avatar Selector or Custom Photo Upload */}
+            {/* Profile Avatar Selector + Optional Custom Upload */}
             <div className="pt-1 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[10.5px] font-medium text-[#D9C9D0]">
-                  Choose an AI Avatar (or upload your photo)
+                <span className="text-[11px] font-semibold text-[#FFE36B]">
+                  Profile Avatar (Select AI Avatar or Upload Photo)
                 </span>
                 {avatarKey && (
                   <button
@@ -372,46 +396,93 @@ export const MaleRegistrationScreen: React.FC = () => {
                   );
                 })}
               </div>
+              <input
+                ref={avatarInputRef}
+                type="file"
+                accept="image/*"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) void handleUpload(file, 'avatar');
+                }}
+                className="hidden"
+              />
+              <button
+                type="button"
+                onClick={() => avatarInputRef.current?.click()}
+                disabled={uploading === 'avatar'}
+                className={`w-full py-2 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer transition ${
+                  avatarKey
+                    ? 'bg-[#0F331C] border-[#22C55E] text-[#86EFAC]'
+                    : 'bg-[#13030A] border-dashed border-[#FF4D97]/70 text-[#FF8DC0] hover:border-[#FF4D97]'
+                }`}
+              >
+                <FileCheck size={14} className="shrink-0" />
+                <span className="truncate">
+                  {uploading === 'avatar'
+                    ? 'Uploading photo...'
+                    : avatarKey
+                      ? 'Custom Profile Photo Uploaded ✓'
+                      : 'Or Upload Custom Photo (Optional)'}
+                </span>
+              </button>
             </div>
           </div>
 
-          {/* Profile Photo Upload Card */}
-          <div className="mingle-panel-gold rounded-2xl p-3.5 space-y-2.5">
+          {/* 18+ Age & ID Verification Card */}
+          <div className="mingle-panel-gold rounded-2xl p-4 space-y-2.5">
             <div>
               <p className="text-[11px] font-bold uppercase tracking-wider text-[#FFE36B]">
-                Profile Photo (Optional)
+                18+ Age &amp; ID Verification
               </p>
               <p className="text-[11px] text-[#D9C9D0] mt-0.5">
-                Upload a custom profile photo or keep your selected AI avatar above.
+                Upload any government ID (Aadhaar, PAN, Passport, or Driving License) to verify you are 18+.
               </p>
             </div>
+
+            <label className="block space-y-1">
+              <span className="text-[11px] font-semibold text-[#FFE36B]">ID Document Type</span>
+              <select
+                value={idType}
+                onChange={(e) =>
+                  setIdType(e.target.value as 'aadhaar' | 'pan' | 'passport' | 'driving_license')
+                }
+                className="w-full h-10 rounded-xl bg-[#13030A] border border-[#FFC928]/60 px-3 text-xs text-white focus:outline-none focus:border-[#FFC928]"
+              >
+                <option value="aadhaar">Aadhaar Card</option>
+                <option value="pan">PAN Card</option>
+                <option value="passport">Passport</option>
+                <option value="driving_license">Driving License</option>
+              </select>
+            </label>
+
             <input
-              ref={avatarInputRef}
+              ref={idInputRef}
               type="file"
               accept="image/*"
               onChange={(e) => {
                 const file = e.target.files?.[0];
-                if (file) void handleUpload(file, 'avatar');
+                if (file) void handleUpload(file, 'id');
+                e.target.value = '';
               }}
               className="hidden"
             />
             <button
               type="button"
-              onClick={() => avatarInputRef.current?.click()}
-              disabled={uploading === 'avatar'}
+              onClick={() => idInputRef.current?.click()}
+              disabled={uploading === 'id'}
               className={`w-full py-2.5 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer transition ${
-                avatarKey
+                idDocumentKey
                   ? 'bg-[#0F331C] border-[#22C55E] text-[#86EFAC]'
-                  : 'bg-[#13030A] border-dashed border-[#FF4D97]/80 text-[#FF8DC0] hover:border-[#FF4D97]'
+                  : 'bg-[#13030A] border-dashed border-[#FFC928]/80 text-[#FFE36B] hover:border-[#FFC928]'
               }`}
             >
               <FileCheck size={15} className="shrink-0" />
               <span className="truncate">
-                {uploading === 'avatar'
-                  ? 'Uploading photo...'
-                  : avatarKey
-                    ? 'Profile Photo Uploaded ✓'
-                    : 'Upload Profile Photo (Optional)'}
+                {uploading === 'id'
+                  ? 'Uploading ID document...'
+                  : idDocumentKey
+                    ? `${idFileName || 'ID Document'} Uploaded ✓`
+                    : 'Upload 18+ ID Document'}
               </span>
             </button>
           </div>

@@ -187,7 +187,7 @@ authRouter.post('/register', authLimiter, async (req, res) => {
       },
     });
 
-    if (data.role === 'female') {
+    if (data.role === 'female' || data.idDocumentKey) {
       await tx.verification.create({
         data: {
           userId: created.id,
@@ -198,7 +198,7 @@ authRouter.post('/register', authLimiter, async (req, res) => {
           idDocumentKey: data.idDocumentKey ?? null,
           selfieUploaded: Boolean(data.selfieKey),
           selfieKey: data.selfieKey ?? null,
-          status: 'pending',
+          status: data.role === 'female' ? 'pending' : 'verified',
         },
       });
     }
