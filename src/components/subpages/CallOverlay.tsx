@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  ArrowLeftRight,
   CameraOff,
   Coins,
   Gift as GiftIcon,
@@ -37,6 +38,7 @@ export const CallOverlay: React.FC = () => {
   const [giftOpen, setGiftOpen] = useState(false);
   const [floatingGift, setFloatingGift] = useState<string | null>(null);
   const [isMinimized, setIsMinimized] = useState(false);
+  const [swapPip, setSwapPip] = useState(false);
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
   const dragStartRef = useRef<{ startX: number; startY: number; origX: number; origY: number; moved: boolean } | null>(null);
   const localVideoRef = useRef<HTMLVideoElement | null>(null);
@@ -82,6 +84,7 @@ export const CallOverlay: React.FC = () => {
       setMuted(false);
       setCamOff(false);
       setIsMinimized(false);
+      setSwapPip(false);
       setDragOffset({ x: 0, y: 0 });
       return;
     }
@@ -629,20 +632,78 @@ export const CallOverlay: React.FC = () => {
         )}
         {isVideoMode && connected && (
           <>
-            <video
-              ref={bindRemoteVideo}
-              autoPlay
-              playsInline
-              muted
-              onLoadedMetadata={(e) => {
-                void e.currentTarget.play().catch(() => {});
-              }}
-              className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ${
-                hasRemoteVideo ? 'opacity-100' : 'opacity-0'
-              }`}
-            />
-            <div className="absolute top-20 right-4 z-20 w-28 h-36 rounded-2xl overflow-hidden border-2 border-[#FFC928] shadow-2xl bg-[#1A050E]">
-              {camOff && state.currentUser ? (
+            {/* Full-screen background video: Remote by default, or Local when swapped */}
+            {swapPip ? (
+              camOff ? (
+                <div className="absolute inset-0 bg-[#1A050E] flex flex-col items-center justify-center gap-2 text-[#D9C9D0]">
+                  <CameraOff size={36} />
+                  <span className="text-sm font-semibold">Your camera is off</span>
+                </div>
+              ) : (
+                <video
+                  key="local-full"
+                  ref={bindLocalVideo}
+                  autoPlay
+                  muted
+                  playsInline
+                  onLoadedMetadata={(e) => {
+                    void e.currentTarget.play().catch(() => {});
+                  }}
+                  className={`absolute inset-0 w-full h-full object-cover ${
+                    facingMode === 'user' ? 'scale-x-[-1]' : ''
+                  }`}
+                />
+              )
+            ) : (
+              <video
+                key="remote-full"
+                ref={bindRemoteVideo}
+                autoPlay
+                playsInline
+                muted
+                onLoadedMetadata={(e) => {
+                  void e.currentTarget.play().catch(() => {});
+                }}
+                className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ${
+                  hasRemoteVideo ? 'opacity-100' : 'opacity-0'
+                }`}
+              />
+            )}
+
+            {/* Small PiP Window (tap to swap full-screen & PiP) */}
+            <button
+              type="button"
+              onClick={() => setSwapPip((v) => !v)}
+              aria-label="Swap full-screen and small camera view"
+              title="Tap to swap full-screen view"
+              className="absolute top-20 right-4 z-20 w-28 h-36 rounded-2xl overflow-hidden border-2 border-[#FFC928] shadow-2xl bg-[#1A050E] cursor-pointer active:scale-95 transition-transform"
+            >
+              {swapPip ? (
+                <>
+                  {hasRemoteVideo ? (
+                    <video
+                      key="remote-pip"
+                      ref={bindRemoteVideo}
+                      autoPlay
+                      playsInline
+                      muted
+                      onLoadedMetadata={(e) => {
+                        void e.currentTarget.play().catch(() => {});
+                      }}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <SafeImage
+                      src={activeCall.partnerAvatar}
+                      alt={activeCall.partnerName}
+                      className="w-full h-full object-cover object-top"
+                    />
+                  )}
+                  <span className="absolute bottom-1 left-1.5 px-1.5 py-0.5 rounded bg-black/65 text-[9px] font-bold text-white max-w-[78px] truncate">
+                    {activeCall.partnerName}
+                  </span>
+                </>
+              ) : camOff && state.currentUser ? (
                 <div className="w-full h-full flex flex-col items-center justify-center gap-1 text-[#D9C9D0]">
                   <CameraOff size={22} />
                   <span className="text-[10px] font-semibold">Camera Off</span>
@@ -650,18 +711,27 @@ export const CallOverlay: React.FC = () => {
               ) : (
                 <>
                   <video
+                    key="local-pip"
                     ref={bindLocalVideo}
                     autoPlay
                     muted
                     playsInline
-                    className="w-full h-full object-cover scale-x-[-1]"
+                    onLoadedMetadata={(e) => {
+                      void e.currentTarget.play().catch(() => {});
+                    }}
+                    className={`w-full h-full object-cover ${
+                      facingMode === 'user' ? 'scale-x-[-1]' : ''
+                    }`}
                   />
-                  <span className="absolute bottom-1 left-1.5 px-1.5 py-0.5 rounded bg-black/60 text-[9px] font-bold text-white">
+                  <span className="absolute bottom-1 left-1.5 px-1.5 py-0.5 rounded bg-black/65 text-[9px] font-bold text-white">
                     You
                   </span>
                 </>
               )}
-            </div>
+              <span className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-black/60 text-[#FFC928] flex items-center justify-center">
+                <ArrowLeftRight size={10} />
+              </span>
+            </button>
           </>
         )}
         <div
