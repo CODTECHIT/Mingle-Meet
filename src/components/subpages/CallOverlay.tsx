@@ -18,7 +18,7 @@ import { Gift } from '../../models/types';
 import { apiRequest } from '../../services/apiClient';
 import { getSocket } from '../../services/socketClient';
 import { startRingtone, stopRingtone } from '../../services/soundEffects';
-import { createCallPeerConnection, startLocalMedia, stopMediaStream } from '../../services/webrtcClient';
+import { createCallPeerConnection, fetchIceServers, startLocalMedia, stopMediaStream } from '../../services/webrtcClient';
 import { SafeImage } from '../shared/CommonUI';
 import { GiftPickerSheet } from '../shared/GiftPickerSheet';
 
@@ -48,27 +48,35 @@ export const CallOverlay: React.FC = () => {
       setCamOff(false);
       return;
     }
-    if (connected) return;
     let cancelled = false;
+    const sock = getSocket();
+    const onAnswered = (payload: { callId?: string }) => {
+      if (!cancelled && payload?.callId === activeCall.id && !activeCall.incoming) {
+        setConnected(true);
+      }
+    };
+    sock?.on('call:answered', onAnswered);
+
     const pollStatus = async () => {
       try {
-        const res = await apiRequest<{ status: 'ringing' | 'connected' | 'declined' | 'ended' }>(
+        const res = await apiRequest<{ status: 'ringing' | 'connected' | 'declined' | 'ended' | 'completed' | 'missed' }>(
           `/calls/${activeCall.id}/status`
         );
         if (cancelled) return;
         if (res.status === 'connected' && !activeCall.incoming) {
           setConnected(true);
-        } else if (res.status === 'declined' || res.status === 'ended') {
-          endCall(0);
+        } else if (res.status === 'declined' || res.status === 'ended' || res.status === 'completed' || res.status === 'missed') {
+          endCall(elapsedSec);
           showToast(res.status === 'declined' ? 'Call was declined.' : 'Call ended.', 'gold');
         }
       } catch {
         // ignore transient errors
       }
     };
-    const timer = window.setInterval(() => void pollStatus(), 1200);
+    const timer = window.setInterval(() => void pollStatus(), connected ? 2000 : 1200);
     return () => {
       cancelled = true;
+      sock?.off('call:answered', onAnswered);
       window.clearInterval(timer);
     };
   }, [activeCall?.id, activeCall?.incoming, connected]);
@@ -194,11 +202,14 @@ export const CallOverlay: React.FC = () => {
     sock?.on('call:signal', onSignal);
 
     (async () => {
-      const stream = await startLocalMedia({
-        audio: true,
-        video: activeCall.type === 'video' || activeCall.type === 'random',
-        facingMode,
-      });
+      const [stream, iceServers] = await Promise.all([
+        startLocalMedia({
+          audio: true,
+          video: activeCall.type === 'video' || activeCall.type === 'random',
+          facingMode,
+        }),
+        fetchIceServers(),
+      ]);
       if (cancelled) {
         stopMediaStream(stream);
         return;
@@ -218,7 +229,8 @@ export const CallOverlay: React.FC = () => {
             body: JSON.stringify({ type: 'ice', candidate }),
           }).catch(() => {});
         },
-        activeCall.type === 'video' || activeCall.type === 'random'
+        activeCall.type === 'video' || activeCall.type === 'random',
+        iceServers
       );
       pcRef.current = pc;
 

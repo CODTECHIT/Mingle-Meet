@@ -16,9 +16,10 @@ import {
   X,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { LiveComment } from '../../models/types';
 import { apiRequest } from '../../services/apiClient';
 import { getSocket } from '../../services/socketClient';
-import { startLocalMedia, stopMediaStream } from '../../services/webrtcClient';
+import { fetchIceServers, startLocalMedia, stopMediaStream } from '../../services/webrtcClient';
 import { formatInr } from '../../utils/earningsMath';
 import { GlowButton, SafeImage } from '../shared/CommonUI';
 
@@ -29,6 +30,7 @@ export const LiveBroadcasterScreen: React.FC = () => {
   const [title, setTitle] = useState('Evening Q&A with My Fans 💕');
   const [micMuted, setMicMuted] = useState(false);
   const [camOff, setCamOff] = useState(false);
+  const [facingMode, setFacingMode] = useState<'user' | 'environment'>('user');
   const [elapsedSec, setElapsedSec] = useState(0);
   const [viewers, setViewers] = useState(0);
   const [giftsCount, setGiftsCount] = useState(0);
@@ -38,8 +40,12 @@ export const LiveBroadcasterScreen: React.FC = () => {
   const [noteInput, setNoteInput] = useState('');
   const [showNoteComposer, setShowNoteComposer] = useState(false);
   const [safetySheetOpen, setSafetySheetOpen] = useState(false);
+  const [liveComments, setLiveComments] = useState<LiveComment[]>([]);
+  const [floatingGift, setFloatingGift] = useState<string | null>(null);
+  const [floatingHearts, setFloatingHearts] = useState<number[]>([]);
   const previewVideoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const viewerPcsRef = useRef<Map<string, RTCPeerConnection>>(new Map());
 
   useEffect(() => {
     if (phase === 'summary') {
@@ -91,6 +97,11 @@ export const LiveBroadcasterScreen: React.FC = () => {
     const socket = getSocket();
     if (!socket) return;
     socket.emit('live:join', activeSessionId, { isHost: true });
+    let iceServersCache: RTCIceServer[] | null = null;
+    void fetchIceServers().then((servers) => {
+      iceServersCache = servers;
+    });
+
     const onStats = (payload: {
       sessionId?: string;
       viewersCount?: number;
@@ -102,12 +113,103 @@ export const LiveBroadcasterScreen: React.FC = () => {
       if (typeof payload.giftsCount === 'number') setGiftsCount(payload.giftsCount);
       if (typeof payload.earningsInr === 'number') setEarningsInr(payload.earningsInr);
     };
+
+    const onComment = (c: LiveComment & { sessionId?: string }) => {
+      if (c?.sessionId === activeSessionId) {
+        setLiveComments((prev) => [...prev.slice(-14), c]);
+      }
+    };
+
+    const onGift = (g: { sessionId?: string; senderName: string; giftName: string; giftEmoji: string }) => {
+      if (g?.sessionId !== activeSessionId) return;
+      setFloatingGift(`${g.giftEmoji} ${g.senderName} sent ${g.giftName}`);
+      setLiveComments((prev) => [
+        ...prev.slice(-14),
+        {
+          id: `lg_${Date.now()}`,
+          userId: 'gift',
+          userName: g.senderName,
+          badge: 'Gift',
+          text: `sent ${g.giftName} ${g.giftEmoji}!`,
+          createdAt: '',
+        },
+      ]);
+      window.setTimeout(() => setFloatingGift(null), 2600);
+    };
+
+    const onHeart = (h: { sessionId?: string }) => {
+      if (h?.sessionId !== activeSessionId) return;
+      const id = Date.now() + Math.random();
+      setFloatingHearts((prev) => [...prev.slice(-8), id]);
+      window.setTimeout(() => {
+        setFloatingHearts((prev) => prev.filter((x) => x !== id));
+      }, 1600);
+    };
+
+    const onViewerJoin = async (payload: { sessionId?: string; viewerUserId?: string }) => {
+      if (payload?.sessionId !== activeSessionId || !payload.viewerUserId || payload.viewerUserId === user.id) {
+        return;
+      }
+      const viewerId = payload.viewerUserId;
+      viewerPcsRef.current.get(viewerId)?.close();
+      const servers = iceServersCache ?? (await fetchIceServers());
+      iceServersCache = servers;
+      const pc = new RTCPeerConnection({ iceServers: servers });
+      viewerPcsRef.current.set(viewerId, pc);
+      const local = streamRef.current;
+      if (local) {
+        local.getTracks().forEach((track) => pc.addTrack(track, local));
+      }
+      pc.onicecandidate = (ev) => {
+        if (!ev.candidate) return;
+        socket.emit('live:signal', {
+          sessionId: activeSessionId,
+          toUserId: viewerId,
+          signal: { type: 'ice', candidate: ev.candidate },
+        });
+      };
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      socket.emit('live:signal', {
+        sessionId: activeSessionId,
+        toUserId: viewerId,
+        signal: { type: 'offer', sdp: offer },
+      });
+    };
+
+    const onLiveSignal = async (payload: {
+      sessionId?: string;
+      fromUserId: string;
+      signal: { type: string; sdp?: RTCSessionDescriptionInit; candidate?: RTCIceCandidateInit };
+    }) => {
+      if (payload?.sessionId !== activeSessionId) return;
+      const pc = viewerPcsRef.current.get(payload.fromUserId);
+      if (!pc) return;
+      if (payload.signal.type === 'answer' && payload.signal.sdp) {
+        await pc.setRemoteDescription(new RTCSessionDescription(payload.signal.sdp)).catch(() => {});
+      } else if (payload.signal.type === 'ice' && payload.signal.candidate) {
+        await pc.addIceCandidate(new RTCIceCandidate(payload.signal.candidate)).catch(() => {});
+      }
+    };
+
     socket.on('live:stats', onStats);
+    socket.on('live:comment', onComment);
+    socket.on('live:gift', onGift);
+    socket.on('live:heart', onHeart);
+    socket.on('live:viewer-join', onViewerJoin);
+    socket.on('live:signal', onLiveSignal);
     return () => {
       socket.off('live:stats', onStats);
+      socket.off('live:comment', onComment);
+      socket.off('live:gift', onGift);
+      socket.off('live:heart', onHeart);
+      socket.off('live:viewer-join', onViewerJoin);
+      socket.off('live:signal', onLiveSignal);
       socket.emit('live:leave', activeSessionId);
+      viewerPcsRef.current.forEach((pc) => pc.close());
+      viewerPcsRef.current.clear();
     };
-  }, [phase, activeSessionId]);
+  }, [phase, activeSessionId, user.id]);
 
   const handleStartStream = async () => {
     setViewers(0);
@@ -267,6 +369,36 @@ export const LiveBroadcasterScreen: React.FC = () => {
 
       {/* Bottom Area */}
       <div className="relative z-10 mt-auto px-4 pb-6 space-y-3">
+        {phase === 'live' && floatingGift && (
+          <div className="mx-auto w-fit px-4 py-1.5 rounded-full mingle-panel-gold text-xs font-bold text-[#FFE36B] animate-float-gift">
+            {floatingGift}
+          </div>
+        )}
+        {phase === 'live' && floatingHearts.length > 0 && (
+          <div className="absolute right-5 bottom-36 flex flex-col gap-1 pointer-events-none">
+            {floatingHearts.map((id) => (
+              <span key={id} className="text-xl animate-bounce">❤️</span>
+            ))}
+          </div>
+        )}
+        {phase === 'live' && liveComments.length > 0 && (
+          <div className="max-h-36 overflow-y-auto flex flex-col items-start gap-1.5 no-scrollbar">
+            {liveComments.map((c) => (
+              <div
+                key={c.id}
+                className="inline-block max-w-[85%] rounded-2xl bg-black/55 backdrop-blur-xs border border-white/15 px-3 py-1 text-xs text-white"
+              >
+                {c.badge && (
+                  <span className="mr-1.5 px-1.5 py-0.5 rounded bg-[#FFC928] text-[#1A050E] text-[9px] font-extrabold">
+                    {c.badge}
+                  </span>
+                )}
+                <span className="font-bold text-[#FFE36B] mr-1.5">{c.userName}:</span>
+                <span>{c.text}</span>
+              </div>
+            ))}
+          </div>
+        )}
         {phase === 'setup' ? (
           <div className="mingle-panel-pink rounded-3xl p-4 space-y-3">
             <label className="block text-xs font-semibold text-[#FFE36B]">
@@ -327,7 +459,31 @@ export const LiveBroadcasterScreen: React.FC = () => {
               </button>
               <button
                 type="button"
-                onClick={() => showToast('Camera flipped', 'pink')}
+                onClick={async () => {
+                  const nextFacing = facingMode === 'user' ? 'environment' : 'user';
+                  setFacingMode(nextFacing);
+                  const nextStream = await startLocalMedia({
+                    audio: false,
+                    video: true,
+                    facingMode: nextFacing,
+                  });
+                  const nextTrack = nextStream?.getVideoTracks()[0];
+                  if (nextTrack && streamRef.current) {
+                    streamRef.current.getVideoTracks().forEach((t) => {
+                      t.stop();
+                      streamRef.current?.removeTrack(t);
+                    });
+                    streamRef.current.addTrack(nextTrack);
+                    viewerPcsRef.current.forEach((pc) => {
+                      const sender = pc.getSenders().find((s) => s.track?.kind === 'video');
+                      void sender?.replaceTrack(nextTrack).catch(() => {});
+                    });
+                    if (previewVideoRef.current) {
+                      previewVideoRef.current.srcObject = streamRef.current;
+                    }
+                  }
+                  showToast('Camera flipped', 'pink');
+                }}
                 className="w-12 h-12 rounded-full bg-black/65 border border-white/35 text-white flex items-center justify-center cursor-pointer"
                 aria-label="Flip camera"
               >

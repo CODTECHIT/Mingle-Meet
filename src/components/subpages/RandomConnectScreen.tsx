@@ -9,6 +9,7 @@ import {
   Video,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { apiRequest } from '../../services/apiClient';
 import { GlowButton, SafeImage, StatusBadge, VerifiedTick } from '../shared/CommonUI';
 
 export const RandomConnectScreen: React.FC = () => {
@@ -24,26 +25,45 @@ export const RandomConnectScreen: React.FC = () => {
 
   const [mode, setMode] = useState<'text' | 'audio' | 'video'>('video');
   const [matchIdx, setMatchIdx] = useState(0);
+  const [matchedCreatorId, setMatchedCreatorId] = useState<string | null>(null);
+  const [skippedIds, setSkippedIds] = useState<string[]>([]);
   const [searching, setSearching] = useState(false);
 
   const pool = visibleCreators.length > 0 ? visibleCreators : state.creators;
-  const matched = pool[matchIdx % pool.length];
+  const matched =
+    (matchedCreatorId ? pool.find((c) => c.id === matchedCreatorId) : undefined) ??
+    pool[matchIdx % pool.length];
 
   const pricing = state.servicePricing;
   const rate =
     mode === 'text'
       ? pricing.randomChatCoinsPerMin
       : mode === 'audio'
-        ? pricing.audioCallCoinsPerMin
+        ? pricing.randomAudioCoinsPerMin
         : pricing.randomVideoCoinsPerMin;
 
-  const findNext = () => {
+  const findNext = async () => {
     setSearching(true);
-    window.setTimeout(() => {
-      setMatchIdx((i) => (i + 1) % pool.length);
+    const nextExclude = matched ? [...skippedIds.slice(-10), matched.id] : skippedIds;
+    setSkippedIds(nextExclude);
+    try {
+      const res = await apiRequest<{ creatorId: string | null }>('/random-connect/match', {
+        method: 'POST',
+        body: JSON.stringify({ excludeIds: nextExclude, mode }),
+      });
+      if (res.creatorId) {
+        setMatchedCreatorId(res.creatorId);
+        showToast('Matched with a verified online user!', 'pink');
+        return;
+      }
+    } catch {
+      // fallback to local pool cycling if server has no additional candidates
+    } finally {
       setSearching(false);
-      showToast('Matched with a verified online user!', 'pink');
-    }, 450);
+    }
+    setMatchedCreatorId(null);
+    setMatchIdx((i) => (i + 1) % Math.max(1, pool.length));
+    showToast('Matched with a verified online user!', 'pink');
   };
 
   const connectNow = () => {
@@ -68,7 +88,9 @@ export const RandomConnectScreen: React.FC = () => {
         matched.name,
         matched.avatar,
         'random',
-        rate
+        rate,
+        false,
+        mode === 'audio' ? 'audio' : 'video'
       );
     }
   };

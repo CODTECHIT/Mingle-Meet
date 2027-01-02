@@ -12,6 +12,7 @@ import { useApp } from '../../context/AppContext';
 import { Gift, LiveComment } from '../../models/types';
 import { apiRequest } from '../../services/apiClient';
 import { getSocket } from '../../services/socketClient';
+import { fetchIceServers } from '../../services/webrtcClient';
 import { SafeImage, VerifiedTick } from '../shared/CommonUI';
 import { GiftPickerSheet } from '../shared/GiftPickerSheet';
 
@@ -33,9 +34,14 @@ export const LiveViewerScreen: React.FC = () => {
   const [commentInput, setCommentInput] = useState('');
   const [giftOpen, setGiftOpen] = useState(false);
   const [floatingGift, setFloatingGift] = useState<string | null>(null);
+  const [floatingHearts, setFloatingHearts] = useState<number[]>([]);
+  const [hasLiveVideo, setHasLiveVideo] = useState(false);
+  const [isMutedByHost, setIsMutedByHost] = useState(false);
   const [liveViewers, setLiveViewers] = useState(session.viewersCount);
   const [livePinnedNote, setLivePinnedNote] = useState(session.pinnedNote ?? '');
   const commentsListRef = useRef<HTMLDivElement | null>(null);
+  const remoteVideoRef = useRef<HTMLVideoElement | null>(null);
+  const remoteAudioRef = useRef<HTMLAudioElement | null>(null);
   const [comments, setComments] = useState<LiveComment[]>(() =>
     session.comments && session.comments.length > 0
       ? session.comments
@@ -64,7 +70,13 @@ export const LiveViewerScreen: React.FC = () => {
   useEffect(() => {
     const socket = getSocket();
     if (!socket || !session?.id) return;
+    let cancelled = false;
+    let pc: RTCPeerConnection | null = null;
+    const remoteStream = new MediaStream();
+
     socket.emit('live:join', session.id);
+    socket.emit('live:viewer-join', { sessionId: session.id });
+
     const onStats = (payload: { sessionId?: string; viewersCount?: number }) => {
       if (payload?.sessionId === session.id && typeof payload.viewersCount === 'number') {
         setLiveViewers(payload.viewersCount);
@@ -80,14 +92,102 @@ export const LiveViewerScreen: React.FC = () => {
         setComments((prev) => [...prev.slice(-18), c]);
       }
     };
+    const onGift = (g: { sessionId?: string; senderName: string; giftName: string; giftEmoji: string }) => {
+      if (g?.sessionId !== session.id) return;
+      setFloatingGift(`${g.giftEmoji} ${g.senderName} sent ${g.giftName}`);
+      window.setTimeout(() => setFloatingGift(null), 2400);
+    };
+    const onHeart = (h: { sessionId?: string }) => {
+      if (h?.sessionId !== session.id) return;
+      const id = Date.now() + Math.random();
+      setFloatingHearts((prev) => [...prev.slice(-8), id]);
+      window.setTimeout(() => {
+        setFloatingHearts((prev) => prev.filter((x) => x !== id));
+      }, 1600);
+    };
+    const onModerated = (m: { sessionId?: string; targetUserId: string; action: 'mute' | 'kick' | 'block' }) => {
+      if (m?.sessionId !== session.id) return;
+      if (m.targetUserId === 'all' || m.targetUserId === state.currentUser?.id) {
+        if (m.action === 'mute') {
+          setIsMutedByHost(true);
+          showToast('Host enabled chat moderation.', 'pink');
+        } else {
+          showToast('You were removed from this live room.', 'red');
+          goBack();
+        }
+      }
+    };
+    const onLiveSignal = async (payload: {
+      sessionId?: string;
+      fromUserId: string;
+      signal: { type: string; sdp?: RTCSessionDescriptionInit; candidate?: RTCIceCandidateInit };
+    }) => {
+      if (cancelled || payload?.sessionId !== session.id) return;
+      if (payload.signal.type === 'offer' && payload.signal.sdp) {
+        pc?.close();
+        const iceServers = await fetchIceServers();
+        if (cancelled) return;
+        pc = new RTCPeerConnection({ iceServers });
+        pc.addTransceiver('audio', { direction: 'recvonly' });
+        pc.addTransceiver('video', { direction: 'recvonly' });
+        pc.ontrack = (ev) => {
+          if (ev.streams?.[0]) {
+            ev.streams[0].getTracks().forEach((t) => {
+              if (!remoteStream.getTracks().some((x) => x.id === t.id)) remoteStream.addTrack(t);
+            });
+          } else if (ev.track && !remoteStream.getTracks().some((x) => x.id === ev.track.id)) {
+            remoteStream.addTrack(ev.track);
+          }
+          if (remoteStream.getVideoTracks().length > 0) setHasLiveVideo(true);
+          if (remoteVideoRef.current) {
+            remoteVideoRef.current.srcObject = remoteStream;
+            void remoteVideoRef.current.play().catch(() => {});
+          }
+          if (remoteAudioRef.current) {
+            remoteAudioRef.current.srcObject = remoteStream;
+            void remoteAudioRef.current.play().catch(() => {});
+          }
+        };
+        pc.onicecandidate = (ev) => {
+          if (!ev.candidate) return;
+          socket.emit('live:signal', {
+            sessionId: session.id,
+            toUserId: payload.fromUserId,
+            signal: { type: 'ice', candidate: ev.candidate },
+          });
+        };
+        await pc.setRemoteDescription(new RTCSessionDescription(payload.signal.sdp));
+        const ans = await pc.createAnswer();
+        await pc.setLocalDescription(ans);
+        socket.emit('live:signal', {
+          sessionId: session.id,
+          toUserId: payload.fromUserId,
+          signal: { type: 'answer', sdp: ans },
+        });
+      } else if (payload.signal.type === 'ice' && payload.signal.candidate && pc) {
+        await pc.addIceCandidate(new RTCIceCandidate(payload.signal.candidate)).catch(() => {});
+      }
+    };
+
     socket.on('live:stats', onStats);
     socket.on('live:pinned_note', onPinnedNote);
     socket.on('live:comment', onComment);
+    socket.on('live:gift', onGift);
+    socket.on('live:heart', onHeart);
+    socket.on('live:moderated', onModerated);
+    socket.on('live:signal', onLiveSignal);
     return () => {
+      cancelled = true;
       socket.off('live:stats', onStats);
       socket.off('live:pinned_note', onPinnedNote);
       socket.off('live:comment', onComment);
+      socket.off('live:gift', onGift);
+      socket.off('live:heart', onHeart);
+      socket.off('live:moderated', onModerated);
+      socket.off('live:signal', onLiveSignal);
       socket.emit('live:leave', session.id);
+      pc?.close();
+      setHasLiveVideo(false);
     };
   }, [session?.id, state.currentUser?.id]);
 
@@ -139,11 +239,20 @@ export const LiveViewerScreen: React.FC = () => {
 
   return (
     <div className="h-full relative bg-[#0A0206] flex flex-col overflow-hidden">
-      <SafeImage
-        src={session.hostAvatar}
-        alt={session.hostName}
-        className="absolute inset-0 w-full h-full object-cover object-top"
+      <audio ref={remoteAudioRef} autoPlay playsInline className="hidden" />
+      <video
+        ref={remoteVideoRef}
+        autoPlay
+        playsInline
+        className={`absolute inset-0 w-full h-full object-cover ${hasLiveVideo ? 'opacity-100' : 'opacity-0'}`}
       />
+      {!hasLiveVideo && (
+        <SafeImage
+          src={session.hostAvatar}
+          alt={session.hostName}
+          className="absolute inset-0 w-full h-full object-cover object-top"
+        />
+      )}
       <div className="absolute inset-0 bg-gradient-to-b from-black/65 via-transparent to-[#0A0206]/95" />
 
       {/* Top Live Host Bar */}
@@ -222,6 +331,14 @@ export const LiveViewerScreen: React.FC = () => {
         </div>
       )}
 
+      {floatingHearts.length > 0 && (
+        <div className="relative z-20 self-end pr-5 mt-auto flex flex-col gap-1 pointer-events-none">
+          {floatingHearts.map((id) => (
+            <span key={id} className="text-xl animate-bounce">❤️</span>
+          ))}
+        </div>
+      )}
+
       {/* Comments Feed + Composer */}
       <div className="relative z-10 mt-auto px-3 pb-4 space-y-2.5">
         <div
@@ -248,13 +365,15 @@ export const LiveViewerScreen: React.FC = () => {
           <input
             value={commentInput}
             onChange={(e) => setCommentInput(e.target.value)}
-            placeholder="Say something nice..."
-            className="flex-1 h-10 rounded-full bg-black/65 border border-[#FF3D8B]/65 px-3.5 text-xs text-white placeholder-white/60 focus:outline-none"
+            disabled={isMutedByHost}
+            placeholder={isMutedByHost ? 'Chat muted by host' : 'Say something nice...'}
+            className="flex-1 h-10 rounded-full bg-black/65 border border-[#FF3D8B]/65 px-3.5 text-xs text-white placeholder-white/60 focus:outline-none disabled:opacity-50"
           />
           <button
             type="submit"
+            disabled={isMutedByHost}
             aria-label="Send comment"
-            className="w-10 h-10 rounded-full mingle-btn-pink flex items-center justify-center text-white cursor-pointer shrink-0"
+            className="w-10 h-10 rounded-full mingle-btn-pink flex items-center justify-center text-white cursor-pointer shrink-0 disabled:opacity-50"
           >
             <Send size={15} />
           </button>
@@ -269,7 +388,14 @@ export const LiveViewerScreen: React.FC = () => {
           <button
             type="button"
             aria-label="Send heart"
-            onClick={() => showToast('Sent ❤️ to host!', 'pink')}
+            onClick={() => {
+              getSocket()?.emit('live:heart', { sessionId: session.id });
+              const id = Date.now() + Math.random();
+              setFloatingHearts((prev) => [...prev.slice(-8), id]);
+              window.setTimeout(() => {
+                setFloatingHearts((prev) => prev.filter((x) => x !== id));
+              }, 1600);
+            }}
             className="w-10 h-10 rounded-full bg-black/65 border border-[#FF3D8B] text-[#FF3D8B] flex items-center justify-center cursor-pointer shrink-0"
           >
             <Heart size={17} fill="#FF1469" />

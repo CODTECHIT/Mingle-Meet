@@ -774,7 +774,15 @@ appRouter.post('/gifts/send', requireAuth('user'), async (req: AuthedRequest, re
       }
     }
 
-    return { coinsBalance: senderWallet.coinsBalance - gift.coins, creatorNetInr, liveStats };
+    return {
+      coinsBalance: senderWallet.coinsBalance - gift.coins,
+      creatorNetInr,
+      liveStats,
+      senderName: senderUser?.fullName ?? 'Member',
+      giftName: gift.name,
+      giftEmoji: gift.emoji,
+      giftCoins: gift.coins,
+    };
   });
 
   if (parsed.data.liveSessionId && result.liveStats) {
@@ -782,6 +790,14 @@ appRouter.post('/gifts/send', requireAuth('user'), async (req: AuthedRequest, re
       sessionId: parsed.data.liveSessionId,
       giftsCount: result.liveStats.giftsCount,
       earningsInr: result.liveStats.earningsInr,
+    });
+    getIO()?.to(`live:${parsed.data.liveSessionId}`).emit('live:gift', {
+      sessionId: parsed.data.liveSessionId,
+      senderName: result.senderName,
+      giftName: result.giftName,
+      giftEmoji: result.giftEmoji,
+      coins: result.giftCoins,
+      creatorNetInr: result.creatorNetInr,
     });
   }
 
@@ -983,11 +999,62 @@ appRouter.post('/conversations/:id/messages', requireAuth('user'), async (req: A
   res.status(201).json({ message: messagePayload });
 });
 
+appRouter.get('/calls/ice-servers', requireAuth('user'), (_req, res) => {
+  res.json({
+    iceServers: [
+      { urls: 'stun:stun.l.google.com:19302' },
+      { urls: 'stun:stun1.l.google.com:19302' },
+      {
+        urls: ['turn:16.112.140.28:3478?transport=udp', 'turn:16.112.140.28:3478?transport=tcp'],
+        username: 'mingleturn',
+        credential: 'MingleTurn2027!',
+      },
+    ],
+  });
+});
+
+appRouter.post('/random-connect/match', requireAuth('user'), async (req: AuthedRequest, res) => {
+  const schema = z.object({
+    excludeIds: z.array(z.string()).default([]),
+    mode: z.enum(['text', 'audio', 'video']).default('video'),
+  });
+  const parsed = schema.safeParse(req.body ?? {});
+  const excludeIds = parsed.success ? parsed.data.excludeIds : [];
+  const blocks = await prisma.block.findMany({
+    where: { OR: [{ blockerId: req.auth!.sub }, { blockedUserId: req.auth!.sub }] },
+    select: { blockerId: true, blockedUserId: true },
+  });
+  const blockedUserIds = new Set(blocks.flatMap((b) => [b.blockerId, b.blockedUserId]));
+
+  const candidates = await prisma.femaleProfile.findMany({
+    where: {
+      verified: true,
+      status: { in: ['online', 'live'] },
+      id: { notIn: excludeIds },
+      userId: { not: req.auth!.sub },
+    },
+    include: { availability: true },
+  });
+
+  const eligible = candidates.filter(
+    (c) =>
+      !blockedUserIds.has(c.userId) &&
+      (c.availability?.allowRandom ?? true)
+  );
+  if (eligible.length === 0) {
+    res.json({ creatorId: null });
+    return;
+  }
+  const picked = eligible[Math.floor(Math.random() * eligible.length)];
+  res.json({ creatorId: picked.id });
+});
+
 appRouter.post('/calls/start', requireAuth('user'), async (req: AuthedRequest, res) => {
   const schema = z.object({
     creatorId: z.string().min(1).optional(),
     receiverUserId: z.string().min(1).optional(),
     type: z.enum(['voice', 'video', 'random']),
+    mediaMode: z.enum(['audio', 'video']).optional(),
   });
   const parsed = schema.safeParse(req.body);
   if (!parsed.success || (!parsed.data.creatorId && !parsed.data.receiverUserId)) {
@@ -1012,7 +1079,9 @@ appRouter.post('/calls/start', requireAuth('user'), async (req: AuthedRequest, r
     parsed.data.type === 'video'
       ? Number(sp.videoCallCoinsPerMin ?? 80)
       : parsed.data.type === 'random'
-        ? Number(sp.randomVideoCoinsPerMin ?? 90)
+        ? parsed.data.mediaMode === 'audio'
+          ? Number(sp.randomAudioCoinsPerMin ?? 45)
+          : Number(sp.randomVideoCoinsPerMin ?? 90)
         : Number(sp.audioCallCoinsPerMin ?? 40);
 
   if (caller?.role === 'male' && (!wallet || wallet.coinsBalance < ratePerMin) && (wallet?.freeTalkMinutes ?? 0) <= 0) {
@@ -1118,6 +1187,10 @@ appRouter.post('/calls/:callId/answer', requireAuth('user'), async (req: AuthedR
     where: { id: callId, receiverId: req.auth!.sub },
     data: { status: 'connected' },
   });
+  const rec = await prisma.callRecord.findUnique({ where: { id: callId }, select: { callerId: true } });
+  if (rec) {
+    getIO()?.to(`user:${rec.callerId}`).emit('call:answered', { callId });
+  }
   res.json({ ok: true });
 });
 
@@ -1127,6 +1200,11 @@ appRouter.post('/calls/:callId/decline', requireAuth('user'), async (req: Authed
     where: { id: callId },
     data: { status: 'declined' },
   });
+  const rec = await prisma.callRecord.findUnique({ where: { id: callId }, select: { callerId: true, receiverId: true } });
+  if (rec) {
+    getIO()?.to(`user:${rec.callerId}`).emit('call:declined', { callId });
+    getIO()?.to(`user:${rec.receiverId}`).emit('call:declined', { callId });
+  }
   const creator = await prisma.femaleProfile.findUnique({ where: { userId: req.auth!.sub } });
   if (creator) {
     await prisma.femaleProfile.update({ where: { id: creator.id }, data: { status: 'online' } });
@@ -1215,6 +1293,7 @@ appRouter.post('/calls/end', requireAuth('user'), async (req: AuthedRequest, res
     callId: z.string().optional(),
     creatorId: z.string().optional(),
     type: z.enum(['voice', 'video', 'random']),
+    mediaMode: z.enum(['audio', 'video']).optional(),
     durationSec: z.coerce.number().int().min(0),
   });
   const parsed = schema.safeParse(req.body);
@@ -1267,13 +1346,17 @@ appRouter.post('/calls/end', requireAuth('user'), async (req: AuthedRequest, res
       parsed.data.type === 'video'
         ? Number(sp.videoCallCoinsPerMin ?? 80)
         : parsed.data.type === 'random'
-          ? Number(sp.randomVideoCoinsPerMin ?? 90)
+          ? parsed.data.mediaMode === 'audio'
+            ? Number(sp.randomAudioCoinsPerMin ?? 45)
+            : Number(sp.randomVideoCoinsPerMin ?? 90)
           : Number(sp.audioCallCoinsPerMin ?? 40);
     const femaleInrPerMin =
       parsed.data.type === 'video'
         ? Number(sp.videoCallFemaleInrPerMin ?? 36)
         : parsed.data.type === 'random'
-          ? Number(sp.randomVideoFemaleInrPerMin ?? 40)
+          ? parsed.data.mediaMode === 'audio'
+            ? Number(sp.randomAudioFemaleInrPerMin ?? 20)
+            : Number(sp.randomVideoFemaleInrPerMin ?? 40)
           : Number(sp.audioCallFemaleInrPerMin ?? 18);
 
     const minsBilled = parsed.data.durationSec > 2 ? Math.max(1, Math.ceil(parsed.data.durationSec / 60)) : 0;
@@ -1369,6 +1452,10 @@ appRouter.post('/calls/end', requireAuth('user'), async (req: AuthedRequest, res
       where: { id: parsed.data.callId },
       data: { status: finalStatus, durationSec: parsed.data.durationSec },
     });
+  }
+  if (existingCall) {
+    getIO()?.to(`user:${existingCall.callerId}`).emit('call:ended', { callId: existingCall.id });
+    getIO()?.to(`user:${existingCall.receiverId}`).emit('call:ended', { callId: existingCall.id });
   }
   res.json({ ok: true });
 });
@@ -1820,7 +1907,11 @@ appRouter.post('/live/:id/comment', requireAuth('user'), async (req: AuthedReque
       isVip: user?.planTier === 'diamond' || user?.planTier === 'premium',
     },
   });
-  getIO()?.to(`live:${req.params.id}`).emit('live:comment', comment);
+  getIO()?.to(`live:${req.params.id}`).emit('live:comment', {
+    ...comment,
+    sessionId: String(req.params.id),
+    badge: comment.isVip ? 'VIP' : undefined,
+  });
   res.status(201).json({ comment });
 });
 

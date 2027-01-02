@@ -844,6 +844,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const openConversation = (conversationId: string) => {
     setSelectedConversationId(conversationId);
+    void apiRequest(`/conversations/${conversationId}/read`, { method: 'POST' }).catch(() => {});
     setState((prev) => {
       const key = prev.currentUser?.role === 'female' ? 'femaleConversations' : 'maleConversations';
       return {
@@ -1009,9 +1010,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     partnerId: string,
     partnerName: string,
     partnerAvatar: string,
-    type: 'voice' | 'video',
+    type: 'voice' | 'video' | 'random',
     _coinsPerMin: number,
-    incoming = false
+    incoming = false,
+    mediaMode?: 'audio' | 'video'
   ) => {
     const targetCreator = state.creators.find((c) => c.id === partnerId || c.userId === partnerId);
     if (!incoming) {
@@ -1037,7 +1039,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const effectiveRate =
       type === 'video'
         ? (state.servicePricing?.videoCallCoinsPerMin ?? 80)
-        : (state.servicePricing?.audioCallCoinsPerMin ?? 40);
+        : type === 'random'
+          ? mediaMode === 'audio'
+            ? (state.servicePricing?.randomAudioCoinsPerMin ?? 45)
+            : (state.servicePricing?.randomVideoCoinsPerMin ?? 90)
+          : (state.servicePricing?.audioCallCoinsPerMin ?? 40);
 
     if (
       !incoming &&
@@ -1059,8 +1065,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           method: 'POST',
           body: JSON.stringify(
             targetCreator
-              ? { creatorId: targetCreator.id, type }
-              : { receiverUserId: partnerId, type }
+              ? { creatorId: targetCreator.id, type, ...(mediaMode ? { mediaMode } : {}) }
+              : { receiverUserId: partnerId, type, ...(mediaMode ? { mediaMode } : {}) }
           ),
         });
         if (started.callId) serverCallId = started.callId;

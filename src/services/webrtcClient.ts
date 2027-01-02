@@ -1,11 +1,26 @@
+import { apiRequest } from './apiClient';
 import { getSocket } from './socketClient';
 
-const ICE_SERVERS: RTCConfiguration = {
-  iceServers: [
-    { urls: 'stun:stun.l.google.com:19302' },
-    { urls: 'stun:stun1.l.google.com:19302' },
-  ],
-};
+const DEFAULT_ICE_SERVERS: RTCIceServer[] = [
+  { urls: 'stun:stun.l.google.com:19302' },
+  { urls: 'stun:stun1.l.google.com:19302' },
+];
+
+let cachedIceServers: RTCIceServer[] | null = null;
+
+export async function fetchIceServers(): Promise<RTCIceServer[]> {
+  if (cachedIceServers) return cachedIceServers;
+  try {
+    const res = await apiRequest<{ iceServers?: RTCIceServer[] }>('/calls/ice-servers');
+    if (Array.isArray(res.iceServers) && res.iceServers.length > 0) {
+      cachedIceServers = res.iceServers;
+      return res.iceServers;
+    }
+  } catch {
+    // fallback to default STUN servers
+  }
+  return DEFAULT_ICE_SERVERS;
+}
 
 export async function startLocalMedia(options: {
   audio: boolean;
@@ -41,8 +56,9 @@ export function createCallPeerConnection(
   onRemoteStream: (stream: MediaStream) => void,
   onIceCandidate?: (candidate: RTCIceCandidate) => void,
   wantVideo = false,
+  iceServers: RTCIceServer[] = DEFAULT_ICE_SERVERS,
 ): RTCPeerConnection {
-  const pc = new RTCPeerConnection(ICE_SERVERS);
+  const pc = new RTCPeerConnection({ iceServers });
   const sock = getSocket();
   const remoteStream = new MediaStream();
 

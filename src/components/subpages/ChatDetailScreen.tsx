@@ -35,8 +35,6 @@ export const ChatDetailScreen: React.FC = () => {
   const [text, setText] = useState('');
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [giftOpen, setGiftOpen] = useState(false);
-  const [recordingVoice, setRecordingVoice] = useState(false);
-  const [recordSeconds, setRecordSeconds] = useState(0);
   const [playingMsgId, setPlayingMsgId] = useState<string | null>(null);
   const [playProgress, setPlayProgress] = useState<number>(0);
   const [partnerTyping, setPartnerTyping] = useState(false);
@@ -73,19 +71,7 @@ export const ChatDetailScreen: React.FC = () => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
   }, [conv?.messages.length]);
 
-  // Voice recording timer
-  useEffect(() => {
-    if (!recordingVoice) {
-      setRecordSeconds(0);
-      return;
-    }
-    const timer = window.setInterval(() => {
-      setRecordSeconds((s) => s + 1);
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [recordingVoice]);
-
-  // Interactive voice note playback timer
+  // Interactive voice note playback timer for historical messages
   useEffect(() => {
     if (!playingMsgId) {
       setPlayProgress(0);
@@ -131,22 +117,6 @@ export const ChatDetailScreen: React.FC = () => {
       text: `Sent ${gift.name} ${gift.emoji} (${gift.coins} coins)`,
       gift,
     });
-  };
-
-  const handleVoiceToggle = () => {
-    if (!recordingVoice) {
-      setRecordingVoice(true);
-    } else {
-      const dur = Math.max(2, recordSeconds);
-      const mm = Math.floor(dur / 60);
-      const ss = String(dur % 60).padStart(2, '0');
-      setRecordingVoice(false);
-      sendMessage(conv.id, {
-        kind: 'voice',
-        text: `Voice Message (${mm}:${ss})`,
-        voiceDurationSec: dur,
-      });
-    }
   };
 
   const handlePhotoSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -394,36 +364,20 @@ export const ChatDetailScreen: React.FC = () => {
               isTyping: e.target.value.trim().length > 0,
             });
           }}
-          placeholder={
-            recordingVoice
-              ? `Recording 0:${String(recordSeconds).padStart(2, '0')} • tap mic to send`
-              : 'Type a message...'
-          }
+          placeholder="Type a message..."
           className="flex-1 min-w-0 h-10 rounded-full bg-[#1E0612] border border-[#8A1A4C]/80 px-3.5 text-xs text-white placeholder-[#D9C9D0]/55 focus:outline-none focus:border-[#FF3D8B]"
         />
 
-        {text.trim() ? (
-          <button
-            type="submit"
-            aria-label="Send message"
-            className="w-10 h-10 rounded-full mingle-btn-pink flex items-center justify-center text-white shrink-0 cursor-pointer"
-          >
-            <Send size={16} />
-          </button>
-        ) : (
-          <button
-            type="button"
-            aria-label="Record voice note"
-            onClick={handleVoiceToggle}
-            className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 cursor-pointer ${
-              recordingVoice
-                ? 'bg-[#E5383B] text-white animate-pulse'
-                : 'mingle-btn-pink text-white'
-            }`}
-          >
-            <Mic size={17} />
-          </button>
-        )}
+        <button
+          type="submit"
+          aria-label="Send message"
+          disabled={!text.trim()}
+          className={`w-10 h-10 rounded-full flex items-center justify-center text-white shrink-0 cursor-pointer ${
+            text.trim() ? 'mingle-btn-pink' : 'bg-[#240614] opacity-55'
+          }`}
+        >
+          <Send size={16} />
+        </button>
       </form>
 
       <GiftPickerSheet

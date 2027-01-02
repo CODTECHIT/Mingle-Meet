@@ -93,6 +93,34 @@ export async function initRealtime(httpServer: HttpServer): Promise<Server> {
       await emitLiveViewerCount(sessionId);
     });
 
+    socket.on('live:viewer-join', (payload: { sessionId: string }) => {
+      if (payload?.sessionId) {
+        io.to(`live:${payload.sessionId}`).emit('live:viewer-join', {
+          sessionId: payload.sessionId,
+          viewerUserId: auth.sub,
+        });
+      }
+    });
+
+    socket.on('live:signal', (payload: { sessionId: string; toUserId: string; signal: unknown }) => {
+      if (payload?.sessionId && payload?.toUserId) {
+        io.to(`user:${payload.toUserId}`).emit('live:signal', {
+          sessionId: payload.sessionId,
+          fromUserId: auth.sub,
+          signal: payload.signal,
+        });
+      }
+    });
+
+    socket.on('live:heart', (payload: { sessionId: string }) => {
+      if (payload?.sessionId) {
+        io.to(`live:${payload.sessionId}`).emit('live:heart', {
+          sessionId: payload.sessionId,
+          userId: auth.sub,
+        });
+      }
+    });
+
     socket.on('disconnect', () => {
       const joined: Set<string> | undefined = socket.data.liveSessions;
       if (joined && joined.size > 0) {
