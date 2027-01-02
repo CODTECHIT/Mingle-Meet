@@ -127,7 +127,12 @@ export const LiveViewerScreen: React.FC = () => {
         pc?.close();
         const iceServers = await fetchIceServers();
         if (cancelled) return;
-        pc = new RTCPeerConnection({ iceServers });
+        pc = new RTCPeerConnection({
+          iceServers,
+          bundlePolicy: 'max-bundle',
+          rtcpMuxPolicy: 'require',
+          iceCandidatePoolSize: 4,
+        });
         pc.addTransceiver('audio', { direction: 'recvonly' });
         pc.addTransceiver('video', { direction: 'recvonly' });
         pc.ontrack = (ev) => {

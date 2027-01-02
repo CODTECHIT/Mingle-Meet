@@ -174,6 +174,9 @@ export const CallOverlay: React.FC = () => {
       if (appliedOffer) return;
       appliedOffer = true;
       await pc.setRemoteDescription(new RTCSessionDescription(sdp));
+      for (const cand of pendingRemoteIce.splice(0)) {
+        await pc.addIceCandidate(new RTCIceCandidate(cand)).catch(() => {});
+      }
       const ans = await pc.createAnswer();
       await pc.setLocalDescription(ans);
       void apiRequest(`/calls/${activeCall.id}/signal`, {
@@ -187,6 +190,9 @@ export const CallOverlay: React.FC = () => {
       if (appliedAnswer) return;
       appliedAnswer = true;
       await pc.setRemoteDescription(new RTCSessionDescription(sdp));
+      for (const cand of pendingRemoteIce.splice(0)) {
+        await pc.addIceCandidate(new RTCIceCandidate(cand)).catch(() => {});
+      }
     };
 
     const pollSignals = async () => {
@@ -212,7 +218,11 @@ export const CallOverlay: React.FC = () => {
           const slice = sig.remoteIce.slice(appliedIceCount);
           appliedIceCount = sig.remoteIce.length;
           for (const cand of slice) {
-            await pc.addIceCandidate(new RTCIceCandidate(cand)).catch(() => {});
+            if (pc.remoteDescription) {
+              await pc.addIceCandidate(new RTCIceCandidate(cand)).catch(() => {});
+            } else {
+              pendingRemoteIce.push(cand);
+            }
           }
         }
       } catch {
@@ -234,7 +244,11 @@ export const CallOverlay: React.FC = () => {
       } else if (payload.signal.type === 'answer' && payload.signal.sdp) {
         await applyAnswer(pc, payload.signal.sdp);
       } else if (payload.signal.type === 'ice' && payload.signal.candidate) {
-        await pc.addIceCandidate(new RTCIceCandidate(payload.signal.candidate)).catch(() => {});
+        if (pc.remoteDescription) {
+          await pc.addIceCandidate(new RTCIceCandidate(payload.signal.candidate)).catch(() => {});
+        } else {
+          pendingRemoteIce.push(payload.signal.candidate);
+        }
       }
     };
 
@@ -286,15 +300,38 @@ export const CallOverlay: React.FC = () => {
       }
 
       if (!activeCall.incoming) {
-        const offer = await pc.createOffer();
-        await pc.setLocalDescription(offer);
-        void apiRequest(`/calls/${activeCall.id}/signal`, {
-          method: 'POST',
-          body: JSON.stringify({ type: 'offer', sdp: offer }),
-        }).catch(() => {});
-        if (sock && sock.connected) {
-          sock.emit('call:signal', { toUserId: partnerId, signal: { type: 'offer', sdp: offer } });
-        }
+        const wantVid = activeCall.type === 'video' || activeCall.type === 'random';
+        let restartAttempted = false;
+        const sendOffer = async (iceRestart = false) => {
+          const offer = await pc.createOffer({
+            offerToReceiveAudio: true,
+            offerToReceiveVideo: wantVid,
+            iceRestart,
+          });
+          await pc.setLocalDescription(offer);
+          void apiRequest(`/calls/${activeCall.id}/signal`, {
+            method: 'POST',
+            body: JSON.stringify({ type: 'offer', sdp: offer }),
+          }).catch(() => {});
+          if (sock && sock.connected) {
+            sock.emit('call:signal', { toUserId: partnerId, signal: { type: 'offer', sdp: offer } });
+          }
+        };
+        pc.onconnectionstatechange = () => {
+          if (cancelled) return;
+          if (pc.connectionState === 'connected') {
+            restartAttempted = false;
+          } else if ((pc.connectionState === 'disconnected' || pc.connectionState === 'failed') && !restartAttempted) {
+            restartAttempted = true;
+            try {
+              pc.restartIce();
+              void sendOffer(true);
+            } catch {
+              // ignore
+            }
+          }
+        };
+        await sendOffer(false);
       } else {
         void pollSignals();
       }

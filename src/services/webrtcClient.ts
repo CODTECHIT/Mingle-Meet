@@ -28,15 +28,40 @@ export async function startLocalMedia(options: {
   facingMode?: 'user' | 'environment';
 }): Promise<MediaStream | null> {
   if (!navigator.mediaDevices?.getUserMedia) return null;
+  const audioConstraints: MediaTrackConstraints | boolean = options.audio
+    ? {
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true,
+        sampleRate: 48000,
+        channelCount: 1,
+      }
+    : false;
+  const videoConstraints: MediaTrackConstraints | boolean = options.video
+    ? {
+        width: { ideal: 640 },
+        height: { ideal: 480 },
+        frameRate: { ideal: 24, max: 30 },
+        facingMode: options.facingMode ?? 'user',
+      }
+    : false;
   try {
-    return await navigator.mediaDevices.getUserMedia({
-      audio: options.audio,
-      video: options.video ? { facingMode: options.facingMode ?? 'user' } : false,
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: audioConstraints,
+      video: videoConstraints,
     });
+    stream.getAudioTracks().forEach((t) => {
+      try {
+        t.contentHint = 'speech';
+      } catch {
+        // ignore unsupported contentHint
+      }
+    });
+    return stream;
   } catch {
     if (options.video && options.audio) {
       try {
-        return await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+        return await navigator.mediaDevices.getUserMedia({ audio: audioConstraints, video: false });
       } catch {
         return null;
       }
@@ -58,12 +83,31 @@ export function createCallPeerConnection(
   wantVideo = false,
   iceServers: RTCIceServer[] = DEFAULT_ICE_SERVERS,
 ): RTCPeerConnection {
-  const pc = new RTCPeerConnection({ iceServers });
+  const pc = new RTCPeerConnection({
+    iceServers,
+    bundlePolicy: 'max-bundle',
+    rtcpMuxPolicy: 'require',
+    iceCandidatePoolSize: 4,
+  });
   const sock = getSocket();
   const remoteStream = new MediaStream();
 
   if (localStream) {
-    localStream.getTracks().forEach((track) => pc.addTrack(track, localStream));
+    localStream.getTracks().forEach((track) => {
+      const sender = pc.addTrack(track, localStream);
+      if (track.kind === 'audio') {
+        try {
+          const params = sender.getParameters();
+          if (!params.encodings || params.encodings.length === 0) {
+            params.encodings = [{}];
+          }
+          params.encodings[0].maxBitrate = 48000;
+          void sender.setParameters(params).catch(() => {});
+        } catch {
+          // ignore unsupported bitrate tuning
+        }
+      }
+    });
   }
 
   const hasLocalAudio = Boolean(localStream && localStream.getAudioTracks().length > 0);

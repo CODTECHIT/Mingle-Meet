@@ -154,7 +154,12 @@ export const LiveBroadcasterScreen: React.FC = () => {
       viewerPcsRef.current.get(viewerId)?.close();
       const servers = iceServersCache ?? (await fetchIceServers());
       iceServersCache = servers;
-      const pc = new RTCPeerConnection({ iceServers: servers });
+      const pc = new RTCPeerConnection({
+        iceServers: servers,
+        bundlePolicy: 'max-bundle',
+        rtcpMuxPolicy: 'require',
+        iceCandidatePoolSize: 4,
+      });
       viewerPcsRef.current.set(viewerId, pc);
       const local = streamRef.current;
       if (local) {
