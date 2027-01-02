@@ -1052,9 +1052,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
     if (!requireVerified(`start a ${type} call`)) return;
     let serverCallId = `call_${Date.now()}`;
+    let resolvedReceiverId = targetCreator?.userId ?? partnerId;
     if (!incoming && (targetCreator || partnerId)) {
       try {
-        const started = await apiRequest<{ ok: boolean; callId?: string }>('/calls/start', {
+        const started = await apiRequest<{ ok: boolean; callId?: string; receiverUserId?: string }>('/calls/start', {
           method: 'POST',
           body: JSON.stringify(
             targetCreator
@@ -1063,6 +1064,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           ),
         });
         if (started.callId) serverCallId = started.callId;
+        if (started.receiverUserId) resolvedReceiverId = started.receiverUserId;
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'User is unavailable.';
         const isOffline = /offline/i.test(msg);
@@ -1096,7 +1098,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setActiveCall({
       id: serverCallId,
       callerId: incoming ? partnerId : (state.currentUser?.id ?? 'u_rahul'),
-      receiverId: incoming ? (state.currentUser?.id ?? 'u_rahul') : partnerId,
+      receiverId: incoming ? (state.currentUser?.id ?? 'u_rahul') : resolvedReceiverId,
       partnerName,
       partnerAvatar,
       type,

@@ -1068,7 +1068,7 @@ appRouter.post('/calls/start', requireAuth('user'), async (req: AuthedRequest, r
     getIO()?.emit('presence:update', { creatorId: creator.id, status: 'busy' });
   }
   getIO()?.to(`user:${targetReceiverId}`).emit('call:incoming', incomingPayload);
-  res.json({ ok: true, callId, creatorId: creator?.id, ratePerMin });
+  res.json({ ok: true, callId, creatorId: creator?.id, receiverUserId: targetReceiverId, ratePerMin });
 });
 
 appRouter.get('/calls/incoming', requireAuth('user'), async (req: AuthedRequest, res) => {

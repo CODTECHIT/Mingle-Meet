@@ -7,7 +7,11 @@ const ICE_SERVERS: RTCConfiguration = {
   ],
 };
 
-export async function startLocalMedia(options: { audio: boolean; video: boolean; facingMode?: 'user' | 'environment' }): Promise<MediaStream | null> {
+export async function startLocalMedia(options: {
+  audio: boolean;
+  video: boolean;
+  facingMode?: 'user' | 'environment';
+}): Promise<MediaStream | null> {
   if (!navigator.mediaDevices?.getUserMedia) return null;
   try {
     return await navigator.mediaDevices.getUserMedia({
@@ -15,6 +19,13 @@ export async function startLocalMedia(options: { audio: boolean; video: boolean;
       video: options.video ? { facingMode: options.facingMode ?? 'user' } : false,
     });
   } catch {
+    if (options.video && options.audio) {
+      try {
+        return await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+      } catch {
+        return null;
+      }
+    }
     return null;
   }
 }
@@ -29,18 +40,38 @@ export function createCallPeerConnection(
   localStream: MediaStream | null,
   onRemoteStream: (stream: MediaStream) => void,
   onIceCandidate?: (candidate: RTCIceCandidate) => void,
+  wantVideo = false,
 ): RTCPeerConnection {
   const pc = new RTCPeerConnection(ICE_SERVERS);
   const sock = getSocket();
+  const remoteStream = new MediaStream();
 
   if (localStream) {
     localStream.getTracks().forEach((track) => pc.addTrack(track, localStream));
   }
 
+  const hasLocalAudio = Boolean(localStream && localStream.getAudioTracks().length > 0);
+  const hasLocalVideo = Boolean(localStream && localStream.getVideoTracks().length > 0);
+  if (!hasLocalAudio) {
+    pc.addTransceiver('audio', { direction: 'recvonly' });
+  }
+  if (wantVideo && !hasLocalVideo) {
+    pc.addTransceiver('video', { direction: 'recvonly' });
+  }
+
   pc.ontrack = (event) => {
     if (event.streams?.[0]) {
-      onRemoteStream(event.streams[0]);
+      event.streams[0].getTracks().forEach((t) => {
+        if (!remoteStream.getTracks().some((existing) => existing.id === t.id)) {
+          remoteStream.addTrack(t);
+        }
+      });
+    } else if (event.track) {
+      if (!remoteStream.getTracks().some((existing) => existing.id === event.track.id)) {
+        remoteStream.addTrack(event.track);
+      }
     }
+    onRemoteStream(remoteStream);
   };
 
   pc.onicecandidate = (event) => {
