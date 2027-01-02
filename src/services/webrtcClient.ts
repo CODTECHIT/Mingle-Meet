@@ -41,9 +41,9 @@ export async function startLocalMedia(options: {
     : false;
   const videoConstraints: MediaTrackConstraints | boolean = options.video
     ? {
-        width: { ideal: 640 },
-        height: { ideal: 480 },
-        frameRate: { ideal: 24, max: 30 },
+        width: { ideal: 1280, min: 640 },
+        height: { ideal: 720, min: 480 },
+        frameRate: { ideal: 30, max: 30 },
         facingMode: options.facingMode ?? 'user',
       }
     : false;
@@ -55,6 +55,13 @@ export async function startLocalMedia(options: {
     stream.getAudioTracks().forEach((t) => {
       try {
         t.contentHint = 'speech';
+      } catch {
+        // ignore unsupported contentHint
+      }
+    });
+    stream.getVideoTracks().forEach((t) => {
+      try {
+        t.contentHint = 'motion';
       } catch {
         // ignore unsupported contentHint
       }
@@ -117,6 +124,19 @@ export function createCallPeerConnection(
           void sender.setParameters(params).catch(() => {});
         } catch {
           // ignore unsupported bitrate tuning
+        }
+      } else if (track.kind === 'video') {
+        try {
+          const params = sender.getParameters();
+          if (!params.encodings || params.encodings.length === 0) {
+            params.encodings = [{}];
+          }
+          params.encodings[0].maxBitrate = 1_800_000;
+          params.encodings[0].maxFramerate = 30;
+          params.degradationPreference = 'maintain-resolution';
+          void sender.setParameters(params).catch(() => {});
+        } catch {
+          // ignore unsupported video bitrate tuning
         }
       }
     });
