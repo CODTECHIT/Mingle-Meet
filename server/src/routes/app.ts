@@ -918,20 +918,26 @@ appRouter.post('/conversations/:id/messages', requireAuth('user'), async (req: A
   let chatCoinsCharged = 0;
   let chatFemaleInr = 0;
   if (conv.maleUserId === req.auth!.sub && parsed.data.kind !== 'gift') {
-    const [pricingSetting, maleWallet] = await Promise.all([
-      prisma.platformSetting.findUnique({ where: { key: 'servicePricing' } }),
-      prisma.wallet.findUnique({ where: { userId: req.auth!.sub } }),
-    ]);
-    const sp = (pricingSetting?.value as Record<string, number> | null) ?? {};
-    const chatCost = Number(sp.privateChatCoinsPerMin ?? 10);
-    const femaleShare = Number(sp.privateChatFemaleInrPerMin ?? 5);
-    if (chatCost > 0) {
-      if (!maleWallet || maleWallet.coinsBalance < chatCost) {
-        res.status(402).json({ error: `Insufficient coins (${chatCost} coins/min required for chat).` });
-        return;
+    const femaleRepliedCount = await prisma.message.count({
+      where: { conversationId: convId, senderId: conv.femaleUserId },
+    });
+    // Female creator only earns once both male and female have started chatting (she has replied)
+    if (femaleRepliedCount > 0) {
+      const [pricingSetting, maleWallet] = await Promise.all([
+        prisma.platformSetting.findUnique({ where: { key: 'servicePricing' } }),
+        prisma.wallet.findUnique({ where: { userId: req.auth!.sub } }),
+      ]);
+      const sp = (pricingSetting?.value as Record<string, number> | null) ?? {};
+      const chatCost = Number(sp.privateChatCoinsPerMin ?? 10);
+      const femaleShare = Number(sp.privateChatFemaleInrPerMin ?? 5);
+      if (chatCost > 0) {
+        if (!maleWallet || maleWallet.coinsBalance < chatCost) {
+          res.status(402).json({ error: `Insufficient coins (${chatCost} coins/min required for chat).` });
+          return;
+        }
+        chatCoinsCharged = chatCost;
+        chatFemaleInr = femaleShare;
       }
-      chatCoinsCharged = chatCost;
-      chatFemaleInr = femaleShare;
     }
   }
 
@@ -1085,6 +1091,10 @@ appRouter.post('/calls/start', requireAuth('user'), async (req: AuthedRequest, r
   ]);
 
   const sp = (pricingSetting?.value as Record<string, number> | null) ?? {};
+  if (caller?.role !== 'male') {
+    res.status(403).json({ error: 'Only male members can initiate calls.' });
+    return;
+  }
   const ratePerMin =
     parsed.data.type === 'video'
       ? Number(sp.videoCallCoinsPerMin ?? 80)

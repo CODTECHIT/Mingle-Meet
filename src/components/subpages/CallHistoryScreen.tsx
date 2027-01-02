@@ -62,22 +62,24 @@ export const CallHistoryScreen: React.FC = () => {
                   <span className="text-xs font-bold text-[#FFE36B] tabular-nums">
                     {item.isFemaleEarning ? `+₹${formatInr(item.coinsOrInr)}` : `${item.coinsOrInr} coins`}
                   </span>
-                  <button
-                    type="button"
-                    aria-label={`Call ${item.partnerName}`}
-                    onClick={() =>
-                      startCall(
-                        item.partnerId,
-                        item.partnerName,
-                        item.partnerAvatar,
-                        item.type === 'voice' ? 'voice' : 'video',
-                        item.type === 'voice' ? 25 : 60
-                      )
-                    }
-                    className="w-8 h-8 rounded-full mingle-btn-pink flex items-center justify-center text-white cursor-pointer"
-                  >
-                    {item.type === 'voice' ? <Phone size={13} /> : <Video size={13} />}
-                  </button>
+                  {state.currentUser?.role !== 'female' && (
+                    <button
+                      type="button"
+                      aria-label={`Call ${item.partnerName}`}
+                      onClick={() =>
+                        startCall(
+                          item.partnerId,
+                          item.partnerName,
+                          item.partnerAvatar,
+                          item.type === 'voice' ? 'voice' : 'video',
+                          item.type === 'voice' ? 25 : 60
+                        )
+                      }
+                      className="w-8 h-8 rounded-full mingle-btn-pink flex items-center justify-center text-white cursor-pointer"
+                    >
+                      {item.type === 'voice' ? <Phone size={13} /> : <Video size={13} />}
+                    </button>
+                  )}
                 </div>
               </div>
               {idx < items.length - 1 && <div className="mingle-laser-divider" />}

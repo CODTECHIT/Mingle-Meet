@@ -687,21 +687,9 @@ export const FemaleMyFansScreen: React.FC = () => {
                     </div>
                   ) : bk.status === 'confirmed' ? (
                     <div className="flex items-center gap-1 flex-wrap justify-end">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          startCall(
-                            bk.memberId,
-                            bk.memberName,
-                            bk.memberAvatar,
-                            'video',
-                            60
-                          )
-                        }
-                        className="px-2.5 py-1 rounded-full mingle-btn-pink text-[10px] font-bold text-white flex items-center gap-1 cursor-pointer active:scale-95"
-                      >
-                        <Video size={10} /> Call
-                      </button>
+                      <span className="px-2.5 py-1 rounded-full bg-[#133A22] border border-[#22C55E]/60 text-[10px] font-bold text-[#4ADE80]">
+                        Confirmed
+                      </span>
                       <button
                         type="button"
                         onClick={() => {

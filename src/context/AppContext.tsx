@@ -1179,6 +1179,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       navigate('wallet');
       return;
     }
+    if (!incoming && state.currentUser?.role === 'female') {
+      showToast('Only male members can initiate calls.', 'pink');
+      return;
+    }
     if (!requireVerified(`start a ${type} call`)) return;
     let serverCallId = `call_${Date.now()}`;
     let resolvedReceiverId = targetCreator?.userId ?? partnerId;

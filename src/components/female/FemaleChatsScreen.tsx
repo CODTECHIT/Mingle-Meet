@@ -207,28 +207,6 @@ export const FemaleChatsScreen: React.FC = () => {
                         <Gift size={13} />
                       </span>
                     )}
-                    <button
-                      type="button"
-                      aria-label="Start video call"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        startCall(conv.participantId, conv.participantName, conv.participantAvatar, 'video', 60);
-                      }}
-                      className="w-7 h-7 rounded-full bg-[#36091F] border border-[#FF4D97]/80 flex items-center justify-center text-[#FF8DC0] cursor-pointer shadow-[0_0_8px_rgba(255,20,105,0.35)]"
-                    >
-                      <Video size={13} />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label="Start voice call"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        startCall(conv.participantId, conv.participantName, conv.participantAvatar, 'voice', 25);
-                      }}
-                      className="w-7 h-7 rounded-full bg-[#260816] border border-[#8A1A4C] flex items-center justify-center text-white cursor-pointer"
-                    >
-                      <Phone size={12} />
-                    </button>
                     {conv.unreadCount > 0 && (
                       <span className="w-5 h-5 rounded-full bg-[#FF1469] text-white text-[10px] font-bold flex items-center justify-center shadow-[0_0_8px_rgba(255,20,105,0.8)]">
                         {conv.unreadCount}
@@ -324,17 +302,6 @@ export const FemaleChatsScreen: React.FC = () => {
               className="w-full py-2.5 px-3 rounded-xl bg-white/5 text-left text-xs font-semibold text-white flex items-center gap-2.5 cursor-pointer"
             >
               <MessageSquare size={15} className="text-[#FF4D97]" /> Open Chat
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                const c = rowMenuConv;
-                setRowMenuConv(null);
-                startCall(c.participantId, c.participantName, c.participantAvatar, 'video', 60);
-              }}
-              className="w-full py-2.5 px-3 rounded-xl bg-white/5 text-left text-xs font-semibold text-white flex items-center gap-2.5 cursor-pointer"
-            >
-              <Video size={15} className="text-[#FF4D97]" /> Video Call
             </button>
             <button
               type="button"

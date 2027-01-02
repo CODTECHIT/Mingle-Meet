@@ -181,26 +181,30 @@ export const ChatDetailScreen: React.FC = () => {
           </p>
         </div>
 
-        <button
-          type="button"
-          aria-label="Voice call"
-          onClick={() =>
-            startCall(conv.participantId, conv.participantName, conv.participantAvatar, 'voice', 25)
-          }
-          className="w-9 h-9 rounded-full bg-[#221107] border border-[#FFC928]/80 flex items-center justify-center text-[#FFC928] cursor-pointer"
-        >
-          <Phone size={16} />
-        </button>
-        <button
-          type="button"
-          aria-label="Video call"
-          onClick={() =>
-            startCall(conv.participantId, conv.participantName, conv.participantAvatar, 'video', 60)
-          }
-          className="w-9 h-9 rounded-full mingle-btn-pink flex items-center justify-center text-white cursor-pointer"
-        >
-          <Video size={16} />
-        </button>
+        {state.currentUser?.role === 'male' && (
+          <>
+            <button
+              type="button"
+              aria-label="Voice call"
+              onClick={() =>
+                startCall(conv.participantId, conv.participantName, conv.participantAvatar, 'voice', 25)
+              }
+              className="w-9 h-9 rounded-full bg-[#221107] border border-[#FFC928]/80 flex items-center justify-center text-[#FFC928] cursor-pointer"
+            >
+              <Phone size={16} />
+            </button>
+            <button
+              type="button"
+              aria-label="Video call"
+              onClick={() =>
+                startCall(conv.participantId, conv.participantName, conv.participantAvatar, 'video', 60)
+              }
+              className="w-9 h-9 rounded-full mingle-btn-pink flex items-center justify-center text-white cursor-pointer"
+            >
+              <Video size={16} />
+            </button>
+          </>
+        )}
         {state.currentUser?.role === 'female' && (
           <button
             type="button"
