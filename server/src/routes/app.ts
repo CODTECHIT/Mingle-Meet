@@ -542,6 +542,64 @@ appRouter.post('/users/me/kyc-resubmit', requireAuth('user'), async (req: Authed
   res.json({ ok: true });
 });
 
+async function notifyUser(
+  userId: string,
+  role: 'male' | 'female',
+  title: string,
+  body: string,
+  type: string
+): Promise<void> {
+  try {
+    const n = await prisma.notification.create({
+      data: { userId, role, title, body, type },
+    });
+    getIO()?.to(`user:${userId}`).emit('notification:new', {
+      id: n.id,
+      title: n.title,
+      body: n.body,
+      type: n.type,
+      read: false,
+      timeLabel: n.createdAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
+    });
+  } catch {
+    // non-fatal notification failure
+  }
+}
+
+async function notifyFollowersOfCreator(
+  creatorId: string,
+  title: string,
+  body: string,
+  type: string
+): Promise<void> {
+  try {
+    const follows = await prisma.follow.findMany({
+      where: { followingId: creatorId },
+      select: { followerId: true },
+    });
+    if (follows.length === 0) return;
+    await prisma.notification.createMany({
+      data: follows.map((f) => ({
+        userId: f.followerId,
+        role: 'male' as const,
+        title,
+        body,
+        type,
+      })),
+    });
+    for (const f of follows) {
+      getIO()?.to(`user:${f.followerId}`).emit('notification:new', {
+        title,
+        body,
+        type,
+        read: false,
+      });
+    }
+  } catch {
+    // non-fatal notification failure
+  }
+}
+
 const updateCreatorStatusHandler = async (req: AuthedRequest, res: import('express').Response) => {
   const schema = z.object({ status: z.enum(['online', 'offline', 'busy', 'live']) });
   const parsed = schema.safeParse(req.body);
@@ -549,11 +607,21 @@ const updateCreatorStatusHandler = async (req: AuthedRequest, res: import('expre
     res.status(400).json({ error: 'Invalid status.' });
     return;
   }
+  const existing = await prisma.femaleProfile.findUnique({ where: { userId: req.auth!.sub } });
   const creator = await prisma.femaleProfile.update({
     where: { userId: req.auth!.sub },
     data: { status: parsed.data.status },
   });
   getIO()?.emit('presence:update', { creatorId: creator.id, status: creator.status });
+  if (existing && existing.status !== 'online' && creator.status === 'online') {
+    const timeLabel = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+    void notifyFollowersOfCreator(
+      creator.id,
+      `${creator.name} is now online`,
+      `${creator.name} came online at ${timeLabel}. Tap to chat or call!`,
+      'presence'
+    );
+  }
   res.json({ ok: true, status: creator.status });
 };
 
@@ -596,6 +664,20 @@ appRouter.post('/creators/:id/follow', requireAuth('user'), async (req: AuthedRe
     prisma.follow.create({ data: { followerId: req.auth!.sub, followingId: creatorId } }),
     prisma.femaleProfile.update({ where: { id: creatorId }, data: { followersCount: { increment: 1 } } }),
   ]);
+  const [follower, targetCreator] = await Promise.all([
+    prisma.user.findUnique({ where: { id: req.auth!.sub }, select: { fullName: true } }),
+    prisma.femaleProfile.findUnique({ where: { id: creatorId }, select: { userId: true } }),
+  ]);
+  if (targetCreator?.userId) {
+    const followerName = follower?.fullName || 'Someone';
+    void notifyUser(
+      targetCreator.userId,
+      'female',
+      'New Follower',
+      `${followerName} started following you!`,
+      'follow'
+    );
+  }
   res.json({ following: true });
 });
 
@@ -991,6 +1073,11 @@ appRouter.post('/conversations/:id/messages', requireAuth('user'), async (req: A
   }
 
   const recipientId = conv.maleUserId === req.auth!.sub ? conv.femaleUserId : conv.maleUserId;
+  const recipientRole: 'male' | 'female' = conv.maleUserId === req.auth!.sub ? 'female' : 'male';
+  const sender = await prisma.user.findUnique({
+    where: { id: req.auth!.sub },
+    select: { fullName: true },
+  });
   const mediaUrl = msg.mediaKey ? await resolveKey(msg.mediaKey) : undefined;
   const messagePayload = {
     ...msg,
@@ -998,6 +1085,18 @@ appRouter.post('/conversations/:id/messages', requireAuth('user'), async (req: A
     createdAt: msg.createdAt.toISOString(),
     timeLabel: msg.createdAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
   };
+  const senderName = sender?.fullName || 'Member';
+  const preview =
+    parsed.data.kind === 'photo'
+      ? 'Sent you a photo'
+      : parsed.data.text.trim().slice(0, 80) || 'Sent you a message';
+  void notifyUser(
+    recipientId,
+    recipientRole,
+    `${senderName} messaged you`,
+    preview,
+    'message'
+  );
   getIO()?.to(`user:${recipientId}`).emit('chat:message', {
     conversationId: convId,
     message: messagePayload,
@@ -1196,13 +1295,32 @@ appRouter.get('/calls/incoming', requireAuth('user'), async (req: AuthedRequest,
 appRouter.get('/calls/:callId/status', requireAuth('user'), async (req: AuthedRequest, res) => {
   const rec = await prisma.callRecord.findUnique({
     where: { id: String(req.params.callId) },
-    select: { id: true, status: true, createdAt: true, receiverId: true },
+    select: { id: true, status: true, createdAt: true, callerId: true, receiverId: true, type: true },
   });
   if (rec && rec.status === 'ringing' && Date.now() - rec.createdAt.getTime() > 35000) {
-    await prisma.callRecord.update({ where: { id: rec.id }, data: { status: 'missed' } });
-    const creator = await prisma.femaleProfile.findUnique({ where: { userId: rec.receiverId } });
-    if (creator && creator.status === 'busy') {
-      await prisma.femaleProfile.update({ where: { id: creator.id }, data: { status: 'online' } });
+    const updated = await prisma.callRecord.updateMany({
+      where: { id: rec.id, status: 'ringing' },
+      data: { status: 'missed' },
+    });
+    if (updated.count > 0) {
+      const [creator, caller] = await Promise.all([
+        prisma.femaleProfile.findUnique({ where: { userId: rec.receiverId } }),
+        prisma.user.findUnique({ where: { id: rec.callerId }, select: { fullName: true } }),
+      ]);
+      if (creator && creator.status === 'busy') {
+        await prisma.femaleProfile.update({ where: { id: creator.id }, data: { status: 'online' } });
+        getIO()?.emit('presence:update', { creatorId: creator.id, status: 'online' });
+      }
+      if (creator) {
+        const timeLabel = rec.createdAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+        void notifyUser(
+          rec.receiverId,
+          'female',
+          'Missed Call',
+          `${caller?.fullName || 'A member'} called you (${rec.type}) at ${timeLabel}.`,
+          'call'
+        );
+      }
     }
     res.json({ status: 'missed' });
     return;
@@ -1225,16 +1343,35 @@ appRouter.post('/calls/:callId/answer', requireAuth('user'), async (req: AuthedR
 
 appRouter.post('/calls/:callId/decline', requireAuth('user'), async (req: AuthedRequest, res) => {
   const callId = String(req.params.callId);
-  await prisma.callRecord.updateMany({
+  const rec = await prisma.callRecord.findUnique({
     where: { id: callId },
-    data: { status: 'declined' },
+    select: { callerId: true, receiverId: true, status: true, createdAt: true, type: true },
   });
-  const rec = await prisma.callRecord.findUnique({ where: { id: callId }, select: { callerId: true, receiverId: true } });
+  const changed = await prisma.callRecord.updateMany({
+    where: { id: callId, status: 'ringing' },
+    data: { status: req.auth!.sub === rec?.receiverId ? 'declined' : 'missed' },
+  });
   if (rec) {
     getIO()?.to(`user:${rec.callerId}`).emit('call:declined', { callId });
     getIO()?.to(`user:${rec.receiverId}`).emit('call:declined', { callId });
+    if (changed.count > 0 && req.auth!.sub === rec.callerId) {
+      const [creator, caller] = await Promise.all([
+        prisma.femaleProfile.findUnique({ where: { userId: rec.receiverId } }),
+        prisma.user.findUnique({ where: { id: rec.callerId }, select: { fullName: true } }),
+      ]);
+      if (creator) {
+        const timeLabel = rec.createdAt.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+        void notifyUser(
+          rec.receiverId,
+          'female',
+          'Missed Call',
+          `${caller?.fullName || 'A member'} called you (${rec.type}) at ${timeLabel}.`,
+          'call'
+        );
+      }
+    }
   }
-  const creator = await prisma.femaleProfile.findUnique({ where: { userId: req.auth!.sub } });
+  const creator = await prisma.femaleProfile.findUnique({ where: { userId: rec?.receiverId ?? req.auth!.sub } });
   if (creator) {
     await prisma.femaleProfile.update({ where: { id: creator.id }, data: { status: 'online' } });
     getIO()?.emit('presence:update', { creatorId: creator.id, status: 'online' });
@@ -1898,8 +2035,14 @@ appRouter.post('/live/start', requireAuth('user'), async (req: AuthedRequest, re
       isLive: true,
     },
   });
-  await prisma.femaleProfile.update({ where: { id: creator.id }, data: { status: 'live' } });
-  getIO()?.emit('presence:update', { creatorId: creator.id, status: 'live' });
+  await prisma.femaleProfile.update({ where: { id: creator.id }, data: { status: 'busy' } });
+  getIO()?.emit('presence:update', { creatorId: creator.id, status: 'busy' });
+  void notifyFollowersOfCreator(
+    creator.id,
+    `${creator.name} started a Live Stream!`,
+    `${creator.name} is live now: "${session.title}". Tap to join!`,
+    'live'
+  );
   res.status(201).json({ session });
 });
 
@@ -2270,6 +2413,8 @@ appRouter.post('/group-rooms', requireAuth('user'), async (req: AuthedRequest, r
       messages: [] as unknown as object,
     },
   });
+  await prisma.femaleProfile.update({ where: { id: creator.id }, data: { status: 'busy' } });
+  getIO()?.emit('presence:update', { creatorId: creator.id, status: 'busy' });
   const serialized = await serializeGroupRoom(room);
   getIO()?.emit('group:updated', { room: serialized });
   res.status(201).json({ room: serialized });
@@ -2419,6 +2564,11 @@ appRouter.post('/group-rooms/:id/action', requireAuth('user'), async (req: Authe
       return;
     }
     isLive = false;
+    const hostCreator = await prisma.femaleProfile.findUnique({ where: { userId: room.hostId } });
+    if (hostCreator) {
+      await prisma.femaleProfile.update({ where: { id: hostCreator.id }, data: { status: 'online' } });
+      getIO()?.emit('presence:update', { creatorId: hostCreator.id, status: 'online' });
+    }
   } else if (action === 'chat' && text?.trim()) {
     messages.push({
       id: `gm-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,

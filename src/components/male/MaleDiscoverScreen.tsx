@@ -57,7 +57,9 @@ export const MaleDiscoverScreen: React.FC = () => {
         return false;
       }
       if (activeFilter === 'online') return c.status === 'online';
-      if (activeFilter === 'live') return c.status === 'live';
+      if (activeFilter === 'live') {
+        return c.status === 'live' || state.liveSessions.some((s) => s.hostId === c.id && s.isLive);
+      }
       if (activeFilter === 'new') return Boolean(c.isNew);
       if (activeFilter === 'nearby') return (c.approxDistanceKm ?? 99) <= 5;
       return true;

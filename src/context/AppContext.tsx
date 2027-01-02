@@ -471,8 +471,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setState((prev) => {
       if (prev.currentUser?.id === uid) {
         const prevNotifIds = new Set(prev.notifications.map((n) => n.id));
-        const hasNewNotif = (data.notifications ?? []).some((n) => !n.read && !prevNotifIds.has(n.id));
-        if (hasNewNotif) playNotificationSound();
+        const newNotifs = (data.notifications ?? []).filter((n) => !n.read && !prevNotifIds.has(n.id));
+        if (newNotifs.length > 0) {
+          playNotificationSound();
+          const nonMsgNotif = newNotifs.find((n) => n.type !== 'message');
+          if (nonMsgNotif) {
+            window.setTimeout(() => {
+              showToast(`🔔 ${nonMsgNotif.title}: ${nonMsgNotif.body}`, 'gold');
+            }, 0);
+          }
+        }
 
         const prevConvs = isFemale ? prev.femaleConversations : prev.maleConversations;
         const prevMsgIds = new Set(prevConvs.flatMap((c) => c.messages.map((m) => m.id)));
@@ -726,7 +734,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
     const onFocus = () => refresh();
     window.addEventListener('focus', onFocus);
-    const timer = window.setInterval(refresh, 10000);
+    const timer = window.setInterval(refresh, 5000);
     return () => {
       window.removeEventListener('focus', onFocus);
       window.clearInterval(timer);
