@@ -1005,6 +1005,11 @@ appRouter.get('/calls/ice-servers', requireAuth('user'), (_req, res) => {
     { urls: 'stun:stun1.l.google.com:19302' },
     { urls: 'stun:stun2.l.google.com:19302' },
     { urls: 'stun:stun.cloudflare.com:3478' },
+    {
+      urls: ['turn:16.112.140.28:443?transport=tcp'],
+      username: process.env.TURN_USERNAME || 'mingleturn',
+      credential: process.env.TURN_CREDENTIAL || 'MingleTurn2027!',
+    },
   ];
   const turnUrls = process.env.TURN_URLS?.split(',').map((u) => u.trim()).filter(Boolean);
   if (turnUrls && turnUrls.length > 0 && process.env.TURN_USERNAME && process.env.TURN_CREDENTIAL) {
@@ -1245,35 +1250,40 @@ appRouter.post('/calls/:callId/signal', requireAuth('user'), async (req: AuthedR
 
   let notFound = false;
   await enqueueCallSignalUpdate(callId, async () => {
-    const rec = await prisma.callRecord.findUnique({ where: { id: callId } });
-    if (!rec) {
-      notFound = true;
-      return;
-    }
-    const isCaller = rec.callerId === req.auth!.sub;
-    const sig = ((rec.signalData as Record<string, unknown> | null) ?? {}) as {
-      offer?: unknown;
-      answer?: unknown;
-      callerIce?: unknown[];
-      receiverIce?: unknown[];
-    };
-    const next = {
-      offer: sig.offer ?? null,
-      answer: sig.answer ?? null,
-      callerIce: Array.isArray(sig.callerIce) ? [...sig.callerIce] : [],
-      receiverIce: Array.isArray(sig.receiverIce) ? [...sig.receiverIce] : [],
-    };
-    if (parsed.data.type === 'offer') {
-      next.offer = parsed.data.sdp ?? null;
-    } else if (parsed.data.type === 'answer') {
-      next.answer = parsed.data.sdp ?? null;
-    } else if (parsed.data.type === 'ice' && parsed.data.candidate) {
-      if (isCaller) next.callerIce.push(parsed.data.candidate);
-      else next.receiverIce.push(parsed.data.candidate);
-    }
-    await prisma.callRecord.update({
-      where: { id: callId },
-      data: { signalData: next as object },
+    await prisma.$transaction(async (tx) => {
+      const rows = await tx.$queryRaw<Array<{ callerId: string; signalData: unknown }>>`
+        SELECT "callerId", "signalData" FROM "CallRecord" WHERE "id" = ${callId} FOR UPDATE
+      `;
+      const rec = rows[0];
+      if (!rec) {
+        notFound = true;
+        return;
+      }
+      const isCaller = rec.callerId === req.auth!.sub;
+      const sig = ((rec.signalData as Record<string, unknown> | null) ?? {}) as {
+        offer?: unknown;
+        answer?: unknown;
+        callerIce?: unknown[];
+        receiverIce?: unknown[];
+      };
+      const next = {
+        offer: sig.offer ?? null,
+        answer: sig.answer ?? null,
+        callerIce: Array.isArray(sig.callerIce) ? [...sig.callerIce] : [],
+        receiverIce: Array.isArray(sig.receiverIce) ? [...sig.receiverIce] : [],
+      };
+      if (parsed.data.type === 'offer') {
+        next.offer = parsed.data.sdp ?? null;
+      } else if (parsed.data.type === 'answer') {
+        next.answer = parsed.data.sdp ?? null;
+      } else if (parsed.data.type === 'ice' && parsed.data.candidate) {
+        if (isCaller) next.callerIce.push(parsed.data.candidate);
+        else next.receiverIce.push(parsed.data.candidate);
+      }
+      await tx.callRecord.update({
+        where: { id: callId },
+        data: { signalData: next as object },
+      });
     });
   });
 
