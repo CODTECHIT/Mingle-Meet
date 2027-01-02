@@ -1000,17 +1000,21 @@ appRouter.post('/conversations/:id/messages', requireAuth('user'), async (req: A
 });
 
 appRouter.get('/calls/ice-servers', requireAuth('user'), (_req, res) => {
-  res.json({
-    iceServers: [
-      { urls: 'stun:stun.l.google.com:19302' },
-      { urls: 'stun:stun1.l.google.com:19302' },
-      {
-        urls: ['turn:16.112.140.28:3478?transport=udp', 'turn:16.112.140.28:3478?transport=tcp'],
-        username: 'mingleturn',
-        credential: 'MingleTurn2027!',
-      },
-    ],
-  });
+  const iceServers: Array<{ urls: string | string[]; username?: string; credential?: string }> = [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' },
+    { urls: 'stun:stun2.l.google.com:19302' },
+    { urls: 'stun:stun.cloudflare.com:3478' },
+  ];
+  const turnUrls = process.env.TURN_URLS?.split(',').map((u) => u.trim()).filter(Boolean);
+  if (turnUrls && turnUrls.length > 0 && process.env.TURN_USERNAME && process.env.TURN_CREDENTIAL) {
+    iceServers.push({
+      urls: turnUrls,
+      username: process.env.TURN_USERNAME,
+      credential: process.env.TURN_CREDENTIAL,
+    });
+  }
+  res.json({ iceServers });
 });
 
 appRouter.post('/random-connect/match', requireAuth('user'), async (req: AuthedRequest, res) => {

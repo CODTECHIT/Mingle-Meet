@@ -86,6 +86,7 @@ export const CallOverlay: React.FC = () => {
       return;
     }
     let cancelled = false;
+    void fetchIceServers();
     const sock = getSocket();
     const onAnswered = (payload: { callId?: string }) => {
       if (!cancelled && payload?.callId === activeCall.id && !activeCall.incoming) {
@@ -110,7 +111,7 @@ export const CallOverlay: React.FC = () => {
         // ignore transient errors
       }
     };
-    const timer = window.setInterval(() => void pollStatus(), connected ? 2000 : 1200);
+    const timer = window.setInterval(() => void pollStatus(), connected ? 2000 : 500);
     return () => {
       cancelled = true;
       sock?.off('call:answered', onAnswered);
@@ -362,7 +363,7 @@ export const CallOverlay: React.FC = () => {
       }
     })();
 
-    const sigTimer = window.setInterval(() => void pollSignals(), 650);
+    const sigTimer = window.setInterval(() => void pollSignals(), rtcState === 'connected' ? 1200 : 300);
 
     return () => {
       cancelled = true;
@@ -471,6 +472,10 @@ export const CallOverlay: React.FC = () => {
             <button
               type="button"
               onClick={() => {
+                if (remoteAudioRef.current) {
+                  remoteAudioRef.current.muted = false;
+                  void remoteAudioRef.current.play().catch(() => {});
+                }
                 void apiRequest(`/calls/${activeCall.id}/answer`, { method: 'POST' }).catch(() => {});
                 setConnected(true);
               }}
@@ -717,20 +722,12 @@ export const CallOverlay: React.FC = () => {
                           : 'bg-[#FFC928] animate-pulse'
                     }`}
                   />
-                  {rtcState === 'connected'
-                    ? `HD Video • ${mins}:${secs}`
-                    : rtcState === 'reconnecting'
-                      ? `Reconnecting… • ${mins}:${secs}`
-                      : `Connecting video… • ${mins}:${secs}`}
+                  {rtcState === 'reconnecting'
+                    ? `Reconnecting… • ${mins}:${secs}`
+                    : `HD Video • ${mins}:${secs}`}
                 </span>
               </div>
             </div>
-
-            {!hasRemoteVideo && (
-              <div className="self-center px-3.5 py-1.5 rounded-full bg-black/65 border border-white/20 text-xs font-semibold text-white/90 backdrop-blur-sm">
-                {rtcState === 'connected' ? 'Waiting for partner camera…' : 'Establishing secure video stream…'}
-              </div>
-            )}
 
             {floatingGift && (
               <div className="self-center mb-4 px-4 py-2 rounded-full mingle-panel-gold text-base font-bold text-[#FFE36B] animate-float-gift">
@@ -857,14 +854,16 @@ export const CallOverlay: React.FC = () => {
                   </>
                 )}
 
-                <button
-                  type="button"
-                  onClick={() => setGiftOpen(true)}
-                  className="w-12 h-12 rounded-full mingle-btn-gold text-[#1A050E] flex items-center justify-center cursor-pointer"
-                  aria-label="Send gift"
-                >
-                  <GiftIcon size={20} />
-                </button>
+                {state.currentUser?.role === 'male' && (
+                  <button
+                    type="button"
+                    onClick={() => setGiftOpen(true)}
+                    className="w-12 h-12 rounded-full mingle-btn-gold text-[#1A050E] flex items-center justify-center cursor-pointer"
+                    aria-label="Send gift"
+                  >
+                    <GiftIcon size={20} />
+                  </button>
+                )}
               </div>
 
               <div className="flex justify-center">
@@ -888,12 +887,14 @@ export const CallOverlay: React.FC = () => {
           )}
         </div>
 
-        <GiftPickerSheet
-          open={giftOpen}
-          onClose={() => setGiftOpen(false)}
-          onSelectGift={handleGift}
-          recipientName={activeCall.partnerName}
-        />
+        {state.currentUser?.role === 'male' && (
+          <GiftPickerSheet
+            open={giftOpen}
+            onClose={() => setGiftOpen(false)}
+            onSelectGift={handleGift}
+            recipientName={activeCall.partnerName}
+          />
+        )}
       </div>
     </div>
   );

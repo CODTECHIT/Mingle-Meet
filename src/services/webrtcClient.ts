@@ -4,6 +4,8 @@ import { getSocket } from './socketClient';
 const DEFAULT_ICE_SERVERS: RTCIceServer[] = [
   { urls: 'stun:stun.l.google.com:19302' },
   { urls: 'stun:stun1.l.google.com:19302' },
+  { urls: 'stun:stun2.l.google.com:19302' },
+  { urls: 'stun:stun.cloudflare.com:3478' },
 ];
 
 let cachedIceServers: RTCIceServer[] | null = null;
@@ -59,6 +61,16 @@ export async function startLocalMedia(options: {
     });
     return stream;
   } catch {
+    if (options.video) {
+      try {
+        return await navigator.mediaDevices.getUserMedia({
+          audio: options.audio,
+          video: true,
+        });
+      } catch {
+        // fallback to audio-only below
+      }
+    }
     if (options.video && options.audio) {
       try {
         return await navigator.mediaDevices.getUserMedia({ audio: audioConstraints, video: false });
