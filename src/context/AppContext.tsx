@@ -248,7 +248,8 @@ function nowTimeLabel(): string {
 }
 
 function nowDateLabel(): string {
-  return '22 Dec, ' + nowTimeLabel();
+  const d = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+  return `${d}, ${nowTimeLabel()}`;
 }
 
 export function calcAge(dob: string): number {
@@ -1152,7 +1153,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         coins: gift.coins,
         giftsCount: 1,
         counterpartyName: activeCall.partnerName,
-        createdAt: '2026-12-22T22:12:00.000Z',
+        createdAt: new Date().toISOString(),
         dateLabel: nowDateLabel(),
       };
       return {
@@ -1187,12 +1188,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const targetCreator = state.creators.find(
       (c) => c.id === partnerTargetId || c.userId === partnerTargetId,
     );
-    syncApi('/calls/end', 'POST', {
-      callId: activeCall.id,
-      ...(targetCreator ? { creatorId: targetCreator.id } : {}),
-      type: activeCall.type,
-      durationSec,
-    });
+    void apiRequest('/calls/end', {
+      method: 'POST',
+      body: JSON.stringify({
+        callId: activeCall.id,
+        ...(targetCreator ? { creatorId: targetCreator.id } : {}),
+        type: activeCall.type,
+        durationSec,
+      }),
+    })
+      .then(() => hydrateUserBootstrap())
+      .catch(() => {});
 
     const mins = durationSec > 2 ? Math.max(1, Math.ceil(durationSec / 60)) : 0;
     const coinsSpent = mins * activeCall.coinsPerMin;
@@ -1233,7 +1239,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           coins: coinsSpent,
           durationMins: mins,
           counterpartyName: activeCall.partnerName,
-          createdAt: '2026-12-22T22:00:00.000Z',
+          createdAt: new Date().toISOString(),
           dateLabel: nowDateLabel(),
         };
 
@@ -1550,7 +1556,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           details: `${payload.gift.coins} coins`,
           amountInr: 0,
           coins: payload.gift.coins,
-          createdAt: '2026-12-22T22:10:00.000Z',
+          createdAt: new Date().toISOString(),
           dateLabel: nowDateLabel(),
         };
         const creatorTx: Transaction = {
@@ -1563,7 +1569,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           amountInr: payload.gift.inrValue,
           giftsCount: 1,
           counterpartyName: prev.currentUser!.fullName,
-          createdAt: '2026-12-22T22:10:00.000Z',
+          createdAt: new Date().toISOString(),
           dateLabel: nowDateLabel(),
         };
         nextMemberTxs = [memberTx, ...prev.memberTransactions];
@@ -1655,7 +1661,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             details: `${gift.coins} coins`,
             amountInr: 0,
             coins: gift.coins,
-            createdAt: '2026-12-22T22:15:00.000Z',
+            createdAt: new Date().toISOString(),
             dateLabel: nowDateLabel(),
           },
           ...prev.memberTransactions,
@@ -1737,7 +1743,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             title: `Private Space ${planId.toUpperCase()} Plan`,
             details: `${days} days access`,
             amountInr: priceInr,
-            createdAt: '2026-12-22T22:25:00.000Z',
+            createdAt: new Date().toISOString(),
             dateLabel: nowDateLabel(),
           },
           ...prev.memberTransactions,
@@ -1865,7 +1871,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           amountInr: target.priceInr,
           durationMins: target.durationMins,
           counterpartyName: target.memberName,
-          createdAt: '2026-12-22T22:30:00.000Z',
+          createdAt: new Date().toISOString(),
           dateLabel: nowDateLabel(),
         };
         nextCreatorTxs = [tx, ...prev.creatorTransactions];
@@ -1971,7 +1977,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       durationMins: mins,
       viewersCount: viewers,
       giftsCount,
-      createdAt: '2026-12-22T22:40:00.000Z',
+      createdAt: new Date().toISOString(),
       dateLabel: nowDateLabel(),
     };
     setState((prev) => {
