@@ -1260,7 +1260,7 @@ appRouter.post('/calls/start', requireAuth('user'), async (req: AuthedRequest, r
 });
 
 appRouter.get('/calls/incoming', requireAuth('user'), async (req: AuthedRequest, res) => {
-  const cutoff = new Date(Date.now() - 35000);
+  const cutoff = new Date(Date.now() - 30000);
   const rec = await prisma.callRecord.findFirst({
     where: {
       receiverId: req.auth!.sub,
@@ -1297,7 +1297,7 @@ appRouter.get('/calls/:callId/status', requireAuth('user'), async (req: AuthedRe
     where: { id: String(req.params.callId) },
     select: { id: true, status: true, createdAt: true, callerId: true, receiverId: true, type: true },
   });
-  if (rec && rec.status === 'ringing' && Date.now() - rec.createdAt.getTime() > 35000) {
+  if (rec && rec.status === 'ringing' && Date.now() - rec.createdAt.getTime() > 30000) {
     const updated = await prisma.callRecord.updateMany({
       where: { id: rec.id, status: 'ringing' },
       data: { status: 'missed' },

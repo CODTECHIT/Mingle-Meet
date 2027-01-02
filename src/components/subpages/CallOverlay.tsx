@@ -26,10 +26,13 @@ import { SafeImage } from '../shared/CommonUI';
 import { GiftPickerSheet } from '../shared/GiftPickerSheet';
 
 export const CallOverlay: React.FC = () => {
-  const { activeCall, endCall, startCall, sendGiftInCall, openReportBlock, showToast, state } = useApp();
+  const { activeCall, endCall, startCall, deductCoinsLive, sendGiftInCall, openReportBlock, showToast, state, currentWallet } = useApp();
   const [connected, setConnected] = useState(false);
   const [elapsedSec, setElapsedSec] = useState(0);
   const [ringElapsedSec, setRingElapsedSec] = useState(0);
+  const coinsCarryRef = useRef(0);
+  const endCallRef = useRef(endCall);
+  endCallRef.current = endCall;
   const [missedCallPrompt, setMissedCallPrompt] = useState<{
     partnerId: string;
     partnerName: string;
@@ -90,6 +93,7 @@ export const CallOverlay: React.FC = () => {
       setConnected(false);
       setElapsedSec(0);
       setRingElapsedSec(0);
+      coinsCarryRef.current = 0;
       setMuted(false);
       setCamOff(false);
       setIsMinimized(false);
@@ -164,11 +168,35 @@ export const CallOverlay: React.FC = () => {
 
   useEffect(() => {
     if (!activeCall || !connected) return;
+    const isMale = state.currentUser?.role === 'male';
+    const perSecRate = activeCall.coinsPerMin / 60;
     const interval = window.setInterval(() => {
       setElapsedSec((s) => s + 1);
+      if (isMale && perSecRate > 0) {
+        coinsCarryRef.current += perSecRate;
+        const whole = Math.floor(coinsCarryRef.current);
+        if (whole >= 1) {
+          coinsCarryRef.current -= whole;
+          deductCoinsLive(whole);
+        }
+      }
     }, 1000);
     return () => window.clearInterval(interval);
-  }, [activeCall, connected]);
+  }, [activeCall?.id, activeCall?.coinsPerMin, connected, state.currentUser?.role]);
+
+  // Auto-end call if male user's live balance reaches 0
+  useEffect(() => {
+    if (
+      activeCall &&
+      connected &&
+      state.currentUser?.role === 'male' &&
+      activeCall.coinsPerMin > 0 &&
+      currentWallet.coinsBalance <= 0
+    ) {
+      showToast('Coin balance exhausted — please recharge.', 'gold');
+      endCallRef.current(elapsedSec);
+    }
+  }, [activeCall?.id, connected, state.currentUser?.role, activeCall?.coinsPerMin, currentWallet.coinsBalance]);
 
   useEffect(() => {
     if (activeCall && !connected) {
@@ -842,9 +870,19 @@ export const CallOverlay: React.FC = () => {
             >
               <Minimize2 size={14} />
             </button>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-black/60 border border-[#FFC928]/70 px-3 py-1 text-xs font-semibold text-[#FFE36B] tabular-nums shrink-0">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-black/60 border border-[#FFC928]/70 px-3 py-1 text-[11px] font-semibold text-[#FFE36B] tabular-nums shrink-0">
               <Coins size={13} />{' '}
-              {activeCall.coinsPerMin > 0 ? `${activeCall.coinsPerMin} coins/min` : 'Subscription Included ✓'}
+              {state.currentUser?.role === 'male'
+                ? activeCall.coinsPerMin > 0
+                  ? `${currentWallet.coinsBalance.toLocaleString()} • ${activeCall.coinsPerMin}/m (${
+                      activeCall.coinsPerMin % 60 === 0
+                        ? activeCall.coinsPerMin / 60
+                        : (activeCall.coinsPerMin / 60).toFixed(2)
+                    }/s)`
+                  : `${currentWallet.coinsBalance.toLocaleString()} • Included ✓`
+                : activeCall.coinsPerMin > 0
+                  ? `${activeCall.coinsPerMin} coins/min`
+                  : 'Subscription Included ✓'}
             </span>
           </div>
 

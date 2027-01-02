@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  Coins,
   Eye,
   Gift as GiftIcon,
   Heart,
@@ -19,10 +20,12 @@ import { GiftPickerSheet } from '../shared/GiftPickerSheet';
 export const LiveViewerScreen: React.FC = () => {
   const {
     state,
+    currentWallet,
     selectedLiveSessionId,
     goBack,
     toggleFollowCreator,
     sendGiftInLive,
+    deductCoinsLive,
     openReportBlock,
     showToast,
   } = useApp();
@@ -42,6 +45,24 @@ export const LiveViewerScreen: React.FC = () => {
   const commentsListRef = useRef<HTMLDivElement | null>(null);
   const remoteVideoRef = useRef<HTMLVideoElement | null>(null);
   const remoteAudioRef = useRef<HTMLAudioElement | null>(null);
+  const liveCoinsCarryRef = useRef(0);
+  const liveCoinsPerMin = Number(
+    (state.servicePricing as { liveStreamCoinsPerMin?: number } | undefined)?.liveStreamCoinsPerMin ?? 0
+  );
+
+  useEffect(() => {
+    if (!session?.id || state.currentUser?.role !== 'male' || liveCoinsPerMin <= 0) return;
+    const perSec = liveCoinsPerMin / 60;
+    const t = window.setInterval(() => {
+      liveCoinsCarryRef.current += perSec;
+      const whole = Math.floor(liveCoinsCarryRef.current);
+      if (whole >= 1) {
+        liveCoinsCarryRef.current -= whole;
+        deductCoinsLive(whole);
+      }
+    }, 1000);
+    return () => window.clearInterval(t);
+  }, [session?.id, state.currentUser?.role, liveCoinsPerMin]);
   const [comments, setComments] = useState<LiveComment[]>(() =>
     session.comments && session.comments.length > 0
       ? session.comments
@@ -394,11 +415,20 @@ export const LiveViewerScreen: React.FC = () => {
         </div>
       </div>
 
-      {/* Topic Pills */}
-      <div className="relative z-10 px-3 mt-2 flex items-center gap-1.5">
+      {/* Topic & Live Balance Pills */}
+      <div className="relative z-10 px-3 mt-2 flex items-center justify-between gap-1.5 flex-wrap">
         <span className="rounded-full bg-black/50 border border-white/20 px-2.5 py-0.5 text-[10px] text-white font-medium">
           {session.title}
         </span>
+        {state.currentUser?.role === 'male' && (
+          <span className="inline-flex items-center gap-1 rounded-full bg-black/65 border border-[#FFC928]/70 px-2.5 py-0.5 text-[10px] font-semibold text-[#FFE36B] tabular-nums">
+            <Coins size={11} />
+            {currentWallet.coinsBalance.toLocaleString()}
+            {liveCoinsPerMin > 0
+              ? ` • ${liveCoinsPerMin}/m (${liveCoinsPerMin % 60 === 0 ? liveCoinsPerMin / 60 : (liveCoinsPerMin / 60).toFixed(2)}/s)`
+              : ' • Free Live'}
+          </span>
+        )}
       </div>
 
       {livePinnedNote && (

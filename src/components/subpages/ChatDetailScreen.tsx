@@ -24,6 +24,7 @@ const QUICK_EMOJIS = ['😊', '😍', '💕', '🔥', '🎉', '🌹', '✨', '�
 export const ChatDetailScreen: React.FC = () => {
   const {
     state,
+    currentWallet,
     activeConversations,
     selectedConversationId,
     goBack,
@@ -174,7 +175,7 @@ export const ChatDetailScreen: React.FC = () => {
             {partnerTyping
               ? 'Typing...'
               : state.currentUser?.role === 'male'
-                ? `${conv.online ? 'Online • ' : ''}Rate: ${state.servicePricing?.privateChatCoinsPerMin ?? 10} coins/min`
+                ? `Bal: ${currentWallet.coinsBalance.toLocaleString()} • ${state.servicePricing?.privateChatCoinsPerMin ?? 10} coins/msg`
                 : conv.online
                   ? 'Online • Encrypted Chat'
                   : 'Recently active'}

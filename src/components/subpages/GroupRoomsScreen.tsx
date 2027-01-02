@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
+  Coins,
   Gift as GiftIcon,
   Lock,
   Mic,
@@ -23,7 +24,7 @@ import { FilterChip, GlowButton, SafeImage } from '../shared/CommonUI';
 import { GiftPickerSheet } from '../shared/GiftPickerSheet';
 
 export const GroupRoomsScreen: React.FC = () => {
-  const { state, createGroupRoom, joinGroupRoom, groupRoomAction, showToast } = useApp();
+  const { state, currentWallet, createGroupRoom, joinGroupRoom, groupRoomAction, deductCoinsLive, showToast } = useApp();
   const isFemale = state.currentUser?.role === 'female';
   const myUserId = state.currentUser?.id ?? '';
 
@@ -44,6 +45,7 @@ export const GroupRoomsScreen: React.FC = () => {
   const [maxParticipants, setMaxParticipants] = useState(25);
 
   const joinedAtRef = useRef<number>(0);
+  const groupCoinsCarryRef = useRef<number>(0);
   const localStreamRef = useRef<MediaStream | null>(null);
   const localVideoRef = useRef<HTMLVideoElement | null>(null);
   const pcsRef = useRef<Map<string, RTCPeerConnection>>(new Map());
@@ -250,6 +252,24 @@ export const GroupRoomsScreen: React.FC = () => {
       t.enabled = !isMuted;
     });
   }, [localMuted, myParticipant?.muted]);
+
+  // Live per-second coin deduction while a male user is inside a paid Group Room
+  useEffect(() => {
+    if (!activeRoom || isHost || state.currentUser?.role !== 'male' || activeRoom.coinsPerMin <= 0) {
+      groupCoinsCarryRef.current = 0;
+      return;
+    }
+    const perSec = activeRoom.coinsPerMin / 60;
+    const t = window.setInterval(() => {
+      groupCoinsCarryRef.current += perSec;
+      const whole = Math.floor(groupCoinsCarryRef.current);
+      if (whole >= 1) {
+        groupCoinsCarryRef.current -= whole;
+        deductCoinsLive(whole);
+      }
+    }, 1000);
+    return () => window.clearInterval(t);
+  }, [activeRoom?.id, activeRoom?.coinsPerMin, isHost, state.currentUser?.role]);
 
   const rooms = state.groupRooms.filter((r) => {
     if (!r.isLive) return false;
@@ -526,12 +546,22 @@ export const GroupRoomsScreen: React.FC = () => {
               </div>
             )}
 
-            {/* Participants List */}
+            {/* Participants List & Live Wallet Balance */}
             <div className="rounded-2xl bg-[#13030A] border border-[#8A1A4C]/60 p-3 space-y-2">
-              <div className="flex items-center justify-between text-[11px] font-semibold text-[#FFE36B]">
+              <div className="flex items-center justify-between text-[11px] font-semibold text-[#FFE36B] gap-2 flex-wrap">
                 <span>Participants ({activeRoom.participants?.length ?? activeRoom.participantsCount})</span>
-                <span className="capitalize">
-                  {activeRoom.mode} • {activeRoom.coinsPerMin} coins/min
+                <span className="inline-flex items-center gap-1 capitalize tabular-nums">
+                  {state.currentUser?.role === 'male' && (
+                    <>
+                      <Coins size={11} />
+                      {currentWallet.coinsBalance.toLocaleString()} •{' '}
+                    </>
+                  )}
+                  {activeRoom.mode} • {activeRoom.coinsPerMin}/m (
+                  {activeRoom.coinsPerMin % 60 === 0
+                    ? activeRoom.coinsPerMin / 60
+                    : (activeRoom.coinsPerMin / 60).toFixed(2)}
+                  /s)
                 </span>
               </div>
               <div className="flex flex-wrap gap-2 max-h-28 overflow-y-auto">

@@ -85,6 +85,7 @@ interface AppContextValue {
   unavailableCreator: { creatorId: string; name: string; avatar: string; status: 'offline' | 'busy' } | null;
   setUnavailableCreator: (val: { creatorId: string; name: string; avatar: string; status: 'offline' | 'busy' } | null) => void;
   startCall: (partnerId: string, partnerName: string, partnerAvatar: string, type: 'voice' | 'video', coinsPerMin: number, incoming?: boolean) => void;
+  deductCoinsLive: (coins: number) => void;
   sendGiftInCall: (gift: Gift) => boolean;
   endCall: (durationSec: number) => void;
 
@@ -1252,6 +1253,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
   };
 
+  const deductCoinsLive = (coins: number) => {
+    if (coins <= 0) return;
+    setState((prev) => {
+      const uid = prev.currentUser?.id;
+      if (!uid || prev.currentUser?.role !== 'male') return prev;
+      const w = prev.wallets[uid];
+      if (!w) return prev;
+      return {
+        ...prev,
+        wallets: {
+          ...prev.wallets,
+          [uid]: {
+            ...w,
+            coinsBalance: Math.max(0, w.coinsBalance - coins),
+            updatedAt: new Date().toISOString(),
+          },
+        },
+      };
+    });
+  };
+
   const sendGiftInCall = (gift: Gift): boolean => {
     if (!state.currentUser || !activeCall) return false;
     const isMale = state.currentUser.role === 'male';
@@ -1359,7 +1381,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         };
         const isMale = prev.currentUser!.role === 'male';
         const nextWallet: Wallet = isMale
-          ? { ...wallet, coinsBalance: Math.max(0, wallet.coinsBalance - coinsSpent), updatedAt: new Date().toISOString() }
+          ? { ...wallet, updatedAt: new Date().toISOString() }
           : { ...wallet, earningsInrBalance: wallet.earningsInrBalance + inrEarned, updatedAt: new Date().toISOString() };
 
         const tx: Transaction = {
@@ -3263,6 +3285,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         unavailableCreator,
         setUnavailableCreator,
         startCall,
+        deductCoinsLive,
         sendGiftInCall,
         endCall,
         reportTarget,
