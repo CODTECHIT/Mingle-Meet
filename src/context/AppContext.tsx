@@ -219,8 +219,37 @@ interface AppContextValue {
   adminSendAnnouncement: (payload: { title: string; body: string; targetRole: 'all' | 'male' | 'female'; type: 'system' | 'live' | 'booking' }) => void;
   adminDeleteNotification: (id: string) => void;
   claimDailyReward: () => boolean;
-  createGroupRoom: (payload: { title: string; category: string; language: string; mode: 'audio' | 'video'; visibility: 'public' | 'private'; coinsPerMin: number; maxParticipants: number }) => void;
-  joinGroupRoom: (roomId: string) => void;
+  createGroupRoom: (payload: {
+    title: string;
+    description?: string;
+    category: string;
+    language: string;
+    mode: 'audio' | 'video';
+    visibility: 'public' | 'private';
+    coinsPerMin: number;
+    maxParticipants: number;
+  }) => Promise<GroupRoom | null>;
+  joinGroupRoom: (roomId: string) => Promise<GroupRoom | null>;
+  groupRoomAction: (
+    roomId: string,
+    payload: {
+      action:
+        | 'join'
+        | 'leave'
+        | 'request-speak'
+        | 'approve-speaker'
+        | 'decline-speaker'
+        | 'mute'
+        | 'remove'
+        | 'toggle-lock'
+        | 'update-capacity'
+        | 'end'
+        | 'chat';
+      targetUserId?: string;
+      capacity?: number;
+      text?: string;
+    }
+  ) => Promise<GroupRoom | null>;
   submitSupportTicket: (payload: { category: SupportTicket['category']; subject: string; message: string }) => void;
   submitCreatorRating: (creatorId: string, stars: number, comment?: string) => void;
   adminReviewPrivateSpace: (creatorId: string, approved: boolean) => void;
@@ -629,11 +658,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }));
     };
 
+    const onGroupUpdated = (payload: { room?: GroupRoom }) => {
+      const updated = payload?.room;
+      if (!updated?.id) return;
+      setState((prev) => {
+        const exists = prev.groupRooms.some((r) => r.id === updated.id);
+        return {
+          ...prev,
+          groupRooms: exists
+            ? prev.groupRooms.map((r) => (r.id === updated.id ? updated : r))
+            : [updated, ...prev.groupRooms],
+        };
+      });
+    };
+
     sock.on('chat:message', onChatMessage);
     sock.on('presence:update', onPresence);
+    sock.on('group:updated', onGroupUpdated);
     return () => {
       sock.off('chat:message', onChatMessage);
       sock.off('presence:update', onPresence);
+      sock.off('group:updated', onGroupUpdated);
     };
   }, [state.currentUser?.id]);
 
@@ -2805,42 +2850,59 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return true;
   };
 
-  const createGroupRoom: AppContextValue['createGroupRoom'] = (payload) => {
-    if (!state.currentUser) return;
-    const newRoom: GroupRoom = {
-      id: `gr_${Date.now()}`,
-      hostId: state.currentUser.id,
-      hostName: state.currentUser.fullName,
-      hostAvatar: state.currentUser.avatar,
-      title: payload.title.trim() || 'Live Hangout Room',
-      category: payload.category,
-      language: payload.language,
-      mode: payload.mode,
-      visibility: payload.visibility,
-      participantsCount: 1,
-      maxParticipants: payload.maxParticipants,
-      coinsPerMin: payload.coinsPerMin,
-      isLive: true,
-      createdAt: new Date().toISOString(),
-    };
-    setState((prev) => ({
-      ...prev,
-      groupRooms: [newRoom, ...prev.groupRooms],
-    }));
-    showToast(`Group Room "${newRoom.title}" is now live!`, 'green');
+  const createGroupRoom: AppContextValue['createGroupRoom'] = async (payload) => {
+    if (!state.currentUser) return null;
+    try {
+      const res = await apiRequest<{ room: GroupRoom }>('/group-rooms', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: payload.title.trim() || 'Live Hangout Room',
+          description: payload.description?.trim() || 'Friendly conversation',
+          category: payload.category,
+          language: payload.language,
+          mode: payload.mode,
+          visibility: payload.visibility,
+          coinsPerMin: payload.coinsPerMin,
+          maxParticipants: payload.maxParticipants,
+        }),
+      });
+      setState((prev) => {
+        const exists = prev.groupRooms.some((r) => r.id === res.room.id);
+        return {
+          ...prev,
+          groupRooms: exists
+            ? prev.groupRooms.map((r) => (r.id === res.room.id ? res.room : r))
+            : [res.room, ...prev.groupRooms],
+        };
+      });
+      showToast(`Group Room "${res.room.title}" is now live!`, 'green');
+      return res.room;
+    } catch (err) {
+      showToast((err as Error)?.message || 'Failed to create group room', 'red');
+      return null;
+    }
   };
 
-  const joinGroupRoom = (roomId: string) => {
-    if (!requireVerified('join group rooms')) return;
-    syncApi(`/group-rooms/${roomId}/join`, 'POST');
-    setState((prev) => ({
-      ...prev,
-      groupRooms: prev.groupRooms.map((r) =>
-        r.id === roomId
-          ? { ...r, participantsCount: Math.min(r.maxParticipants, r.participantsCount + 1) }
-          : r
-      ),
-    }));
+  const groupRoomAction: AppContextValue['groupRoomAction'] = async (roomId, payload) => {
+    try {
+      const res = await apiRequest<{ room: GroupRoom }>(`/group-rooms/${roomId}/action`, {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      setState((prev) => ({
+        ...prev,
+        groupRooms: prev.groupRooms.map((r) => (r.id === res.room.id ? res.room : r)),
+      }));
+      return res.room;
+    } catch (err) {
+      showToast((err as Error)?.message || 'Group room action failed', 'red');
+      return null;
+    }
+  };
+
+  const joinGroupRoom: AppContextValue['joinGroupRoom'] = async (roomId) => {
+    if (!requireVerified('join group rooms')) return null;
+    return await groupRoomAction(roomId, { action: 'join' });
   };
 
   const submitSupportTicket: AppContextValue['submitSupportTicket'] = (payload) => {
@@ -3235,6 +3297,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         claimDailyReward,
         createGroupRoom,
         joinGroupRoom,
+        groupRoomAction,
         submitSupportTicket,
         submitCreatorRating,
         adminReviewPrivateSpace,

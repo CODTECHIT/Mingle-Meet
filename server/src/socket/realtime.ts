@@ -155,6 +155,34 @@ export async function initRealtime(httpServer: HttpServer): Promise<Server> {
       }
     });
 
+    socket.on('group:join', async (roomId: string) => {
+      if (!roomId) return;
+      await socket.join(`group:${roomId}`);
+      io.to(`group:${roomId}`).emit('group:peer-join', {
+        roomId,
+        userId: auth.sub,
+      });
+    });
+
+    socket.on('group:leave', async (roomId: string) => {
+      if (!roomId) return;
+      await socket.leave(`group:${roomId}`);
+      io.to(`group:${roomId}`).emit('group:peer-leave', {
+        roomId,
+        userId: auth.sub,
+      });
+    });
+
+    socket.on('group:signal', (payload: { roomId: string; toUserId: string; signal: unknown }) => {
+      if (payload?.roomId && payload?.toUserId) {
+        io.to(`user:${payload.toUserId}`).emit('group:signal', {
+          roomId: payload.roomId,
+          fromUserId: auth.sub,
+          signal: payload.signal,
+        });
+      }
+    });
+
     socket.on('group:moderate', (payload: { roomId: string; targetUserId: string; action: 'approve_speaker' | 'mute' | 'remove' }) => {
       if (payload?.roomId && payload?.targetUserId) {
         io.emit('group:moderated', {

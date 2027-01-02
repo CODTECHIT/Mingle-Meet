@@ -1937,9 +1937,69 @@ appRouter.post('/live/:id/comment', requireAuth('user'), async (req: AuthedReque
   res.status(201).json({ comment });
 });
 
+interface GroupParticipantItem {
+  userId: string;
+  name: string;
+  initial: string;
+  avatar?: string;
+  role: 'Host' | 'Speaker' | 'Listener';
+  muted: boolean;
+}
+
+interface GroupSpeakerRequestItem {
+  userId: string;
+  name: string;
+  initial: string;
+  requestedAt: string;
+}
+
+interface GroupMessageItem {
+  id: string;
+  userId: string;
+  userName: string;
+  text: string;
+  createdAt: string;
+}
+
+async function serializeGroupRoom(room: {
+  id: string;
+  title: string;
+  description: string;
+  hostId: string;
+  hostName: string;
+  hostAvatarKey: string | null;
+  category: string;
+  language: string;
+  mode: string;
+  visibility: string;
+  participantsCount: number;
+  maxParticipants: number;
+  coinsPerMin: number;
+  isLive: boolean;
+  locked: boolean;
+  speakerRequestIds: string[];
+  participants: unknown;
+  speakerRequests: unknown;
+  messages: unknown;
+  roomIncomeInr: number;
+  giftIncomeInr: number;
+  durationSeconds: number;
+  createdAt: Date;
+}) {
+  return {
+    ...room,
+    hostAvatar: await resolveKey(room.hostAvatarKey),
+    participants: Array.isArray(room.participants) ? (room.participants as GroupParticipantItem[]) : [],
+    speakerRequests: Array.isArray(room.speakerRequests) ? (room.speakerRequests as GroupSpeakerRequestItem[]) : [],
+    messages: Array.isArray(room.messages) ? (room.messages as GroupMessageItem[]) : [],
+    createdAt: room.createdAt.toISOString(),
+  };
+}
+
 appRouter.post('/group-rooms', requireAuth('user'), async (req: AuthedRequest, res) => {
   const schema = z.object({
     title: z.string().trim().min(2).max(100),
+    description: z.string().trim().max(240).optional(),
     category: z.string().default('General'),
     language: z.string().default('English'),
     mode: z.enum(['audio', 'video']).default('audio'),
@@ -1953,15 +2013,287 @@ appRouter.post('/group-rooms', requireAuth('user'), async (req: AuthedRequest, r
     return;
   }
   const user = await prisma.user.findUnique({ where: { id: req.auth!.sub } });
+  if (!user || user.role !== 'female') {
+    res.status(403).json({ error: 'Only female creators can host group rooms.' });
+    return;
+  }
+  const creator = await prisma.femaleProfile.findUnique({ where: { userId: user.id } });
+  if (!creator || (!creator.verified && user.verificationStatus !== 'verified')) {
+    res.status(403).json({ error: 'Your creator profile must be approved before hosting group rooms.' });
+    return;
+  }
+  const hostAvatar = await resolveKey(user.avatarKey);
+  const hostParticipant: GroupParticipantItem = {
+    userId: user.id,
+    name: user.fullName,
+    initial: (user.fullName || 'H')[0].toUpperCase(),
+    avatar: hostAvatar,
+    role: 'Host',
+    muted: false,
+  };
   const room = await prisma.groupRoom.create({
     data: {
-      ...parsed.data,
+      title: parsed.data.title,
+      description: parsed.data.description?.trim() || 'Friendly conversation',
+      category: parsed.data.category,
+      language: parsed.data.language,
+      mode: parsed.data.mode,
+      visibility: parsed.data.visibility,
+      coinsPerMin: parsed.data.coinsPerMin,
+      maxParticipants: parsed.data.maxParticipants,
       hostId: req.auth!.sub,
-      hostName: user?.fullName ?? 'Host',
-      hostAvatarKey: user?.avatarKey,
+      hostName: user.fullName,
+      hostAvatarKey: user.avatarKey,
+      participantsCount: 1,
+      participants: [hostParticipant] as unknown as object,
+      speakerRequests: [] as unknown as object,
+      messages: [] as unknown as object,
     },
   });
-  res.status(201).json({ room });
+  const serialized = await serializeGroupRoom(room);
+  getIO()?.emit('group:updated', { room: serialized });
+  res.status(201).json({ room: serialized });
+});
+
+appRouter.post('/group-rooms/:id/action', requireAuth('user'), async (req: AuthedRequest, res) => {
+  const roomId = String(req.params.id);
+  const schema = z.object({
+    action: z.enum([
+      'join',
+      'leave',
+      'request-speak',
+      'approve-speaker',
+      'decline-speaker',
+      'mute',
+      'remove',
+      'toggle-lock',
+      'update-capacity',
+      'end',
+      'chat',
+    ]),
+    targetUserId: z.string().optional(),
+    capacity: z.coerce.number().int().optional(),
+    text: z.string().optional(),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid group room action.' });
+    return;
+  }
+  const { action, targetUserId, capacity, text } = parsed.data;
+  const [room, actor] = await Promise.all([
+    prisma.groupRoom.findUnique({ where: { id: roomId } }),
+    prisma.user.findUnique({ where: { id: req.auth!.sub } }),
+  ]);
+  if (!room || !actor) {
+    res.status(404).json({ error: 'Group room not found.' });
+    return;
+  }
+
+  let participants: GroupParticipantItem[] = Array.isArray(room.participants)
+    ? [...(room.participants as unknown as GroupParticipantItem[])]
+    : [];
+  let speakerRequests: GroupSpeakerRequestItem[] = Array.isArray(room.speakerRequests)
+    ? [...(room.speakerRequests as unknown as GroupSpeakerRequestItem[])]
+    : [];
+  let speakerRequestIds = [...room.speakerRequestIds];
+  let messages: GroupMessageItem[] = Array.isArray(room.messages)
+    ? [...(room.messages as unknown as GroupMessageItem[])]
+    : [];
+  let locked = room.locked;
+  let maxParticipants = room.maxParticipants;
+  let isLive = room.isLive;
+
+  const isHost = room.hostId === actor.id;
+
+  if (action === 'join') {
+    if (!room.isLive) {
+      res.status(410).json({ error: 'This group room has ended.' });
+      return;
+    }
+    if (room.locked && !isHost) {
+      res.status(403).json({ error: 'Room is locked by host.' });
+      return;
+    }
+    if (participants.length >= room.maxParticipants && !participants.some((p) => p.userId === actor.id)) {
+      res.status(409).json({ error: 'Room is at full capacity.' });
+      return;
+    }
+    if (!participants.some((p) => p.userId === actor.id)) {
+      const avatar = await resolveKey(actor.avatarKey);
+      participants.push({
+        userId: actor.id,
+        name: actor.fullName,
+        initial: (actor.fullName || 'M')[0].toUpperCase(),
+        avatar,
+        role: isHost ? 'Host' : 'Listener',
+        muted: !isHost,
+      });
+    }
+  } else if (action === 'leave') {
+    participants = participants.filter((p) => p.userId !== actor.id);
+    speakerRequests = speakerRequests.filter((r) => r.userId !== actor.id);
+    speakerRequestIds = speakerRequestIds.filter((id) => id !== actor.id);
+  } else if (action === 'request-speak') {
+    if (!speakerRequests.some((r) => r.userId === actor.id)) {
+      speakerRequests.push({
+        userId: actor.id,
+        name: actor.fullName,
+        initial: (actor.fullName || 'M')[0].toUpperCase(),
+        requestedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      });
+    }
+    if (!speakerRequestIds.includes(actor.id)) {
+      speakerRequestIds.push(actor.id);
+    }
+  } else if (action === 'approve-speaker' && targetUserId) {
+    if (!isHost) {
+      res.status(403).json({ error: 'Only host can approve speakers.' });
+      return;
+    }
+    speakerRequests = speakerRequests.filter((r) => r.userId !== targetUserId);
+    speakerRequestIds = speakerRequestIds.filter((id) => id !== targetUserId);
+    const p = participants.find((x) => x.userId === targetUserId);
+    if (p) {
+      p.role = 'Speaker';
+      p.muted = false;
+    }
+  } else if (action === 'decline-speaker' && targetUserId) {
+    if (!isHost) {
+      res.status(403).json({ error: 'Only host can decline speakers.' });
+      return;
+    }
+    speakerRequests = speakerRequests.filter((r) => r.userId !== targetUserId);
+    speakerRequestIds = speakerRequestIds.filter((id) => id !== targetUserId);
+  } else if (action === 'mute') {
+    const uid = targetUserId || actor.id;
+    if (!isHost && uid !== actor.id) {
+      res.status(403).json({ error: 'Only host can mute other participants.' });
+      return;
+    }
+    const p = participants.find((x) => x.userId === uid);
+    if (p) p.muted = !p.muted;
+  } else if (action === 'remove' && targetUserId) {
+    if (!isHost) {
+      res.status(403).json({ error: 'Only host can remove participants.' });
+      return;
+    }
+    participants = participants.filter((x) => x.userId !== targetUserId);
+    speakerRequests = speakerRequests.filter((r) => r.userId !== targetUserId);
+    speakerRequestIds = speakerRequestIds.filter((id) => id !== targetUserId);
+  } else if (action === 'toggle-lock') {
+    if (!isHost) {
+      res.status(403).json({ error: 'Only host can lock/unlock room.' });
+      return;
+    }
+    locked = !locked;
+  } else if (action === 'update-capacity') {
+    if (!isHost) {
+      res.status(403).json({ error: 'Only host can update room capacity.' });
+      return;
+    }
+    maxParticipants = Math.max(participants.length, Math.min(100, Math.round(Number(capacity) || maxParticipants)));
+  } else if (action === 'end') {
+    if (!isHost) {
+      res.status(403).json({ error: 'Only host can end the room.' });
+      return;
+    }
+    isLive = false;
+  } else if (action === 'chat' && text?.trim()) {
+    messages.push({
+      id: `gm-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      userId: actor.id,
+      userName: actor.fullName,
+      text: text.trim().slice(0, 300),
+      createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    });
+    if (messages.length > 100) {
+      messages = messages.slice(-100);
+    }
+  }
+
+  const updated = await prisma.groupRoom.update({
+    where: { id: roomId },
+    data: {
+      participants: participants as unknown as object,
+      participantsCount: Math.max(isLive ? 1 : 0, participants.length),
+      speakerRequests: speakerRequests as unknown as object,
+      speakerRequestIds,
+      messages: messages as unknown as object,
+      locked,
+      maxParticipants,
+      isLive,
+    },
+  });
+
+  const serialized = await serializeGroupRoom(updated);
+  getIO()?.emit('group:updated', { room: serialized });
+  res.json({ room: serialized });
+});
+
+appRouter.post('/group-rooms/:id/bill', requireAuth('user'), async (req: AuthedRequest, res) => {
+  const roomId = String(req.params.id);
+  const seconds = Math.max(0, Math.round(Number(req.body?.seconds) || 0));
+  const room = await prisma.groupRoom.findUnique({ where: { id: roomId } });
+  const [user, maleWallet] = await Promise.all([
+    prisma.user.findUnique({ where: { id: req.auth!.sub } }),
+    prisma.wallet.findUnique({ where: { userId: req.auth!.sub } }),
+  ]);
+  if (!room || !user || user.role !== 'male' || !maleWallet || seconds < 5 || room.coinsPerMin <= 0) {
+    res.json({ ok: true, coinsCharged: 0 });
+    return;
+  }
+  const billableMinutes = Math.max(1, Math.ceil(seconds / 60));
+  const coinsCharged = Math.min(maleWallet.coinsBalance, billableMinutes * room.coinsPerMin);
+  if (coinsCharged <= 0) {
+    res.json({ ok: true, coinsCharged: 0 });
+    return;
+  }
+  const hostInr = Math.max(1, Math.round(coinsCharged * 0.6));
+
+  await prisma.$transaction(async (tx) => {
+    await tx.wallet.update({
+      where: { userId: user.id },
+      data: { coinsBalance: { decrement: coinsCharged } },
+    });
+    await tx.transaction.create({
+      data: {
+        userId: user.id,
+        direction: 'debit',
+        category: 'live_stream',
+        title: `Group Room: ${room.title}`,
+        details: `${billableMinutes} min`,
+        amountInr: 0,
+        coins: coinsCharged,
+        durationMins: billableMinutes,
+      },
+    });
+    await tx.wallet.upsert({
+      where: { userId: room.hostId },
+      update: { earningsInrBalance: { increment: hostInr } },
+      create: { userId: room.hostId, earningsInrBalance: hostInr },
+    });
+    await tx.transaction.create({
+      data: {
+        userId: room.hostId,
+        direction: 'credit',
+        category: 'live_stream',
+        title: `Group Room Earning (${room.title})`,
+        details: `${billableMinutes} min`,
+        amountInr: hostInr,
+        coins: coinsCharged,
+        durationMins: billableMinutes,
+      },
+    });
+    await tx.groupRoom.update({
+      where: { id: room.id },
+      data: {
+        roomIncomeInr: { increment: hostInr },
+        durationSeconds: { increment: seconds },
+      },
+    });
+  });
+  res.json({ ok: true, coinsCharged, hostInr });
 });
 
 appRouter.post('/group-rooms/:id/join', requireAuth('user'), async (req: AuthedRequest, res) => {

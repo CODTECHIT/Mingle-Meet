@@ -349,6 +349,7 @@ model LiveComment {
 model GroupRoom {
   id                String   @id @default(cuid())
   title             String
+  description       String   @default("Friendly conversation")
   hostId            String
   hostName          String
   hostAvatarKey     String?
@@ -360,7 +361,14 @@ model GroupRoom {
   maxParticipants   Int      @default(25)
   coinsPerMin       Int      @default(0)
   isLive            Boolean  @default(true)
+  locked            Boolean  @default(false)
   speakerRequestIds String[] @default([])
+  participants      Json     @default("[]")
+  speakerRequests   Json     @default("[]")
+  messages          Json     @default("[]")
+  roomIncomeInr     Int      @default(0)
+  giftIncomeInr     Int      @default(0)
+  durationSeconds   Int      @default(0)
   createdAt         DateTime @default(now())
 }
 

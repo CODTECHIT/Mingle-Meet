@@ -431,12 +431,37 @@ export interface FreeCoinsConfig {
   promoEnabled: boolean;
 }
 
+export interface GroupRoomParticipant {
+  userId: string;
+  name: string;
+  initial: string;
+  avatar?: string;
+  role: 'Host' | 'Speaker' | 'Listener';
+  muted: boolean;
+}
+
+export interface GroupRoomSpeakerRequest {
+  userId: string;
+  name: string;
+  initial: string;
+  requestedAt: string;
+}
+
+export interface GroupRoomMessage {
+  id: string;
+  userId: string;
+  userName: string;
+  text: string;
+  createdAt: string;
+}
+
 export interface GroupRoom {
   id: string;
   hostId: string;
   hostName: string;
   hostAvatar: string;
   title: string;
+  description?: string;
   category: string;
   language: string;
   mode: 'audio' | 'video';
@@ -445,7 +470,14 @@ export interface GroupRoom {
   maxParticipants: number;
   coinsPerMin: number;
   isLive: boolean;
+  locked?: boolean;
   speakerRequestIds?: string[];
+  participants?: GroupRoomParticipant[];
+  speakerRequests?: GroupRoomSpeakerRequest[];
+  messages?: GroupRoomMessage[];
+  roomIncomeInr?: number;
+  giftIncomeInr?: number;
+  durationSeconds?: number;
   createdAt: string;
 }
 
