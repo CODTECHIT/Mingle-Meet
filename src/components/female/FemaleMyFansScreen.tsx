@@ -765,30 +765,39 @@ export const FemaleMyFansScreen: React.FC = () => {
                 <X size={15} />
               </button>
             </div>
-            <div className="space-y-2">
-              <input
-                type="text"
-                required
-                value={proposedDate}
-                onChange={(e) => setProposedDate(e.target.value)}
-                placeholder="Proposed Date (e.g. 24 Dec, 2026)"
-                className="w-full rounded-xl bg-[#13030A] border border-[#8A1A4C] px-3 py-2 text-xs text-white focus:outline-none focus:border-[#FF3D8B]"
-              />
-              <input
-                type="text"
-                required
-                value={proposedTime}
-                onChange={(e) => setProposedTime(e.target.value)}
-                placeholder="Proposed Time (e.g. 8:30 PM)"
-                className="w-full rounded-xl bg-[#13030A] border border-[#8A1A4C] px-3 py-2 text-xs text-white focus:outline-none focus:border-[#FF3D8B]"
-              />
-              <input
-                type="text"
-                value={rescheduleNote}
-                onChange={(e) => setRescheduleNote(e.target.value)}
-                placeholder="Optional note for member..."
-                className="w-full rounded-xl bg-[#13030A] border border-[#8A1A4C] px-3 py-2 text-xs text-white focus:outline-none focus:border-[#FF3D8B]"
-              />
+            <div className="space-y-2.5">
+              <div className="space-y-1">
+                <label className="block text-[11px] font-semibold text-[#FFE36B]">Proposed Date</label>
+                <input
+                  type="text"
+                  required
+                  value={proposedDate}
+                  onChange={(e) => setProposedDate(e.target.value)}
+                  placeholder="e.g. 24 Dec, 2026"
+                  className="w-full rounded-xl bg-[#13030A] border border-[#8A1A4C] px-3 py-2 text-xs text-white focus:outline-none focus:border-[#FF3D8B]"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="block text-[11px] font-semibold text-[#FFE36B]">Proposed Time</label>
+                <input
+                  type="text"
+                  required
+                  value={proposedTime}
+                  onChange={(e) => setProposedTime(e.target.value)}
+                  placeholder="e.g. 8:30 PM"
+                  className="w-full rounded-xl bg-[#13030A] border border-[#8A1A4C] px-3 py-2 text-xs text-white focus:outline-none focus:border-[#FF3D8B]"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="block text-[11px] font-semibold text-[#FFE36B]">Note for Member (Optional)</label>
+                <input
+                  type="text"
+                  value={rescheduleNote}
+                  onChange={(e) => setRescheduleNote(e.target.value)}
+                  placeholder="Optional note for member..."
+                  className="w-full rounded-xl bg-[#13030A] border border-[#8A1A4C] px-3 py-2 text-xs text-white focus:outline-none focus:border-[#FF3D8B]"
+                />
+              </div>
             </div>
             <GlowButton type="submit" variant="gold" size="md" fullWidth>
               Send Reschedule Proposal

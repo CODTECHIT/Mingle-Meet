@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowLeft,
   Check,
   Coins,
   Gift as GiftIcon,
@@ -332,118 +333,118 @@ export const GroupRoomsScreen: React.FC = () => {
     await groupRoomAction(activeRoom.id, { action: 'chat', text });
   };
 
-  return (
-    <div className="px-3 pt-2.5 pb-6 space-y-3">
-      {/* Header */}
-      <div className="mingle-banner-silk light-streak-top light-streak-bottom rounded-2xl p-3.5 flex items-center justify-between gap-2">
-        <div>
-          <h1 className="text-base font-bold text-white flex items-center gap-1.5">
-            <Users size={17} className="text-[#FFC928]" />
-            Group Rooms
-          </h1>
-          <p className="text-[11px] text-white/90">
-            Join live audio &amp; video rooms • {state.servicePricing.groupRoomCoinsPerMin} coins/min
-          </p>
-        </div>
-        {isFemale && (
+  if (createOpen) {
+    return (
+      <div className="px-3 pt-2.5 pb-6 space-y-3">
+        <div className="mingle-banner-silk light-streak-top light-streak-bottom rounded-2xl p-3.5 flex items-center gap-2.5">
           <button
             type="button"
-            onClick={() => setCreateOpen(true)}
-            className="inline-flex items-center gap-1 rounded-full mingle-btn-gold px-3 py-1.5 text-[11px] font-bold text-[#1A050E] cursor-pointer shrink-0"
+            onClick={() => setCreateOpen(false)}
+            aria-label="Back to Group Rooms"
+            className="w-8 h-8 rounded-full bg-black/35 border border-white/20 flex items-center justify-center text-white cursor-pointer shrink-0"
           >
-            <Plus size={13} /> Host Room
+            <ArrowLeft size={16} />
           </button>
-        )}
-      </div>
-
-      {/* Filters */}
-      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
-        <FilterChip
-          active={filter === 'all'}
-          label={`All (${state.groupRooms.filter((r) => r.isLive).length})`}
-          onClick={() => setFilter('all')}
-        />
-        <FilterChip
-          active={filter === 'video'}
-          label="Video Rooms"
-          icon={<Video size={11} />}
-          onClick={() => setFilter('video')}
-        />
-        <FilterChip
-          active={filter === 'audio'}
-          label="Audio Rooms"
-          icon={<Mic size={11} />}
-          onClick={() => setFilter('audio')}
-        />
-        <FilterChip active={filter === 'public'} label="Public" onClick={() => setFilter('public')} />
-        <FilterChip
-          active={filter === 'private'}
-          label="Private"
-          icon={<Lock size={11} />}
-          onClick={() => setFilter('private')}
-        />
-      </div>
-
-      {/* 2-Column Room Cards */}
-      {rooms.length === 0 ? (
-        <div className="mingle-panel-pink rounded-2xl p-6 text-center space-y-2">
-          <p className="text-sm font-semibold text-white">No live group rooms right now</p>
-          <p className="text-xs text-[#D9C9D0]">
-            {isFemale
-              ? 'Tap "Host Room" above to start an audio or video group room.'
-              : 'Check back soon or explore creators online now.'}
-          </p>
+          <div>
+            <h1 className="text-base font-bold text-white">Create Group Room</h1>
+            <p className="text-[11px] text-white/85">Set up your live audio or video room details</p>
+          </div>
         </div>
-      ) : (
-        <div className="grid grid-cols-2 gap-3">
-          {rooms.map((room) => (
-            <div
-              key={room.id}
-              className="mingle-panel-pink light-streak-top light-streak-bottom rounded-[18px] overflow-hidden flex flex-col"
-            >
-              <div className="relative h-32">
-                <SafeImage
-                  src={room.hostAvatar}
-                  alt={room.title}
-                  className="w-full h-full object-cover object-top"
-                />
-                <div className="absolute top-2 left-2 right-2 flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#FF1469] px-2 py-0.5 text-[9px] font-bold text-white">
-                    {room.mode === 'video' ? <Video size={9} /> : <Mic size={9} />}
-                    {room.mode.toUpperCase()}
-                  </span>
-                  <span className="rounded-full bg-[#1B0410]/70 backdrop-blur-md px-2 py-0.5 text-[9px] font-semibold text-white flex items-center gap-1">
-                    {room.locked && <Lock size={8} className="text-[#FFC928]" />}
-                    {room.participants?.length ?? room.participantsCount}/{room.maxParticipants}
-                  </span>
-                </div>
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0A0206] to-transparent pt-6 pb-1.5 px-2">
-                  <p className="text-xs font-bold text-white truncate">{room.title}</p>
-                  <p className="text-[10px] text-[#FFE36B] truncate">Host: {room.hostName}</p>
-                </div>
-              </div>
-              <div className="p-2.5 space-y-2">
-                <div className="flex items-center justify-between text-[9.5px] text-[#D9C9D0]">
-                  <span>{room.category}</span>
-                  <span className="text-[#FFE36B] font-semibold">{room.coinsPerMin} coins/min</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => void handleJoinRoom(room.id)}
-                  className="w-full py-1.5 rounded-full mingle-btn-pink text-[10.5px] font-bold text-white flex items-center justify-center gap-1 cursor-pointer"
-                >
-                  <Radio size={11} /> {room.hostId === myUserId ? 'Open Host Room' : 'Join Room'}
-                </button>
-              </div>
+
+        <form onSubmit={handleCreate} className="mingle-panel-pink light-streak-top rounded-3xl p-4 space-y-3.5">
+          <div className="space-y-1">
+            <label className="block text-[11px] font-semibold text-[#FFE36B]">Room Title</label>
+            <input
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="e.g. Late Night Music & Q&A"
+              required
+              className="w-full rounded-xl bg-[#13030A] border border-[#8A1A4C] px-3 py-2.5 text-xs text-white focus:outline-none focus:border-[#FF3D8B]"
+            />
+          </div>
+
+          <div className="space-y-1">
+            <label className="block text-[11px] font-semibold text-[#FFE36B]">Description (Optional)</label>
+            <input
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Short description about this room"
+              className="w-full rounded-xl bg-[#13030A] border border-[#8A1A4C] px-3 py-2.5 text-xs text-white focus:outline-none focus:border-[#FF3D8B]"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-2.5">
+            <div className="space-y-1">
+              <label className="block text-[11px] font-semibold text-[#FFE36B]">Category</label>
+              <input
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                placeholder="e.g. Music, Chill"
+                className="w-full rounded-xl bg-[#13030A] border border-[#8A1A4C] px-3 py-2 text-xs text-white focus:outline-none focus:border-[#FF3D8B]"
+              />
             </div>
-          ))}
-        </div>
-      )}
+            <div className="space-y-1">
+              <label className="block text-[11px] font-semibold text-[#FFE36B]">Language</label>
+              <input
+                value={language}
+                onChange={(e) => setLanguage(e.target.value)}
+                placeholder="e.g. Hindi / English"
+                className="w-full rounded-xl bg-[#13030A] border border-[#8A1A4C] px-3 py-2 text-xs text-white focus:outline-none focus:border-[#FF3D8B]"
+              />
+            </div>
+          </div>
 
-      {/* Active Room Modal */}
-      {activeRoom && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1B0410]/80 backdrop-blur-md p-3">
-          <div className="w-full max-w-[400px] max-h-[90vh] overflow-y-auto mingle-panel-pink light-streak-top light-streak-bottom rounded-3xl p-4 space-y-3.5">
+          <div className="grid grid-cols-3 gap-2">
+            <div className="space-y-1">
+              <label className="block text-[11px] font-semibold text-[#FFE36B]">Room Type</label>
+              <select
+                value={mode}
+                onChange={(e) => setMode(e.target.value as 'audio' | 'video')}
+                className="w-full rounded-xl bg-[#13030A] border border-[#8A1A4C] px-2.5 py-2 text-xs text-white"
+              >
+                <option value="video">Video Room</option>
+                <option value="audio">Audio Room</option>
+              </select>
+            </div>
+            <div className="space-y-1">
+              <label className="block text-[11px] font-semibold text-[#FFE36B]">Visibility</label>
+              <select
+                value={visibility}
+                onChange={(e) => setVisibility(e.target.value as 'public' | 'private')}
+                className="w-full rounded-xl bg-[#13030A] border border-[#8A1A4C] px-2.5 py-2 text-xs text-white"
+              >
+                <option value="public">Public</option>
+                <option value="private">Private</option>
+              </select>
+            </div>
+            <div className="space-y-1">
+              <label className="block text-[11px] font-semibold text-[#FFE36B]">Max Members</label>
+              <input
+                type="number"
+                min={2}
+                max={100}
+                value={maxParticipants}
+                onChange={(e) => setMaxParticipants(Number(e.target.value) || 25)}
+                placeholder="25"
+                className="w-full rounded-xl bg-[#13030A] border border-[#8A1A4C] px-2.5 py-2 text-xs text-white"
+              />
+            </div>
+          </div>
+
+          <div className="pt-1">
+            <GlowButton type="submit" variant="gold" size="md" fullWidth>
+              Launch Group Room
+            </GlowButton>
+          </div>
+        </form>
+      </div>
+    );
+  }
+
+  if (activeRoom) {
+    return (
+      <div className="px-3 pt-2.5 pb-6 space-y-3">
+        <div className="mingle-panel-pink light-streak-top light-streak-bottom rounded-3xl p-4 space-y-3.5">
             {/* Hidden remote audio elements for all active peers */}
             {Object.entries(remoteStreams).map(([peerId, stream]) => (
               <audio
@@ -668,19 +669,23 @@ export const GroupRoomsScreen: React.FC = () => {
                   ))
                 )}
               </div>
-              <form onSubmit={handleSendChat} className="flex items-center gap-1.5">
-                <input
-                  value={chatText}
-                  onChange={(e) => setChatText(e.target.value)}
-                  placeholder="Write a message..."
-                  className="flex-1 rounded-full bg-[#240615] border border-[#8A1A4C] px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#FF3D8B]"
-                />
-                <button
-                  type="submit"
-                  className="w-8 h-8 rounded-full mingle-btn-pink text-white flex items-center justify-center cursor-pointer shrink-0"
-                >
-                  <Send size={13} />
-                </button>
+              <form onSubmit={handleSendChat} className="space-y-1">
+                <label className="block text-[10px] font-semibold text-[#D9C9D0]">Send Message</label>
+                <div className="flex items-center gap-1.5">
+                  <input
+                    value={chatText}
+                    onChange={(e) => setChatText(e.target.value)}
+                    placeholder="Write a message..."
+                    className="flex-1 rounded-full bg-[#240615] border border-[#8A1A4C] px-3 py-1.5 text-xs text-white focus:outline-none focus:border-[#FF3D8B]"
+                  />
+                  <button
+                    type="submit"
+                    aria-label="Send room message"
+                    className="w-8 h-8 rounded-full mingle-btn-pink text-white flex items-center justify-center cursor-pointer shrink-0"
+                  >
+                    <Send size={13} />
+                  </button>
+                </div>
               </form>
             </div>
 
@@ -739,85 +744,7 @@ export const GroupRoomsScreen: React.FC = () => {
               </button>
             )}
           </div>
-        </div>
-      )}
 
-      {/* Create Group Room Modal (Female) */}
-      {createOpen && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#1B0410]/65 backdrop-blur-md p-3">
-          <form onSubmit={handleCreate} className="w-full max-w-[400px] mingle-panel-pink light-streak-top rounded-3xl p-5 space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-white">Create Group Room</h3>
-              <button
-                type="button"
-                onClick={() => setCreateOpen(false)}
-                className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white cursor-pointer"
-              >
-                <X size={15} />
-              </button>
-            </div>
-            <input
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="Room title (e.g. Late Night Music & Q&A)"
-              required
-              className="w-full rounded-xl bg-[#13030A] border border-[#8A1A4C] px-3 py-2.5 text-xs text-white focus:outline-none focus:border-[#FF3D8B]"
-            />
-            <input
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Short description (optional)"
-              className="w-full rounded-xl bg-[#13030A] border border-[#8A1A4C] px-3 py-2 text-xs text-white focus:outline-none focus:border-[#FF3D8B]"
-            />
-            <div className="grid grid-cols-2 gap-2">
-              <input
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                placeholder="Category"
-                className="rounded-xl bg-[#13030A] border border-[#8A1A4C] px-3 py-2 text-xs text-white focus:outline-none"
-              />
-              <input
-                value={language}
-                onChange={(e) => setLanguage(e.target.value)}
-                placeholder="Language"
-                className="rounded-xl bg-[#13030A] border border-[#8A1A4C] px-3 py-2 text-xs text-white focus:outline-none"
-              />
-            </div>
-            <div className="grid grid-cols-3 gap-2">
-              <select
-                value={mode}
-                onChange={(e) => setMode(e.target.value as 'audio' | 'video')}
-                className="rounded-xl bg-[#13030A] border border-[#8A1A4C] px-2.5 py-2 text-xs text-white"
-              >
-                <option value="video">Video Room</option>
-                <option value="audio">Audio Room</option>
-              </select>
-              <select
-                value={visibility}
-                onChange={(e) => setVisibility(e.target.value as 'public' | 'private')}
-                className="rounded-xl bg-[#13030A] border border-[#8A1A4C] px-2.5 py-2 text-xs text-white"
-              >
-                <option value="public">Public</option>
-                <option value="private">Private</option>
-              </select>
-              <input
-                type="number"
-                min={2}
-                max={100}
-                value={maxParticipants}
-                onChange={(e) => setMaxParticipants(Number(e.target.value) || 25)}
-                placeholder="Max"
-                className="rounded-xl bg-[#13030A] border border-[#8A1A4C] px-2.5 py-2 text-xs text-white"
-              />
-            </div>
-            <GlowButton type="submit" variant="gold" size="md" fullWidth>
-              Launch Group Room
-            </GlowButton>
-          </form>
-        </div>
-      )}
-
-      {activeRoom && (
         <GiftPickerSheet
           open={giftOpen}
           onClose={() => setGiftOpen(false)}
@@ -835,6 +762,116 @@ export const GroupRoomsScreen: React.FC = () => {
             showToast(`Sent ${gift.name} ${gift.emoji} to ${activeRoom.hostName}!`, 'gold');
           }}
         />
+      </div>
+    );
+  }
+
+  return (
+    <div className="px-3 pt-2.5 pb-6 space-y-3">
+      {/* Header */}
+      <div className="mingle-banner-silk light-streak-top light-streak-bottom rounded-2xl p-3.5 flex items-center justify-between gap-2">
+        <div>
+          <h1 className="text-base font-bold text-white flex items-center gap-1.5">
+            <Users size={17} className="text-[#FFC928]" />
+            Group Rooms
+          </h1>
+          <p className="text-[11px] text-white/90">
+            Join live audio &amp; video rooms • {state.servicePricing.groupRoomCoinsPerMin} coins/min
+          </p>
+        </div>
+        {isFemale && (
+          <button
+            type="button"
+            onClick={() => setCreateOpen(true)}
+            className="inline-flex items-center gap-1 rounded-full mingle-btn-gold px-3 py-1.5 text-[11px] font-bold text-[#1A050E] cursor-pointer shrink-0"
+          >
+            <Plus size={13} /> Host Room
+          </button>
+        )}
+      </div>
+
+      {/* Filters */}
+      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+        <FilterChip
+          active={filter === 'all'}
+          label={`All (${state.groupRooms.filter((r) => r.isLive).length})`}
+          onClick={() => setFilter('all')}
+        />
+        <FilterChip
+          active={filter === 'video'}
+          label="Video Rooms"
+          icon={<Video size={11} />}
+          onClick={() => setFilter('video')}
+        />
+        <FilterChip
+          active={filter === 'audio'}
+          label="Audio Rooms"
+          icon={<Mic size={11} />}
+          onClick={() => setFilter('audio')}
+        />
+        <FilterChip active={filter === 'public'} label="Public" onClick={() => setFilter('public')} />
+        <FilterChip
+          active={filter === 'private'}
+          label="Private"
+          icon={<Lock size={11} />}
+          onClick={() => setFilter('private')}
+        />
+      </div>
+
+      {/* 2-Column Room Cards */}
+      {rooms.length === 0 ? (
+        <div className="mingle-panel-pink rounded-2xl p-6 text-center space-y-2">
+          <p className="text-sm font-semibold text-white">No live group rooms right now</p>
+          <p className="text-xs text-[#D9C9D0]">
+            {isFemale
+              ? 'Tap "Host Room" above to start an audio or video group room.'
+              : 'Check back soon or explore creators online now.'}
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 gap-3">
+          {rooms.map((room) => (
+            <div
+              key={room.id}
+              className="mingle-panel-pink light-streak-top light-streak-bottom rounded-[18px] overflow-hidden flex flex-col"
+            >
+              <div className="relative h-32">
+                <SafeImage
+                  src={room.hostAvatar}
+                  alt={room.title}
+                  className="w-full h-full object-cover object-top"
+                />
+                <div className="absolute top-2 left-2 right-2 flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#FF1469] px-2 py-0.5 text-[9px] font-bold text-white">
+                    {room.mode === 'video' ? <Video size={9} /> : <Mic size={9} />}
+                    {room.mode.toUpperCase()}
+                  </span>
+                  <span className="rounded-full bg-[#1B0410]/70 backdrop-blur-md px-2 py-0.5 text-[9px] font-semibold text-white flex items-center gap-1">
+                    {room.locked && <Lock size={8} className="text-[#FFC928]" />}
+                    {room.participants?.length ?? room.participantsCount}/{room.maxParticipants}
+                  </span>
+                </div>
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0A0206] to-transparent pt-6 pb-1.5 px-2">
+                  <p className="text-xs font-bold text-white truncate">{room.title}</p>
+                  <p className="text-[10px] text-[#FFE36B] truncate">Host: {room.hostName}</p>
+                </div>
+              </div>
+              <div className="p-2.5 space-y-2">
+                <div className="flex items-center justify-between text-[9.5px] text-[#D9C9D0]">
+                  <span>{room.category}</span>
+                  <span className="text-[#FFE36B] font-semibold">{room.coinsPerMin} coins/min</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void handleJoinRoom(room.id)}
+                  className="w-full py-1.5 rounded-full mingle-btn-pink text-[10.5px] font-bold text-white flex items-center justify-center gap-1 cursor-pointer"
+                >
+                  <Radio size={11} /> {room.hostId === myUserId ? 'Open Host Room' : 'Join Room'}
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
       )}
     </div>
   );

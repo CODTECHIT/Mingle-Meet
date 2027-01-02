@@ -499,13 +499,16 @@ export const CreatorProfileScreen: React.FC = () => {
                 </button>
               ))}
             </div>
-            <textarea
-              rows={2}
-              value={reviewComment}
-              onChange={(e) => setReviewComment(e.target.value)}
-              placeholder="Write a short review (optional)..."
-              className="w-full rounded-xl bg-[#13030A] border border-[#8A1A4C]/70 p-2.5 text-xs text-white placeholder-[#D9C9D0]/60 focus:outline-none focus:border-[#FFC928]"
-            />
+            <div className="space-y-1 text-left">
+              <label className="block text-[11px] font-semibold text-[#FFE36B]">Review Comment (Optional)</label>
+              <textarea
+                rows={2}
+                value={reviewComment}
+                onChange={(e) => setReviewComment(e.target.value)}
+                placeholder="Write a short review (optional)..."
+                className="w-full rounded-xl bg-[#13030A] border border-[#8A1A4C]/70 p-2.5 text-xs text-white placeholder-[#D9C9D0]/60 focus:outline-none focus:border-[#FFC928]"
+              />
+            </div>
             <button
               type="button"
               onClick={() => {
