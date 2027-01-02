@@ -26,9 +26,17 @@ import { SafeImage } from '../shared/CommonUI';
 import { GiftPickerSheet } from '../shared/GiftPickerSheet';
 
 export const CallOverlay: React.FC = () => {
-  const { activeCall, endCall, sendGiftInCall, openReportBlock, showToast, state } = useApp();
+  const { activeCall, endCall, startCall, sendGiftInCall, openReportBlock, showToast, state } = useApp();
   const [connected, setConnected] = useState(false);
   const [elapsedSec, setElapsedSec] = useState(0);
+  const [ringElapsedSec, setRingElapsedSec] = useState(0);
+  const [missedCallPrompt, setMissedCallPrompt] = useState<{
+    partnerId: string;
+    partnerName: string;
+    partnerAvatar: string;
+    type: 'voice' | 'video';
+    coinsPerMin: number;
+  } | null>(null);
   const [muted, setMuted] = useState(false);
   const [speaker, setSpeaker] = useState(true);
   const [camOff, setCamOff] = useState(false);
@@ -81,6 +89,7 @@ export const CallOverlay: React.FC = () => {
     if (!activeCall) {
       setConnected(false);
       setElapsedSec(0);
+      setRingElapsedSec(0);
       setMuted(false);
       setCamOff(false);
       setIsMinimized(false);
@@ -121,6 +130,37 @@ export const CallOverlay: React.FC = () => {
       window.clearInterval(timer);
     };
   }, [activeCall?.id, activeCall?.incoming, connected]);
+
+  // 30-second ringing timeout: auto-end unanswered call & prompt caller to Call Again
+  useEffect(() => {
+    if (!activeCall || connected) {
+      setRingElapsedSec(0);
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setRingElapsedSec((prev) => {
+        const next = prev + 1;
+        if (next >= 30) {
+          window.clearInterval(timer);
+          void apiRequest(`/calls/${activeCall.id}/decline`, { method: 'POST' }).catch(() => {});
+          if (!activeCall.incoming) {
+            setMissedCallPrompt({
+              partnerId: activeCall.receiverId,
+              partnerName: activeCall.partnerName,
+              partnerAvatar: activeCall.partnerAvatar,
+              type: activeCall.type === 'video' ? 'video' : 'voice',
+              coinsPerMin: activeCall.coinsPerMin,
+            });
+          } else {
+            showToast(`Missed call from ${activeCall.partnerName}`, 'gold');
+          }
+          endCall(0);
+        }
+        return next;
+      });
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [activeCall?.id, connected]);
 
   useEffect(() => {
     if (!activeCall || !connected) return;
@@ -402,7 +442,54 @@ export const CallOverlay: React.FC = () => {
     });
   }, [camOff]);
 
-  if (!activeCall) return null;
+  if (!activeCall) {
+    if (!missedCallPrompt) return null;
+    return (
+      <div className="fixed inset-0 z-[75] flex items-center justify-center bg-black/75 backdrop-blur-sm px-4">
+        <div className="w-full max-w-[360px] rounded-3xl bg-[#1D0511] border border-[#FF4D97]/70 p-5 text-center space-y-4 shadow-[0_18px_48px_rgba(255,20,105,0.4)]">
+          <div className="w-16 h-16 mx-auto rounded-full p-0.5 bg-gradient-to-tr from-[#FFC928] to-[#FF1469]">
+            <SafeImage
+              src={missedCallPrompt.partnerAvatar}
+              alt={missedCallPrompt.partnerName}
+              className="w-full h-full rounded-full object-cover object-top"
+            />
+          </div>
+          <div className="space-y-1">
+            <h3 className="text-base font-bold text-white">{missedCallPrompt.partnerName} didn&apos;t answer</h3>
+            <p className="text-xs text-[#D9C9D0]">
+              The {missedCallPrompt.type} call rang for 30 seconds without an answer.
+            </p>
+          </div>
+          <div className="flex items-center gap-2.5 pt-1">
+            <button
+              type="button"
+              onClick={() => setMissedCallPrompt(null)}
+              className="flex-1 py-2.5 rounded-full bg-white/10 text-xs font-semibold text-white cursor-pointer"
+            >
+              Close
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const target = missedCallPrompt;
+                setMissedCallPrompt(null);
+                startCall(
+                  target.partnerId,
+                  target.partnerName,
+                  target.partnerAvatar,
+                  target.type,
+                  target.coinsPerMin
+                );
+              }}
+              className="flex-1 py-2.5 rounded-full mingle-btn-pink text-xs font-bold text-white flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <Phone size={14} /> Call Again
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const mins = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
   const secs = String(elapsedSec % 60).padStart(2, '0');
@@ -441,12 +528,12 @@ export const CallOverlay: React.FC = () => {
     showToast('Camera flipped', 'pink');
   };
 
-  // WhatsApp-style floating heads-up notification for incoming calls (does not cover the whole screen)
+  // WhatsApp-style floating heads-up notification for incoming calls (fits inside mobile frame, larger & clearer)
   if (isIncomingRinging) {
     return (
-      <div className="fixed top-3 inset-x-0 z-[75] flex justify-center px-3 pointer-events-none">
-        <div className="pointer-events-auto w-full max-w-[400px] rounded-2xl bg-[#240615]/95 backdrop-blur-xl border border-[#FF4D97]/75 shadow-[0_12px_36px_rgba(255,20,105,0.45)] p-3 flex items-center gap-3">
-          <div className="w-12 h-12 rounded-full p-0.5 bg-gradient-to-tr from-[#FFC928] to-[#FF1469] shrink-0">
+      <div className="fixed top-3 left-1/2 -translate-x-1/2 z-[75] w-[calc(100%-24px)] max-w-[396px] pointer-events-none">
+        <div className="pointer-events-auto w-full rounded-2xl bg-[#240615]/95 backdrop-blur-xl border-2 border-[#FF4D97]/85 shadow-[0_14px_40px_rgba(255,20,105,0.5)] p-3.5 flex items-center gap-3.5">
+          <div className="w-14 h-14 rounded-full p-0.5 bg-gradient-to-tr from-[#FFC928] to-[#FF1469] shrink-0">
             <SafeImage
               src={activeCall.partnerAvatar}
               alt={activeCall.partnerName}
@@ -454,12 +541,13 @@ export const CallOverlay: React.FC = () => {
             />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-[#FFC928]">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#FFC928]">
               Incoming {activeCall.type === 'video' ? 'Video' : 'Voice'} Call
             </p>
-            <p className="text-sm font-extrabold text-white truncate">{activeCall.partnerName}</p>
+            <p className="text-base font-extrabold text-white truncate">{activeCall.partnerName}</p>
+            <p className="text-[10.5px] text-white/75">Ringing • {Math.max(0, 30 - ringElapsedSec)}s left</p>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0">
             <button
               type="button"
               onClick={() => {
@@ -467,10 +555,10 @@ export const CallOverlay: React.FC = () => {
                 endCall(0);
                 showToast('Call declined', 'red');
               }}
-              className="w-10 h-10 rounded-full bg-[#E5383B] text-white flex items-center justify-center shadow-[0_0_16px_rgba(229,56,59,0.65)] active:scale-95 transition-transform cursor-pointer"
+              className="w-11 h-11 rounded-full bg-[#E5383B] text-white flex items-center justify-center shadow-[0_0_16px_rgba(229,56,59,0.65)] active:scale-95 transition-transform cursor-pointer"
               aria-label="Decline call"
             >
-              <PhoneOff size={18} />
+              <PhoneOff size={20} />
             </button>
             <button
               type="button"
@@ -482,10 +570,10 @@ export const CallOverlay: React.FC = () => {
                 void apiRequest(`/calls/${activeCall.id}/answer`, { method: 'POST' }).catch(() => {});
                 setConnected(true);
               }}
-              className="w-10 h-10 rounded-full bg-[#22C55E] text-white flex items-center justify-center shadow-[0_0_16px_rgba(34,197,94,0.65)] active:scale-95 transition-transform animate-pulse cursor-pointer"
+              className="w-11 h-11 rounded-full bg-[#22C55E] text-white flex items-center justify-center shadow-[0_0_16px_rgba(34,197,94,0.65)] active:scale-95 transition-transform animate-pulse cursor-pointer"
               aria-label="Accept call"
             >
-              <PhoneIncoming size={18} />
+              <PhoneIncoming size={20} />
             </button>
           </div>
         </div>
@@ -824,7 +912,7 @@ export const CallOverlay: React.FC = () => {
                 ? `Voice Call • ${mins}:${secs}`
                 : isIncomingRinging
                   ? `Incoming ${activeCall.type === 'video' ? 'Video' : 'Voice'} Call...`
-                  : `Calling (${activeCall.type})...`}
+                  : `Calling (${activeCall.type}) • ${Math.max(0, 30 - ringElapsedSec)}s`}
             </p>
 
             {floatingGift && (

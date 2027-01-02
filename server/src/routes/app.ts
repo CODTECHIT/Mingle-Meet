@@ -1150,7 +1150,7 @@ appRouter.post('/calls/start', requireAuth('user'), async (req: AuthedRequest, r
 });
 
 appRouter.get('/calls/incoming', requireAuth('user'), async (req: AuthedRequest, res) => {
-  const cutoff = new Date(Date.now() - 90000);
+  const cutoff = new Date(Date.now() - 35000);
   const rec = await prisma.callRecord.findFirst({
     where: {
       receiverId: req.auth!.sub,
@@ -1185,8 +1185,17 @@ appRouter.get('/calls/incoming', requireAuth('user'), async (req: AuthedRequest,
 appRouter.get('/calls/:callId/status', requireAuth('user'), async (req: AuthedRequest, res) => {
   const rec = await prisma.callRecord.findUnique({
     where: { id: String(req.params.callId) },
-    select: { status: true },
+    select: { id: true, status: true, createdAt: true, receiverId: true },
   });
+  if (rec && rec.status === 'ringing' && Date.now() - rec.createdAt.getTime() > 35000) {
+    await prisma.callRecord.update({ where: { id: rec.id }, data: { status: 'missed' } });
+    const creator = await prisma.femaleProfile.findUnique({ where: { userId: rec.receiverId } });
+    if (creator && creator.status === 'busy') {
+      await prisma.femaleProfile.update({ where: { id: creator.id }, data: { status: 'online' } });
+    }
+    res.json({ status: 'missed' });
+    return;
+  }
   res.json({ status: rec?.status ?? 'ended' });
 });
 

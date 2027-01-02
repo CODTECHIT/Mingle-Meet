@@ -253,7 +253,7 @@ const MingleShell: React.FC = () => {
           {renderScreen()}
         </main>
 
-        {!isAuthRoute && <BottomNav />}
+        {!isAuthRoute && screen !== 'chat_detail' && <BottomNav />}
 
         {/* Floating Toast Notification */}
         {toastNode}

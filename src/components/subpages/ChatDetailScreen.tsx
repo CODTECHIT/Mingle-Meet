@@ -150,9 +150,9 @@ export const ChatDetailScreen: React.FC = () => {
   };
 
   return (
-    <div className="h-full flex flex-col bg-[#0A0206]">
+    <div className="h-full flex flex-col bg-[#0E030A] bg-[radial-gradient(ellipse_at_top,_rgba(255,20,105,0.16),_transparent_58%),radial-gradient(ellipse_at_bottom_right,_rgba(255,201,40,0.09),_transparent_52%)]">
       {/* Chat Partner Sub-Header */}
-      <div className="sticky top-0 z-20 bg-[#14030B]/95 backdrop-blur-md border-b border-[#8A1A4C]/55 px-3 py-2 flex items-center gap-2.5">
+      <div className="sticky top-0 z-20 bg-[#190510]/95 backdrop-blur-xl border-b border-[#FF3D8B]/30 px-3 py-2.5 flex items-center gap-2.5 shadow-[0_4px_20px_rgba(0,0,0,0.35)]">
 
         <div className="relative shrink-0">
           <SafeImage
@@ -221,9 +221,9 @@ export const ChatDetailScreen: React.FC = () => {
       </div>
 
       {/* Messages Thread */}
-      <div ref={scrollRef} className="flex-1 overflow-y-auto px-3 py-3 space-y-2.5">
+      <div ref={scrollRef} className="flex-1 overflow-y-auto px-3.5 py-4 space-y-3">
         <div className="text-center">
-          <span className="inline-block rounded-full bg-[#1C0611] border border-[#8A1A4C]/55 px-3 py-1 text-[10px] text-[#D9C9D0]">
+          <span className="inline-block rounded-full bg-[#240716]/90 border border-[#FF3D8B]/35 px-3.5 py-1 text-[10px] text-[#F5DDE8] shadow-sm">
             18+ Online-Only Safety: Keep all interactions on Mingle.
           </span>
         </div>
@@ -247,8 +247,8 @@ export const ChatDetailScreen: React.FC = () => {
                   msg.kind === 'gift'
                     ? 'mingle-panel-gold text-[#FFE36B] font-semibold'
                     : isMe
-                      ? 'bg-gradient-to-br from-[#FF3D8B] to-[#C8004F] text-white rounded-br-sm shadow-[0_0_12px_rgba(255,20,105,0.35)]'
-                      : 'bg-[#1D0611] border border-[#8A1A4C]/70 text-white rounded-bl-sm'
+                      ? 'bg-gradient-to-br from-[#FF3D8B] via-[#E61568] to-[#B80048] text-white rounded-br-sm shadow-[0_4px_16px_rgba(255,20,105,0.38)]'
+                      : 'bg-[#240816]/95 border border-[#FF3D8B]/30 text-white rounded-bl-sm shadow-[0_2px_10px_rgba(0,0,0,0.28)]'
                 }`}
               >
                 {msg.kind === 'voice' && (
@@ -328,7 +328,7 @@ export const ChatDetailScreen: React.FC = () => {
       {/* Composer */}
       <form
         onSubmit={handleSendText}
-        className="sticky bottom-0 bg-[#14030B] border-t border-[#8A1A4C]/60 px-2.5 py-2.5 flex items-center gap-1.5"
+        className="sticky bottom-0 bg-[#18040E]/95 backdrop-blur-xl border-t border-[#FF3D8B]/30 px-2.5 py-3 flex items-center gap-1.5 shadow-[0_-6px_24px_rgba(0,0,0,0.4)]"
       >
         <button
           type="button"

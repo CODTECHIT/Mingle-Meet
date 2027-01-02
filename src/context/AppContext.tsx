@@ -384,6 +384,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const [selectedCreatorId, setSelectedCreatorId] = useState<string | null>(null);
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
+  const selectedConversationIdRef = useRef<string | null>(selectedConversationId);
+  selectedConversationIdRef.current = selectedConversationId;
   const [selectedPlanTier, setSelectedPlanTier] = useState<PlanTier>('premium');
   const [selectedLiveSessionId, setSelectedLiveSessionId] = useState<string | null>(null);
   const [legalDocType, setLegalDocType] = useState<'about' | 'terms' | 'privacy' | 'guidelines'>('about');
@@ -474,10 +476,29 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
         const prevConvs = isFemale ? prev.femaleConversations : prev.maleConversations;
         const prevMsgIds = new Set(prevConvs.flatMap((c) => c.messages.map((m) => m.id)));
-        const hasNewIncomingMsg = (data.conversations ?? []).some((c) =>
-          c.messages.some((m) => m.senderId !== uid && !prevMsgIds.has(m.id))
-        );
-        if (hasNewIncomingMsg) playMessageSound();
+        const newIncomingPairs: Array<{ convId: string; senderName: string; text: string }> = [];
+        for (const c of data.conversations ?? []) {
+          const isViewingThisChat =
+            screenRef.current === 'chat_detail' && selectedConversationIdRef.current === c.id;
+          if (isViewingThisChat) continue;
+          for (const m of c.messages) {
+            if (m.senderId !== uid && !prevMsgIds.has(m.id)) {
+              newIncomingPairs.push({
+                convId: c.id,
+                senderName: c.participantName || 'New message',
+                text: m.text || 'Sent you a message',
+              });
+            }
+          }
+        }
+        if (newIncomingPairs.length > 0) {
+          playMessageSound();
+          const latest = newIncomingPairs[newIncomingPairs.length - 1];
+          const preview = latest.text.length > 48 ? `${latest.text.slice(0, 48)}…` : latest.text;
+          window.setTimeout(() => {
+            showToast(`💬 ${latest.senderName}: ${preview}`, 'pink');
+          }, 0);
+        }
       }
       return {
         ...prev,
@@ -625,11 +646,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!sock) return;
 
     const onChatMessage = (payload: { conversationId: string; message: Conversation['messages'][number] }) => {
-      if (payload.message.senderId !== uid) {
+      const isViewingThisChat =
+        screenRef.current === 'chat_detail' &&
+        selectedConversationIdRef.current === payload.conversationId;
+      if (payload.message.senderId !== uid && !isViewingThisChat) {
         playMessageSound();
       }
       setState((prev) => {
         const key = prev.currentUser?.role === 'female' ? 'femaleConversations' : 'maleConversations';
+        const targetConv = prev[key].find((c) => c.id === payload.conversationId);
+        if (payload.message.senderId !== uid && !isViewingThisChat) {
+          const senderName = targetConv?.participantName || 'New message';
+          const rawText = payload.message.text || 'Sent you a message';
+          const preview = rawText.length > 48 ? `${rawText.slice(0, 48)}…` : rawText;
+          window.setTimeout(() => {
+            showToast(`💬 ${senderName}: ${preview}`, 'pink');
+          }, 0);
+        }
         return {
           ...prev,
           [key]: prev[key].map((c) =>
