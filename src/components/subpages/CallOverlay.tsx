@@ -33,6 +33,7 @@ export const CallOverlay: React.FC = () => {
   const [camOff, setCamOff] = useState(false);
   const [facingMode, setFacingMode] = useState<'user' | 'environment'>('user');
   const [hasRemoteVideo, setHasRemoteVideo] = useState(false);
+  const [rtcState, setRtcState] = useState<'connecting' | 'connected' | 'reconnecting'>('connecting');
   const [giftOpen, setGiftOpen] = useState(false);
   const [floatingGift, setFloatingGift] = useState<string | null>(null);
   const [isMinimized, setIsMinimized] = useState(false);
@@ -53,17 +54,14 @@ export const CallOverlay: React.FC = () => {
     }
   }, []);
 
-  const bindRemoteVideo = useCallback(
-    (el: HTMLVideoElement | null) => {
-      remoteVideoRef.current = el;
-      if (el && remoteStreamRef.current && el.srcObject !== remoteStreamRef.current) {
-        el.srcObject = remoteStreamRef.current;
-        el.muted = !speaker;
-        void el.play().catch(() => {});
-      }
-    },
-    [speaker]
-  );
+  const bindRemoteVideo = useCallback((el: HTMLVideoElement | null) => {
+    remoteVideoRef.current = el;
+    if (el && remoteStreamRef.current && el.srcObject !== remoteStreamRef.current) {
+      el.srcObject = remoteStreamRef.current;
+      el.muted = true;
+      void el.play().catch(() => {});
+    }
+  }, []);
 
   const bindRemoteAudio = useCallback(
     (el: HTMLAudioElement | null) => {
@@ -142,25 +140,40 @@ export const CallOverlay: React.FC = () => {
   useEffect(() => {
     if (!activeCall || !connected) {
       setHasRemoteVideo(false);
+      setRtcState('connecting');
       return;
     }
+    setRtcState('connecting');
     let cancelled = false;
     const partnerId = activeCall.incoming ? activeCall.callerId : activeCall.receiverId;
     const sock = getSocket();
-    let appliedOffer = false;
-    let appliedAnswer = false;
+    let lastOfferSdp = '';
+    let lastAnswerSdp = '';
     let appliedIceCount = 0;
     const pendingRemoteIce: RTCIceCandidateInit[] = [];
     let pendingOffer: RTCSessionDescriptionInit | null = null;
     let pendingAnswer: RTCSessionDescriptionInit | null = null;
 
+    const syncRemoteVideoFlag = (remoteStream: MediaStream) => {
+      const tracks = remoteStream.getVideoTracks();
+      const active = tracks.some((t) => t.readyState === 'live');
+      setHasRemoteVideo(active);
+    };
+
     const attachRemoteStream = (remoteStream: MediaStream) => {
       remoteStreamRef.current = remoteStream;
-      const hasVideo = remoteStream.getVideoTracks().length > 0;
-      setHasRemoteVideo(hasVideo);
+      syncRemoteVideoFlag(remoteStream);
+      remoteStream.getVideoTracks().forEach((track) => {
+        track.onunmute = () => {
+          if (!cancelled) syncRemoteVideoFlag(remoteStream);
+        };
+        track.onended = () => {
+          if (!cancelled) syncRemoteVideoFlag(remoteStream);
+        };
+      });
       if (remoteVideoRef.current) {
         remoteVideoRef.current.srcObject = remoteStream;
-        remoteVideoRef.current.muted = !speaker;
+        remoteVideoRef.current.muted = true;
         void remoteVideoRef.current.play().catch(() => {});
       }
       if (remoteAudioRef.current) {
@@ -171,8 +184,9 @@ export const CallOverlay: React.FC = () => {
     };
 
     const applyOffer = async (pc: RTCPeerConnection, sdp: RTCSessionDescriptionInit) => {
-      if (appliedOffer) return;
-      appliedOffer = true;
+      const sdpStr = sdp.sdp ?? '';
+      if (!sdpStr || sdpStr === lastOfferSdp) return;
+      lastOfferSdp = sdpStr;
       await pc.setRemoteDescription(new RTCSessionDescription(sdp));
       for (const cand of pendingRemoteIce.splice(0)) {
         await pc.addIceCandidate(new RTCIceCandidate(cand)).catch(() => {});
@@ -187,8 +201,9 @@ export const CallOverlay: React.FC = () => {
     };
 
     const applyAnswer = async (pc: RTCPeerConnection, sdp: RTCSessionDescriptionInit) => {
-      if (appliedAnswer) return;
-      appliedAnswer = true;
+      const sdpStr = sdp.sdp ?? '';
+      if (!sdpStr || sdpStr === lastAnswerSdp) return;
+      lastAnswerSdp = sdpStr;
       await pc.setRemoteDescription(new RTCSessionDescription(sdp));
       for (const cand of pendingRemoteIce.splice(0)) {
         await pc.addIceCandidate(new RTCIceCandidate(cand)).catch(() => {});
@@ -206,11 +221,11 @@ export const CallOverlay: React.FC = () => {
         }>(`/calls/${activeCall.id}/signals`);
         if (cancelled) return;
 
-        if (activeCall.incoming && sig.offer && !appliedOffer) {
+        if (activeCall.incoming && sig.offer) {
           await applyOffer(pc, sig.offer);
         }
 
-        if (!activeCall.incoming && sig.answer && !appliedAnswer) {
+        if (!activeCall.incoming && sig.answer) {
           await applyAnswer(pc, sig.answer);
         }
 
@@ -321,8 +336,10 @@ export const CallOverlay: React.FC = () => {
           if (cancelled) return;
           if (pc.connectionState === 'connected') {
             restartAttempted = false;
+            setRtcState('connected');
           } else if ((pc.connectionState === 'disconnected' || pc.connectionState === 'failed') && !restartAttempted) {
             restartAttempted = true;
+            setRtcState('reconnecting');
             try {
               pc.restartIce();
               void sendOffer(true);
@@ -333,6 +350,14 @@ export const CallOverlay: React.FC = () => {
         };
         await sendOffer(false);
       } else {
+        pc.onconnectionstatechange = () => {
+          if (cancelled) return;
+          if (pc.connectionState === 'connected') {
+            setRtcState('connected');
+          } else if (pc.connectionState === 'disconnected' || pc.connectionState === 'failed') {
+            setRtcState('reconnecting');
+          }
+        };
         void pollSignals();
       }
     })();
@@ -353,11 +378,11 @@ export const CallOverlay: React.FC = () => {
   }, [activeCall?.id, connected]);
 
   useEffect(() => {
-    if (remoteVideoRef.current) {
-      remoteVideoRef.current.muted = !speaker;
-    }
     if (remoteAudioRef.current) {
       remoteAudioRef.current.muted = !speaker;
+      if (speaker) {
+        void remoteAudioRef.current.play().catch(() => {});
+      }
     }
   }, [speaker]);
 
@@ -603,41 +628,58 @@ export const CallOverlay: React.FC = () => {
               ref={bindRemoteVideo}
               autoPlay
               playsInline
-              muted={!speaker}
-              className={`absolute inset-0 w-full h-full object-cover ${hasRemoteVideo ? 'opacity-100' : 'opacity-0'}`}
+              muted
+              onLoadedMetadata={(e) => {
+                void e.currentTarget.play().catch(() => {});
+              }}
+              className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ${
+                hasRemoteVideo ? 'opacity-100' : 'opacity-0'
+              }`}
             />
-            <div className="absolute top-16 right-4 z-20 w-24 h-32 rounded-2xl overflow-hidden border-2 border-[#FFC928] shadow-xl bg-[#1A050E]">
+            <div className="absolute top-20 right-4 z-20 w-28 h-36 rounded-2xl overflow-hidden border-2 border-[#FFC928] shadow-2xl bg-[#1A050E]">
               {camOff && state.currentUser ? (
-                <div className="w-full h-full flex items-center justify-center text-[#D9C9D0]">
+                <div className="w-full h-full flex flex-col items-center justify-center gap-1 text-[#D9C9D0]">
                   <CameraOff size={22} />
+                  <span className="text-[10px] font-semibold">Camera Off</span>
                 </div>
               ) : (
-                <video
-                  ref={bindLocalVideo}
-                  autoPlay
-                  muted
-                  playsInline
-                  className="w-full h-full object-cover scale-x-[-1]"
-                />
+                <>
+                  <video
+                    ref={bindLocalVideo}
+                    autoPlay
+                    muted
+                    playsInline
+                    className="w-full h-full object-cover scale-x-[-1]"
+                  />
+                  <span className="absolute bottom-1 left-1.5 px-1.5 py-0.5 rounded bg-black/60 text-[9px] font-bold text-white">
+                    You
+                  </span>
+                </>
               )}
             </div>
           </>
         )}
-        <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/25 to-[#0A0206]/95" />
+        <div
+          className={`absolute inset-0 pointer-events-none ${
+            isVideoMode && hasRemoteVideo
+              ? 'bg-gradient-to-b from-black/65 via-transparent to-black/80'
+              : 'bg-gradient-to-b from-black/70 via-black/25 to-[#0A0206]/95'
+          }`}
+        />
 
         {/* Top Bar */}
         <div className="relative z-10 flex items-center justify-between gap-2 px-4 pt-5">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
               onClick={() => setIsMinimized(true)}
               aria-label="Minimize call"
               title="Minimize & browse"
-              className="w-8 h-8 rounded-full bg-black/60 border border-white/25 text-white flex items-center justify-center cursor-pointer"
+              className="w-8 h-8 rounded-full bg-black/60 border border-white/25 text-white flex items-center justify-center cursor-pointer shrink-0"
             >
               <Minimize2 size={14} />
             </button>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-black/60 border border-[#FFC928]/70 px-3 py-1 text-xs font-semibold text-[#FFE36B] tabular-nums">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-black/60 border border-[#FFC928]/70 px-3 py-1 text-xs font-semibold text-[#FFE36B] tabular-nums shrink-0">
               <Coins size={13} />{' '}
               {activeCall.coinsPerMin > 0 ? `${activeCall.coinsPerMin} coins/min` : 'Subscription Included ✓'}
             </span>
@@ -653,39 +695,78 @@ export const CallOverlay: React.FC = () => {
                 context: 'call',
               })
             }
-            className="inline-flex items-center gap-1 rounded-full bg-[#3A0C12]/90 border border-[#E5383B]/75 px-3 py-1 text-xs font-semibold text-[#FF9CA0] cursor-pointer"
+            className="inline-flex items-center gap-1 rounded-full bg-[#3A0C12]/90 border border-[#E5383B]/75 px-3 py-1 text-xs font-semibold text-[#FF9CA0] cursor-pointer shrink-0"
           >
             <ShieldAlert size={13} /> Report / Block
           </button>
         </div>
 
-        {/* Center Identity / Status */}
-        <div className="relative z-10 flex-1 flex flex-col items-center justify-center text-center px-6">
-          {(activeCall.type === 'voice' || isIncomingRinging) && (
-            <div className="w-32 h-32 rounded-full p-1 bg-gradient-to-tr from-[#FFC928] via-[#FF3D8B] to-[#FF1469] shadow-[0_0_32px_rgba(255,20,105,0.6)] mb-4">
-              <SafeImage
-                src={activeCall.partnerAvatar}
-                alt={activeCall.partnerName}
-                className="w-full h-full rounded-full object-cover object-top"
-              />
+        {/* Video Call Header (top-aligned so the center video stays unobstructed like WhatsApp) */}
+        {isVideoMode && connected ? (
+          <div className="relative z-10 flex-1 flex flex-col justify-between px-4 pt-3 pb-2 pointer-events-none">
+            <div className="flex flex-col items-start">
+              <h2 className="text-lg font-bold text-white drop-shadow">{activeCall.partnerName}</h2>
+              <div className="flex items-center gap-2 mt-0.5">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#FFE36B] tabular-nums drop-shadow">
+                  <span
+                    className={`w-2 h-2 rounded-full ${
+                      rtcState === 'connected'
+                        ? 'bg-[#22C55E]'
+                        : rtcState === 'reconnecting'
+                          ? 'bg-[#F59E0B] animate-pulse'
+                          : 'bg-[#FFC928] animate-pulse'
+                    }`}
+                  />
+                  {rtcState === 'connected'
+                    ? `HD Video • ${mins}:${secs}`
+                    : rtcState === 'reconnecting'
+                      ? `Reconnecting… • ${mins}:${secs}`
+                      : `Connecting video… • ${mins}:${secs}`}
+                </span>
+              </div>
             </div>
-          )}
 
-          <h2 className="text-2xl font-bold text-white drop-shadow">{activeCall.partnerName}</h2>
-          <p className="text-sm text-[#FFE36B] font-semibold mt-1 tabular-nums">
-            {connected
-              ? `${activeCall.type === 'video' ? 'HD Video Call' : 'Voice Call'} • ${mins}:${secs}`
-              : isIncomingRinging
-                ? `Incoming ${activeCall.type === 'video' ? 'Video' : 'Voice'} Call...`
-                : `Calling (${activeCall.type})...`}
-          </p>
+            {!hasRemoteVideo && (
+              <div className="self-center px-3.5 py-1.5 rounded-full bg-black/65 border border-white/20 text-xs font-semibold text-white/90 backdrop-blur-sm">
+                {rtcState === 'connected' ? 'Waiting for partner camera…' : 'Establishing secure video stream…'}
+              </div>
+            )}
 
-          {floatingGift && (
-            <div className="mt-6 px-4 py-2 rounded-full mingle-panel-gold text-base font-bold text-[#FFE36B] animate-float-gift">
-              {floatingGift}
-            </div>
-          )}
-        </div>
+            {floatingGift && (
+              <div className="self-center mb-4 px-4 py-2 rounded-full mingle-panel-gold text-base font-bold text-[#FFE36B] animate-float-gift">
+                {floatingGift}
+              </div>
+            )}
+          </div>
+        ) : (
+          /* Center Identity / Status for Voice Call or Ringing */
+          <div className="relative z-10 flex-1 flex flex-col items-center justify-center text-center px-6">
+            {(activeCall.type === 'voice' || isIncomingRinging || !connected) && (
+              <div className="w-32 h-32 rounded-full p-1 bg-gradient-to-tr from-[#FFC928] via-[#FF3D8B] to-[#FF1469] shadow-[0_0_32px_rgba(255,20,105,0.6)] mb-4">
+                <SafeImage
+                  src={activeCall.partnerAvatar}
+                  alt={activeCall.partnerName}
+                  className="w-full h-full rounded-full object-cover object-top"
+                />
+              </div>
+            )}
+
+            <h2 className="text-2xl font-bold text-white drop-shadow">{activeCall.partnerName}</h2>
+            <p className="text-sm text-[#FFE36B] font-semibold mt-1 tabular-nums">
+              {connected
+                ? `Voice Call • ${mins}:${secs}`
+                : isIncomingRinging
+                  ? `Incoming ${activeCall.type === 'video' ? 'Video' : 'Voice'} Call...`
+                  : `Calling (${activeCall.type})...`}
+            </p>
+
+            {floatingGift && (
+              <div className="mt-6 px-4 py-2 rounded-full mingle-panel-gold text-base font-bold text-[#FFE36B] animate-float-gift">
+                {floatingGift}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Bottom Controls */}
         <div className="relative z-10 px-6 pb-8 pt-4">

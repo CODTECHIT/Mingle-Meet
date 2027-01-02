@@ -1213,6 +1213,19 @@ appRouter.post('/calls/:callId/decline', requireAuth('user'), async (req: Authed
   res.json({ ok: true });
 });
 
+const callSignalQueues = new Map<string, Promise<void>>();
+
+function enqueueCallSignalUpdate(callId: string, task: () => Promise<void>): Promise<void> {
+  const prev = callSignalQueues.get(callId) ?? Promise.resolve();
+  const next = prev.then(task, task).finally(() => {
+    if (callSignalQueues.get(callId) === next) {
+      callSignalQueues.delete(callId);
+    }
+  });
+  callSignalQueues.set(callId, next);
+  return next;
+}
+
 appRouter.post('/calls/:callId/signal', requireAuth('user'), async (req: AuthedRequest, res) => {
   const callId = String(req.params.callId);
   const schema = z.object({
@@ -1225,36 +1238,45 @@ appRouter.post('/calls/:callId/signal', requireAuth('user'), async (req: AuthedR
     res.status(400).json({ error: 'Invalid WebRTC signal payload.' });
     return;
   }
-  const rec = await prisma.callRecord.findUnique({ where: { id: callId } });
-  if (!rec) {
+
+  let notFound = false;
+  await enqueueCallSignalUpdate(callId, async () => {
+    const rec = await prisma.callRecord.findUnique({ where: { id: callId } });
+    if (!rec) {
+      notFound = true;
+      return;
+    }
+    const isCaller = rec.callerId === req.auth!.sub;
+    const sig = ((rec.signalData as Record<string, unknown> | null) ?? {}) as {
+      offer?: unknown;
+      answer?: unknown;
+      callerIce?: unknown[];
+      receiverIce?: unknown[];
+    };
+    const next = {
+      offer: sig.offer ?? null,
+      answer: sig.answer ?? null,
+      callerIce: Array.isArray(sig.callerIce) ? [...sig.callerIce] : [],
+      receiverIce: Array.isArray(sig.receiverIce) ? [...sig.receiverIce] : [],
+    };
+    if (parsed.data.type === 'offer') {
+      next.offer = parsed.data.sdp ?? null;
+    } else if (parsed.data.type === 'answer') {
+      next.answer = parsed.data.sdp ?? null;
+    } else if (parsed.data.type === 'ice' && parsed.data.candidate) {
+      if (isCaller) next.callerIce.push(parsed.data.candidate);
+      else next.receiverIce.push(parsed.data.candidate);
+    }
+    await prisma.callRecord.update({
+      where: { id: callId },
+      data: { signalData: next as object },
+    });
+  });
+
+  if (notFound) {
     res.status(404).json({ error: 'Call not found.' });
     return;
   }
-  const isCaller = rec.callerId === req.auth!.sub;
-  const sig = ((rec.signalData as Record<string, unknown> | null) ?? {}) as {
-    offer?: unknown;
-    answer?: unknown;
-    callerIce?: unknown[];
-    receiverIce?: unknown[];
-  };
-  const next = {
-    offer: sig.offer ?? null,
-    answer: sig.answer ?? null,
-    callerIce: Array.isArray(sig.callerIce) ? [...sig.callerIce] : [],
-    receiverIce: Array.isArray(sig.receiverIce) ? [...sig.receiverIce] : [],
-  };
-  if (parsed.data.type === 'offer') {
-    next.offer = parsed.data.sdp ?? null;
-  } else if (parsed.data.type === 'answer') {
-    next.answer = parsed.data.sdp ?? null;
-  } else if (parsed.data.type === 'ice' && parsed.data.candidate) {
-    if (isCaller) next.callerIce.push(parsed.data.candidate);
-    else next.receiverIce.push(parsed.data.candidate);
-  }
-  await prisma.callRecord.update({
-    where: { id: callId },
-    data: { signalData: next as object },
-  });
   res.json({ ok: true });
 });
 
