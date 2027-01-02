@@ -32,14 +32,14 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
   return (
     <header className="sticky top-0 z-30 bg-[#0A0206]/95 backdrop-blur-md border-b border-[#8A1A4C]/35 px-3 pt-2 pb-1.5">
       <div className="flex items-center justify-between gap-2 min-h-[48px]">
-        {/* Left: Hamburger or Back */}
+        {/* Left: Fixed Hamburger Menu on every page */}
         <button
           type="button"
-          aria-label={showBack ? 'Go back' : 'Open menu'}
-          onClick={showBack ? onBack ?? goBack : () => setDrawerOpen(true)}
+          aria-label="Open menu"
+          onClick={() => setDrawerOpen(true)}
           className="w-10 h-10 -ml-1 flex items-center justify-center rounded-full text-[#FFC928] hover:bg-white/5 active:scale-95 transition-transform cursor-pointer shrink-0"
         >
-          {showBack ? <ChevronLeft size={26} strokeWidth={2.4} /> : <Menu size={25} strokeWidth={2.3} />}
+          <Menu size={25} strokeWidth={2.3} />
         </button>
 
         {/* Center: Official Mingle wordmark PNG (unmodified) */}
@@ -90,6 +90,20 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
           </button>
         </div>
       </div>
+
+      {showBack && (
+        <div className="pt-1 pb-0.5 flex items-center">
+          <button
+            type="button"
+            onClick={onBack ?? goBack}
+            aria-label="Go back"
+            className="inline-flex items-center gap-1 rounded-full bg-white/5 hover:bg-white/10 border border-[#8A1A4C]/50 px-2.5 py-1 text-[11px] font-semibold text-[#FFC928] active:scale-95 transition-all cursor-pointer"
+          >
+            <ChevronLeft size={14} strokeWidth={2.5} />
+            <span>Back</span>
+          </button>
+        </div>
+      )}
     </header>
   );
 };
