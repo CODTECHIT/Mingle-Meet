@@ -3,6 +3,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { env } from '../config/env.js';
 import { prisma } from '../lib/prisma.js';
+import { kvGet, kvSet } from '../lib/redis.js';
 import { createPresignedViewUrl } from '../lib/s3.js';
 import { AuthedRequest, requireAuth } from '../middleware/auth.js';
 import { getIO } from '../socket/realtime.js';
@@ -1958,6 +1959,192 @@ appRouter.post('/live/:id/comment', requireAuth('user'), async (req: AuthedReque
     badge: comment.isVip ? 'VIP' : undefined,
   });
   res.status(201).json({ comment });
+});
+
+interface LiveRtcViewerState {
+  lastSeen: number;
+  offer: unknown;
+  answer: unknown;
+  hostIce: unknown[];
+  viewerIce: unknown[];
+}
+
+interface LiveRtcRoomState {
+  viewers: Record<string, LiveRtcViewerState>;
+}
+
+async function readLiveRtcState(sessionId: string): Promise<LiveRtcRoomState> {
+  const raw = await kvGet(`live:rtc:${sessionId}`);
+  if (!raw) return { viewers: {} };
+  try {
+    const parsed = JSON.parse(raw) as LiveRtcRoomState;
+    return { viewers: parsed?.viewers ?? {} };
+  } catch {
+    return { viewers: {} };
+  }
+}
+
+async function writeLiveRtcState(sessionId: string, state: LiveRtcRoomState): Promise<void> {
+  await kvSet(`live:rtc:${sessionId}`, JSON.stringify(state), 7200);
+}
+
+appRouter.post('/live/:id/viewer-join', requireAuth('user'), async (req: AuthedRequest, res) => {
+  const sessionId = String(req.params.id);
+  const viewerId = req.auth!.sub;
+  const rtcState = await readLiveRtcState(sessionId);
+  const existing = rtcState.viewers[viewerId];
+  rtcState.viewers[viewerId] = {
+    lastSeen: Date.now(),
+    offer: existing?.offer ?? null,
+    answer: existing?.answer ?? null,
+    hostIce: Array.isArray(existing?.hostIce) ? existing.hostIce : [],
+    viewerIce: Array.isArray(existing?.viewerIce) ? existing.viewerIce : [],
+  };
+  const now = Date.now();
+  for (const [k, v] of Object.entries(rtcState.viewers)) {
+    if (now - v.lastSeen > 30000) delete rtcState.viewers[k];
+  }
+  await writeLiveRtcState(sessionId, rtcState);
+  const viewersCount = Object.keys(rtcState.viewers).length;
+  await prisma.liveSession.updateMany({ where: { id: sessionId }, data: { viewersCount } });
+  res.json({ ok: true, viewersCount });
+});
+
+appRouter.post('/live/:id/viewer-leave', requireAuth('user'), async (req: AuthedRequest, res) => {
+  const sessionId = String(req.params.id);
+  const viewerId = req.auth!.sub;
+  const rtcState = await readLiveRtcState(sessionId);
+  delete rtcState.viewers[viewerId];
+  await writeLiveRtcState(sessionId, rtcState);
+  const viewersCount = Object.keys(rtcState.viewers).length;
+  await prisma.liveSession.updateMany({ where: { id: sessionId }, data: { viewersCount } });
+  res.json({ ok: true, viewersCount });
+});
+
+appRouter.post('/live/:id/signal', requireAuth('user'), async (req: AuthedRequest, res) => {
+  const sessionId = String(req.params.id);
+  const schema = z.object({
+    targetUserId: z.string().optional(),
+    type: z.enum(['offer', 'answer', 'ice']),
+    sdp: z.unknown().optional(),
+    candidate: z.unknown().optional(),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Invalid live signal payload.' });
+    return;
+  }
+  const session = await prisma.liveSession.findUnique({
+    where: { id: sessionId },
+    include: { host: { select: { userId: true } } },
+  });
+  if (!session) {
+    res.status(404).json({ error: 'Live session not found.' });
+    return;
+  }
+  const isHost = session.host.userId === req.auth!.sub;
+  const viewerId = isHost ? parsed.data.targetUserId : req.auth!.sub;
+  if (!viewerId) {
+    res.status(400).json({ error: 'targetUserId is required for host signals.' });
+    return;
+  }
+  const rtcState = await readLiveRtcState(sessionId);
+  const entry: LiveRtcViewerState = rtcState.viewers[viewerId] ?? {
+    lastSeen: Date.now(),
+    offer: null,
+    answer: null,
+    hostIce: [],
+    viewerIce: [],
+  };
+  if (isHost) {
+    if (parsed.data.type === 'offer') {
+      entry.offer = parsed.data.sdp ?? null;
+      entry.answer = null;
+      entry.hostIce = [];
+      entry.viewerIce = [];
+    } else if (parsed.data.type === 'ice' && parsed.data.candidate) {
+      entry.hostIce.push(parsed.data.candidate);
+    }
+  } else {
+    entry.lastSeen = Date.now();
+    if (parsed.data.type === 'answer') {
+      entry.answer = parsed.data.sdp ?? null;
+    } else if (parsed.data.type === 'ice' && parsed.data.candidate) {
+      entry.viewerIce.push(parsed.data.candidate);
+    }
+  }
+  rtcState.viewers[viewerId] = entry;
+  await writeLiveRtcState(sessionId, rtcState);
+  res.json({ ok: true });
+});
+
+appRouter.get('/live/:id/signals', requireAuth('user'), async (req: AuthedRequest, res) => {
+  const sessionId = String(req.params.id);
+  const session = await prisma.liveSession.findUnique({
+    where: { id: sessionId },
+    include: {
+      host: { select: { userId: true } },
+      comments: { orderBy: { createdAt: 'asc' }, take: 25 },
+    },
+  });
+  if (!session) {
+    res.json({ isLive: false, viewersCount: 0 });
+    return;
+  }
+  const rtcState = await readLiveRtcState(sessionId);
+  const now = Date.now();
+  for (const [k, v] of Object.entries(rtcState.viewers)) {
+    if (now - v.lastSeen > 30000) delete rtcState.viewers[k];
+  }
+  const isHost = session.host.userId === req.auth!.sub;
+  if (isHost) {
+    await writeLiveRtcState(sessionId, rtcState);
+    const viewersCount = Object.keys(rtcState.viewers).length;
+    res.json({
+      isLive: session.isLive,
+      viewersCount,
+      viewerIds: Object.keys(rtcState.viewers),
+      viewers: rtcState.viewers,
+      comments: session.comments.map((c) => ({
+        id: c.id,
+        userId: c.userId,
+        userName: c.userName,
+        text: c.text,
+        badge: c.isVip ? 'VIP' : undefined,
+        createdAt: c.createdAt.toISOString(),
+      })),
+    });
+    return;
+  }
+
+  const viewerId = req.auth!.sub;
+  const entry: LiveRtcViewerState = rtcState.viewers[viewerId] ?? {
+    lastSeen: now,
+    offer: null,
+    answer: null,
+    hostIce: [],
+    viewerIce: [],
+  };
+  entry.lastSeen = now;
+  rtcState.viewers[viewerId] = entry;
+  await writeLiveRtcState(sessionId, rtcState);
+  const viewersCount = Object.keys(rtcState.viewers).length;
+
+  res.json({
+    isLive: session.isLive,
+    viewersCount,
+    pinnedNote: session.pinnedNote,
+    offer: entry.offer,
+    hostIce: entry.hostIce,
+    comments: session.comments.map((c) => ({
+      id: c.id,
+      userId: c.userId,
+      userName: c.userName,
+      text: c.text,
+      badge: c.isVip ? 'VIP' : undefined,
+      createdAt: c.createdAt.toISOString(),
+    })),
+  });
 });
 
 interface GroupParticipantItem {

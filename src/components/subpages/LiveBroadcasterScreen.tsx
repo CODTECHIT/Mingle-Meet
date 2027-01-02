@@ -94,13 +94,15 @@ export const LiveBroadcasterScreen: React.FC = () => {
 
   useEffect(() => {
     if (phase !== 'live' || !activeSessionId) return;
+    let cancelled = false;
     const socket = getSocket();
-    if (!socket) return;
-    socket.emit('live:join', activeSessionId, { isHost: true });
+    socket?.emit('live:join', activeSessionId, { isHost: true });
     let iceServersCache: RTCIceServer[] | null = null;
     void fetchIceServers().then((servers) => {
       iceServersCache = servers;
     });
+    const appliedAnswerByViewer = new Map<string, string>();
+    const appliedIceCountByViewer = new Map<string, number>();
 
     const onStats = (payload: {
       sessionId?: string;
@@ -146,14 +148,11 @@ export const LiveBroadcasterScreen: React.FC = () => {
       }, 1600);
     };
 
-    const onViewerJoin = async (payload: { sessionId?: string; viewerUserId?: string }) => {
-      if (payload?.sessionId !== activeSessionId || !payload.viewerUserId || payload.viewerUserId === user.id) {
-        return;
-      }
-      const viewerId = payload.viewerUserId;
-      viewerPcsRef.current.get(viewerId)?.close();
+    const createViewerPeer = async (viewerId: string) => {
+      if (cancelled || !viewerId || viewerId === user.id || viewerPcsRef.current.has(viewerId)) return;
       const servers = iceServersCache ?? (await fetchIceServers());
       iceServersCache = servers;
+      if (cancelled || viewerPcsRef.current.has(viewerId)) return;
       const pc = new RTCPeerConnection({
         iceServers: servers,
         bundlePolicy: 'max-bundle',
@@ -167,7 +166,11 @@ export const LiveBroadcasterScreen: React.FC = () => {
       }
       pc.onicecandidate = (ev) => {
         if (!ev.candidate) return;
-        socket.emit('live:signal', {
+        void apiRequest(`/live/${activeSessionId}/signal`, {
+          method: 'POST',
+          body: JSON.stringify({ targetUserId: viewerId, type: 'ice', candidate: ev.candidate }),
+        }).catch(() => {});
+        socket?.emit('live:signal', {
           sessionId: activeSessionId,
           toUserId: viewerId,
           signal: { type: 'ice', candidate: ev.candidate },
@@ -175,11 +178,22 @@ export const LiveBroadcasterScreen: React.FC = () => {
       };
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
-      socket.emit('live:signal', {
+      void apiRequest(`/live/${activeSessionId}/signal`, {
+        method: 'POST',
+        body: JSON.stringify({ targetUserId: viewerId, type: 'offer', sdp: offer }),
+      }).catch(() => {});
+      socket?.emit('live:signal', {
         sessionId: activeSessionId,
         toUserId: viewerId,
         signal: { type: 'offer', sdp: offer },
       });
+    };
+
+    const onViewerJoin = async (payload: { sessionId?: string; viewerUserId?: string }) => {
+      if (payload?.sessionId !== activeSessionId || !payload.viewerUserId) return;
+      viewerPcsRef.current.get(payload.viewerUserId)?.close();
+      viewerPcsRef.current.delete(payload.viewerUserId);
+      await createViewerPeer(payload.viewerUserId);
     };
 
     const onLiveSignal = async (payload: {
@@ -191,26 +205,84 @@ export const LiveBroadcasterScreen: React.FC = () => {
       const pc = viewerPcsRef.current.get(payload.fromUserId);
       if (!pc) return;
       if (payload.signal.type === 'answer' && payload.signal.sdp) {
-        await pc.setRemoteDescription(new RTCSessionDescription(payload.signal.sdp)).catch(() => {});
+        const sdpStr = payload.signal.sdp.sdp ?? '';
+        if (sdpStr && appliedAnswerByViewer.get(payload.fromUserId) !== sdpStr) {
+          appliedAnswerByViewer.set(payload.fromUserId, sdpStr);
+          await pc.setRemoteDescription(new RTCSessionDescription(payload.signal.sdp)).catch(() => {});
+        }
       } else if (payload.signal.type === 'ice' && payload.signal.candidate) {
         await pc.addIceCandidate(new RTCIceCandidate(payload.signal.candidate)).catch(() => {});
       }
     };
 
-    socket.on('live:stats', onStats);
-    socket.on('live:comment', onComment);
-    socket.on('live:gift', onGift);
-    socket.on('live:heart', onHeart);
-    socket.on('live:viewer-join', onViewerJoin);
-    socket.on('live:signal', onLiveSignal);
+    const pollHostSignals = async () => {
+      if (cancelled) return;
+      try {
+        const res = await apiRequest<{
+          viewersCount?: number;
+          viewerIds?: string[];
+          viewers?: Record<string, { answer?: RTCSessionDescriptionInit | null; viewerIce?: RTCIceCandidateInit[] }>;
+          comments?: LiveComment[];
+        }>(`/live/${activeSessionId}/signals`);
+        if (cancelled) return;
+        if (typeof res.viewersCount === 'number') setViewers(res.viewersCount);
+        if (Array.isArray(res.comments) && res.comments.length > 0) {
+          setLiveComments(res.comments.slice(-15));
+        }
+        const activeIds = new Set(res.viewerIds ?? []);
+        for (const [vid, pc] of viewerPcsRef.current.entries()) {
+          if (!activeIds.has(vid)) {
+            pc.close();
+            viewerPcsRef.current.delete(vid);
+            appliedAnswerByViewer.delete(vid);
+            appliedIceCountByViewer.delete(vid);
+          }
+        }
+        for (const vid of activeIds) {
+          if (!viewerPcsRef.current.has(vid)) {
+            await createViewerPeer(vid);
+          }
+          const pc = viewerPcsRef.current.get(vid);
+          const vState = res.viewers?.[vid];
+          if (pc && vState) {
+            if (vState.answer?.sdp && appliedAnswerByViewer.get(vid) !== vState.answer.sdp) {
+              appliedAnswerByViewer.set(vid, vState.answer.sdp);
+              await pc.setRemoteDescription(new RTCSessionDescription(vState.answer)).catch(() => {});
+            }
+            const iceList = Array.isArray(vState.viewerIce) ? vState.viewerIce : [];
+            const prevCount = appliedIceCountByViewer.get(vid) ?? 0;
+            if (iceList.length > prevCount && pc.remoteDescription) {
+              appliedIceCountByViewer.set(vid, iceList.length);
+              for (const cand of iceList.slice(prevCount)) {
+                await pc.addIceCandidate(new RTCIceCandidate(cand)).catch(() => {});
+              }
+            }
+          }
+        }
+      } catch {
+        // ignore transient polling errors
+      }
+    };
+
+    const pollTimer = window.setInterval(() => void pollHostSignals(), 800);
+    void pollHostSignals();
+
+    socket?.on('live:stats', onStats);
+    socket?.on('live:comment', onComment);
+    socket?.on('live:gift', onGift);
+    socket?.on('live:heart', onHeart);
+    socket?.on('live:viewer-join', onViewerJoin);
+    socket?.on('live:signal', onLiveSignal);
     return () => {
-      socket.off('live:stats', onStats);
-      socket.off('live:comment', onComment);
-      socket.off('live:gift', onGift);
-      socket.off('live:heart', onHeart);
-      socket.off('live:viewer-join', onViewerJoin);
-      socket.off('live:signal', onLiveSignal);
-      socket.emit('live:leave', activeSessionId);
+      cancelled = true;
+      window.clearInterval(pollTimer);
+      socket?.off('live:stats', onStats);
+      socket?.off('live:comment', onComment);
+      socket?.off('live:gift', onGift);
+      socket?.off('live:heart', onHeart);
+      socket?.off('live:viewer-join', onViewerJoin);
+      socket?.off('live:signal', onLiveSignal);
+      socket?.emit('live:leave', activeSessionId);
       viewerPcsRef.current.forEach((pc) => pc.close());
       viewerPcsRef.current.clear();
     };
