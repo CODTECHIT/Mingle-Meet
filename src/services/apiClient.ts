@@ -10,36 +10,71 @@ function detectPanel(): 'admin' | 'female' | 'male' | 'user' {
   return 'user';
 }
 
+function tokenStorageKey(roleOverride?: 'admin' | 'female' | 'male' | 'user'): string {
+  return `mingle_tab_token_${roleOverride ?? detectPanel()}`;
+}
+
 let accessToken: string | null = null;
+let refreshInFlight: Promise<string | null> | null = null;
 
 export function setAccessToken(
   token: string | null,
-  _roleOverride?: 'admin' | 'female' | 'male' | 'user'
+  roleOverride?: 'admin' | 'female' | 'male' | 'user'
 ): void {
   accessToken = token;
+  if (typeof window !== 'undefined') {
+    const key = tokenStorageKey(roleOverride);
+    try {
+      if (token) {
+        window.sessionStorage.setItem(key, token);
+      } else {
+        window.sessionStorage.removeItem(key);
+      }
+    } catch {
+      // ignore storage quota/privacy mode errors
+    }
+  }
 }
 
-export function getAccessToken(): string | null {
-  return accessToken;
+export function getAccessToken(roleOverride?: 'admin' | 'female' | 'male' | 'user'): string | null {
+  if (accessToken) return accessToken;
+  if (typeof window !== 'undefined') {
+    try {
+      const stored = window.sessionStorage.getItem(tokenStorageKey(roleOverride));
+      if (stored) {
+        accessToken = stored;
+        return stored;
+      }
+    } catch {
+      // ignore
+    }
+  }
+  return null;
 }
 
 async function refreshAccessToken(): Promise<string | null> {
-  try {
-    const res = await fetch(`${API_BASE}/auth/refresh`, {
-      method: 'POST',
-      headers: { 'x-mingle-panel': detectPanel() },
-      credentials: 'include',
-    });
-    if (!res.ok) return null;
-    const data = (await res.json()) as { accessToken?: string };
-    if (data.accessToken) {
-      setAccessToken(data.accessToken);
-      return data.accessToken;
+  if (refreshInFlight) return refreshInFlight;
+  refreshInFlight = (async () => {
+    try {
+      const res = await fetch(`${API_BASE}/auth/refresh`, {
+        method: 'POST',
+        headers: { 'x-mingle-panel': detectPanel() },
+        credentials: 'include',
+      });
+      if (!res.ok) return null;
+      const data = (await res.json()) as { accessToken?: string };
+      if (data.accessToken) {
+        setAccessToken(data.accessToken);
+        return data.accessToken;
+      }
+      return null;
+    } catch {
+      return null;
+    } finally {
+      refreshInFlight = null;
     }
-    return null;
-  } catch {
-    return null;
-  }
+  })();
+  return refreshInFlight;
 }
 
 export async function apiRequest<T>(
@@ -52,8 +87,9 @@ export async function apiRequest<T>(
     headers.set('Content-Type', 'application/json');
   }
   headers.set('x-mingle-panel', detectPanel());
-  if (accessToken) {
-    headers.set('Authorization', `Bearer ${accessToken}`);
+  const token = getAccessToken();
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`);
   }
 
   const res = await fetch(`${API_BASE}${path}`, {

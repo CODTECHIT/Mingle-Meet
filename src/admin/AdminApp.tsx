@@ -2061,6 +2061,11 @@ const AdminGate: React.FC = () => {
       }
     };
     (async () => {
+      if (!getAccessToken('admin')) {
+        // Tab was closed / new tab opened: require fresh admin login
+        if (!cancelled) setRestoring(false);
+        return;
+      }
       try {
         await attemptRestore();
       } catch {

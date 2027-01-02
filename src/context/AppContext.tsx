@@ -601,17 +601,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
     };
     (async () => {
-      if (getAccessToken()) {
-        try {
-          const user = await hydrateUserBootstrap();
-          if (user && matchesPathRole(user.role)) {
-            connectSocket();
-            restoreScreen(user.role);
-            return;
-          }
-        } catch {
-          // fallback to refresh cookie
+      if (!getAccessToken()) {
+        // Tab was closed / new tab opened: stay signed out until user signs in
+        setRestoringSession(false);
+        return;
+      }
+      try {
+        const user = await hydrateUserBootstrap();
+        if (user && matchesPathRole(user.role)) {
+          connectSocket();
+          restoreScreen(user.role);
+          return;
         }
+      } catch {
+        // fallback to refresh cookie if tab token needed refresh
       }
       try {
         await tryRestore();
