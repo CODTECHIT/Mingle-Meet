@@ -477,9 +477,14 @@ export const DobSelector: React.FC<{
 
       {open && (
         <div
-          className={`absolute right-0 mt-2 z-50 w-[272px] rounded-2xl bg-[#17040D]/95 backdrop-blur-xl border ${popoverBorderCls} shadow-[0_16px_40px_rgba(0,0,0,0.75)] p-3`}
+          onClick={() => setOpen(false)}
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
         >
-          <div className="flex items-center justify-between gap-1.5 mb-2.5">
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`w-full max-w-[300px] rounded-2xl bg-[#17040D]/95 backdrop-blur-xl border ${popoverBorderCls} shadow-[0_16px_40px_rgba(0,0,0,0.85)] p-3.5`}
+          >
+            <div className="flex items-center justify-between gap-1.5 mb-2.5">
             <button
               type="button"
               onClick={() => shiftMonth(-1)}
@@ -562,6 +567,7 @@ export const DobSelector: React.FC<{
                 </button>
               );
             })}
+            </div>
           </div>
         </div>
       )}
